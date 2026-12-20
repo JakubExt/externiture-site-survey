@@ -1079,11 +1079,12 @@ async function surveyFromAtco(atco,plan){const n=napObj(NAP.rows[NAP.byAtco.get(
 
 /* ---------- stop list (job list) import ---------- */
 function openJobs(){modal(`<div class="boxh"><h3>Import stop list</h3><button class="btn ghost sm" data-close>Close</button></div>
- <p class="nm" style="margin:0">Paste the stops to survey – one per line, e.g. copied from Excel or the planner: a NaPTAN code (from the flag) or ATCO code, and anything else on the line (job number, address) is kept as the job reference. An Excel file works too (e.g. the Fulcrum uploader: Seq, AtcoCode, Stop Name, Bearing, SMS, Street Name, Latitude, Longitude) – stops without an ATCO code are added at their latitude/longitude.</p>
+ <p class="nm" style="margin:0"><b>Project code from the office:</b> copy it, then tap 📋 Paste project code (or paste it in the box and tap Read list). <b>Stop list:</b> paste the stops to survey – one per line, e.g. copied from Excel or the planner: a NaPTAN code (from the flag) or ATCO code, and anything else on the line (job number, address) is kept as the job reference. An Excel file works too (e.g. the Fulcrum uploader: Seq, AtcoCode, Stop Name, Bearing, SMS, Street Name, Latitude, Longitude) – stops without an ATCO code are added at their latitude/longitude.</p>
  <label style="display:grid;gap:4px;font-weight:700;font-size:14px">Project / survey name<input class="ctl" id="jobPrj" placeholder="e.g. Moray shelters" value="${esc(UI.fp&&UI.fp!=='-'?UI.fp:'')}"></label>
  <textarea class="ctl" id="jobTxt" rows="8" placeholder="EX26-1310	45239234	Oswald Street&#10;609012345&#10;45237478"></textarea>
- <div class="posrow" style="margin:0"><label class="btn ghost sm">Choose Excel / CSV / TXT<input type="file" accept=".xlsx,.xls,.csv,.txt,text/*" id="jobFile" hidden></label><label class="btn ghost sm">Project file with route plan (.json)<input type="file" id="jobJson" accept=".json,application/json,text/plain,application/octet-stream" hidden></label><button class="btn" id="jobRead" type="button">Read list</button></div><div id="jobPrev"></div>`,async e=>{
-   if(e.target.id==='jobRead')jobPreview($('#jobTxt').value);
+ <div class="posrow" style="margin:0"><button class="btn sm" id="jobPasteCode" type="button">📋 Paste project code</button><label class="btn ghost sm">Choose Excel / CSV / TXT<input type="file" accept=".xlsx,.xls,.csv,.txt,text/*" id="jobFile" hidden></label><label class="btn ghost sm">Project file with route plan (.json)<input type="file" id="jobJson" accept=".json,application/json,text/plain,application/octet-stream" hidden></label><button class="btn" id="jobRead" type="button">Read list</button></div><div id="jobPrev"></div>`,async e=>{
+   if(e.target.id==='jobRead'){const v=$('#jobTxt').value;if(looksLikeCode(v)){try{const d=await decodeProjectCode(v);if(!d.projects)throw 0;await importProjectFile(d);closeModal();toast(`“${esc(d.projects[0].name)}” imported`)}catch(err){toast('This project code is damaged – copy it again in full',7000)}}else jobPreview(v)}
+   if(e.target.id==='jobPasteCode'){try{const v=await navigator.clipboard.readText();$('#jobTxt').value=v;$('#jobRead').click()}catch(err){toast('Long-press the box above and choose Paste, then tap Read list');$('#jobTxt').focus()}}
    if(e.target.id==='jobGo'){const prj=$('#jobPrj').value.trim();const n=await addJobs(JOBS.filter(j=>j.on),prj);closeModal();UI.home='list';UI.fs='';UI.fp=prj||'';render();toast(`${n} stops added as Planned${prj?' to “'+esc(prj)+'”':''}`)}});
   $('#jobJson').addEventListener('change',async e=>{const f=e.target.files[0];if(!f)return;e.target.value='';let txt='',d=null;
    try{txt=await f.text()}catch(err){return toast('Could not read the file: '+esc(err.message||err))}
@@ -1158,6 +1159,10 @@ function openExport(){if(!SV.length)return toast('No surveys yet');const sel=cho
   Promise.all(list.map(s=>loadPhotos(s.id)))}
 
 /* ---------- import a project from a private link (#import=...) – the data stays in the link, nothing is stored on the server ---------- */
+async function decodeProjectCode(str){let t=String(str).trim();const i=t.indexOf('#import=');if(i>=0)t=t.slice(i+8);t=t.replace(/\s+/g,'');
+  if(t.startsWith('{'))return JSON.parse(t);const bin=Uint8Array.from(atob(t.replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0));
+  return JSON.parse(await new Response(new Blob([bin]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).text())}
+const looksLikeCode=t=>{t=t.trim();return(t.includes('#import=')||/^[A-Za-z0-9_\-+/=\s]{200,}$/.test(t)&&!/\s\S+\s/.test(t.slice(0,100)))||/^\{\s*"(v|projects)"/.test(t)};
 async function hashImport(){const h=location.hash;if(!h.startsWith('#import='))return;try{history.replaceState(null,'',location.pathname+location.search)}catch(e){}
   try{const b64=h.slice(8).replace(/-/g,'+').replace(/_/g,'/');const bin=Uint8Array.from(atob(b64),c=>c.charCodeAt(0));
     const txt=await new Response(new Blob([bin]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).text();const d=JSON.parse(txt);
