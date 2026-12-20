@@ -5,6 +5,13 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Externiture – Bus stop site survey</title>
 <meta name="claude:search" content="Tablet app for bus stop site surveys before installing bus shelters on existing footways. Surveyors pick a stop from NaPTAN, check its position with GPS, describe the site, traffic and safety, take photos and draw measured dimension lines on them, enter laser or hand measurements and check whether a shelter fits. Externiture branded, dark grey and lime, with step tabs, chips and a plan sketch; exports a PDF report, CSV, GeoJSON and photos.">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#313a3f">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Site survey">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" type="image/png" href="icon-192.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Ubuntu:wght@400;500;700&family=Montserrat:wght@400;500;600;700&family=Dosis:wght@600;700&display=swap" rel="stylesheet">
 <style>
@@ -42,7 +49,7 @@ header{background:#fff;border-bottom:4px solid var(--lime);padding:10px max(3vw,
     <button class="chip" id="gpsChip" type="button"><i></i><span>GPS</span></button>
     <button class="chip" id="lzChip" type="button"><i></i><span>Laser: not connected</span></button>
     <button class="chip" id="napChip" type="button"><i></i><span>NaPTAN: loading…</span></button>
-    <button class="btn ghost sm" id="expBtn" type="button">Export</button>
+    <button class="btn sm" id="instBtn" type="button" hidden>⬇ Install app</button><button class="btn ghost sm" id="expBtn" type="button">Export</button>
     <button class="btn ghost sm" id="setBtn" type="button">Settings</button>
   </div>
 </header>
@@ -1136,6 +1143,17 @@ function openExport(){if(!SV.length)return toast('No surveys yet');const sel=cho
    if(x.dataset.x==='pdf')pdfReport(chosen);if(x.dataset.x==='xls')excelReport(chosen);if(x.dataset.x==='zip')exportZip(chosen)});
   const cnt=()=>{const n=$$('[data-xs]').filter(c=>c.checked).length;$('#xCount').textContent=n===1?'1 survey – single report':n+' surveys'+(n>1?' – collective report':'')};$('#xList').addEventListener('change',cnt);cnt();
   Promise.all(list.map(s=>loadPhotos(s.id)))}
+
+/* ---------- install as an app (home screen) + offline ---------- */
+let INST=null;const standalone=()=>matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
+addEventListener('beforeinstallprompt',e=>{e.preventDefault();INST=e;if(!standalone())$('#instBtn').hidden=false});
+addEventListener('appinstalled',()=>{INST=null;$('#instBtn').hidden=true;toast('App installed – open it from the home screen')});
+$('#instBtn').addEventListener('click',async()=>{if(INST){INST.prompt();const r=await INST.userChoice.catch(()=>null);INST=null;$('#instBtn').hidden=true;return}installHelp()});
+function installHelp(){const ios=/iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+  modal(`<div class="boxh"><h3>Add to home screen</h3><button class="btn ghost sm" data-close>Close</button></div>${inArtifact?'<p class="flag warn">This is the preview inside Claude – it can’t be installed. Open <b>jakubext.github.io/externiture-site-survey</b> in the browser first.</p>':''}
+  ${ios?`<ol><li>Open this page in <b>Safari</b> (not Chrome or the Claude app).</li><li>Tap <b>Share</b> (square with an arrow ↑).</li><li>Scroll down and tap <b>Add to Home Screen</b>, then <b>Add</b>.</li></ol>`:`<ol><li>Open this page in <b>Chrome</b> (not inside the Claude app or a QR scanner’s browser – tap ⋮ › “Open in Chrome” if needed).</li><li>Tap ⋮ (top right) › <b>Add to Home screen</b> or <b>Install app</b> › <b>Install</b>.</li><li>If the option is greyed out, wait a few seconds after the page loads and try again.</li></ol>`}<p class="nm">The installed app opens full screen and keeps working without signal (surveys are saved on the device).</p>`)}
+if(!inArtifact&&'serviceWorker'in navigator&&location.protocol==='https:'){navigator.serviceWorker.register('sw.js').catch(()=>{})}
+if(!inArtifact&&!standalone())setTimeout(()=>{if(!INST)$('#instBtn').hidden=false},4000);
 
 /* ---------- boot ---------- */
 async function boot(){DB=await idb();try{SV=await all('surveys')}catch(e){SV=[]}
