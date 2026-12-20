@@ -1076,7 +1076,7 @@ function openJobs(){modal(`<div class="boxh"><h3>Import stop list</h3><button cl
  <div class="posrow" style="margin:0"><label class="btn ghost sm">Choose Excel / CSV / TXT<input type="file" accept=".xlsx,.xls,.csv,.txt,text/*" id="jobFile" hidden></label><label class="btn ghost sm">Project file with route plan (.json)<input type="file" id="jobJson" accept=".json,application/json,text/plain,application/octet-stream" hidden></label><button class="btn" id="jobRead" type="button">Read list</button></div><div id="jobPrev"></div>`,async e=>{
    if(e.target.id==='jobRead')jobPreview($('#jobTxt').value);
    if(e.target.id==='jobGo'){const prj=$('#jobPrj').value.trim();const n=await addJobs(JOBS.filter(j=>j.on),prj);closeModal();UI.home='list';UI.fs='';UI.fp=prj||'';render();toast(`${n} stops added as Planned${prj?' to “'+esc(prj)+'”':''}`)}});
- $('#jobJson').addEventListener('change',async e=>{const f=e.target.files[0];if(!f)return;e.target.value='';let txt='',d=null;
+  $('#jobJson').addEventListener('change',async e=>{const f=e.target.files[0];if(!f)return;e.target.value='';let txt='',d=null;
    try{txt=await f.text()}catch(err){return toast('Could not read the file: '+esc(err.message||err))}
    const t=txt.replace(/^\uFEFF/,'').trim();try{d=JSON.parse(t.slice(t.indexOf('{')))}catch(err){return toast(`“${esc(f.name)}” is not a project file (${f.size} bytes, starts with “${esc(t.slice(0,40))}”). Download it again from the chat and pick the .json file.`,9000)}
    if(!d||!Array.isArray(d.projects))return toast(`“${esc(f.name)}” has no project list inside.`,7000);
@@ -1148,6 +1148,13 @@ function openExport(){if(!SV.length)return toast('No surveys yet');const sel=cho
   const cnt=()=>{const n=$$('[data-xs]').filter(c=>c.checked).length;$('#xCount').textContent=n===1?'1 survey – single report':n+' surveys'+(n>1?' – collective report':'')};$('#xList').addEventListener('change',cnt);cnt();
   Promise.all(list.map(s=>loadPhotos(s.id)))}
 
+/* ---------- import a project from a private link (#import=...) – the data stays in the link, nothing is stored on the server ---------- */
+async function hashImport(){const h=location.hash;if(!h.startsWith('#import='))return;try{history.replaceState(null,'',location.pathname+location.search)}catch(e){}
+  try{const b64=h.slice(8).replace(/-/g,'+').replace(/_/g,'/');const bin=Uint8Array.from(atob(b64),c=>c.charCodeAt(0));
+    const txt=await new Response(new Blob([bin]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).text();const d=JSON.parse(txt);
+    const pj=d.projects&&d.projects[0];if(!pj)throw 0;if(!await confirmBox('Import project?',`“${pj.name}” – ${pj.stops.length} stops${pj.route?', with the route plan':''}. Already imported stops are not doubled.`,'Import'))return;
+    await importProjectFile(d);toast(`“${esc(pj.name)}” imported`)}catch(e){toast('This import link is damaged – ask for a new one',7000)}}
+
 /* ---------- install as an app (home screen) + offline ---------- */
 let INST=null;const standalone=()=>matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
 addEventListener('beforeinstallprompt',e=>{e.preventDefault();INST=e;if(!standalone())$('#instBtn').hidden=false});
@@ -1168,6 +1175,7 @@ async function boot(){DB=await idb();try{SV=await all('surveys')}catch(e){SV=[]}
   if(hd&&hd.ready)hd.ready(st);else st({});
   hd&&hd.snapshot&&hd.snapshot(()=>({view:UI.view,sid:UI.sid,step:UI.step}));
   if(!navigator.bluetooth){setChip('lzChip','','Laser: type values');}
+  setTimeout(hashImport,300);
   loadRoutes().then(()=>{if(UI.view==='home'&&Object.keys(ROUTES).length)render()});loadNap().then(()=>seedProjects());if(SET.gKey)loadGoogle();
   (async()=>{try{DL=window.claude&&window.claude.use?await window.claude.use('downloads'):null}catch(e){DL=null}})();
   if(navigator.permissions&&navigator.permissions.query){navigator.permissions.query({name:'geolocation'}).then(p=>{if(p.state==='denied'){gpsOK=false;setChip('gpsChip','bad','GPS blocked');showBanner()}}).catch(()=>{})}}
