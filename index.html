@@ -1174,9 +1174,21 @@ let INST=null;const standalone=()=>matchMedia('(display-mode: standalone)').matc
 addEventListener('beforeinstallprompt',e=>{e.preventDefault();INST=e;if(!standalone())$('#instBtn').hidden=false});
 addEventListener('appinstalled',()=>{INST=null;$('#instBtn').hidden=true;toast('App installed – open it from the home screen')});
 $('#instBtn').addEventListener('click',async()=>{if(INST){INST.prompt();const r=await INST.userChoice.catch(()=>null);INST=null;$('#instBtn').hidden=true;return}installHelp()});
-function installHelp(){const ios=/iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
-  modal(`<div class="boxh"><h3>Add to home screen</h3><button class="btn ghost sm" data-close>Close</button></div>${inArtifact?'<p class="flag warn">This is the preview inside Claude – it can’t be installed. Open <b>jakubext.github.io/externiture-site-survey</b> in the browser first.</p>':''}
-  ${ios?`<ol><li>Open this page in <b>Safari</b> (not Chrome or the Claude app).</li><li>Tap <b>Share</b> (square with an arrow ↑).</li><li>Scroll down and tap <b>Add to Home Screen</b>, then <b>Add</b>.</li></ol>`:`<ol><li>Open this page in <b>Chrome</b> (not inside the Claude app or a QR scanner’s browser – tap ⋮ › “Open in Chrome” if needed).</li><li>Tap ⋮ (top right) › <b>Add to Home screen</b> or <b>Install app</b> › <b>Install</b>.</li><li>If the option is greyed out, wait a few seconds after the page loads and try again.</li></ol>`}<p class="nm">The installed app opens full screen and keeps working without signal (surveys are saved on the device).</p>`)}
+function installHelp(){const ua=navigator.userAgent,ios=/iPad|iPhone|iPod/.test(ua)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1),edge=/EdgA?\//.test(ua),sam=/SamsungBrowser/.test(ua),chrome=/Chrome\//.test(ua)&&!edge&&!sam&&!/wv\)/.test(ua),inapp=/wv\)|FBAN|Instagram|Line\//.test(ua);
+  const url='https://jakubext.github.io/externiture-site-survey/';
+  modal(`<div class="boxh"><h3>Install on this tablet</h3><button class="btn ghost sm" data-close>Close</button></div>${inArtifact?'<p class="flag warn">This is the preview inside Claude – it can’t be installed. Open the address below in the browser.</p>':''}
+  <p class="nm" style="margin:0">Browser detected: <b>${ios?'Safari / iOS':edge?'Microsoft Edge':sam?'Samsung Internet':inapp?'an in-app browser (QR scanner, Teams, Outlook…)':chrome?'Chrome':'other'}</b></p>
+  ${inapp?`<p class="flag warn">This page is open inside another app. Tap ⋮ › <b>Open in Chrome</b> (or Edge), then install from there.</p>`:''}
+  ${ios?`<ol><li>Open the page in <b>Safari</b>.</li><li>Tap <b>Share</b> ↑ › <b>Add to Home Screen</b> › <b>Add</b>.</li></ol>`
+   :edge?`<ol><li>Tap <b>…</b> (bottom bar) › <b>Add to phone</b> or <b>Add to home screen</b>.</li><li>If neither is there, your company’s Intune policy blocks it in Edge – use the option for IT below, or open the page in Chrome.</li></ol>`
+   :sam?`<ol><li>Tap <b>☰</b> (bottom right) › <b>Add page to</b> › <b>Home screen</b>.</li></ol>`
+   :`<ol><li>Tap <b>⋮</b> (top right) › <b>Install app</b> or <b>Add to Home screen</b> › <b>Install</b>.</li><li>Not in the menu? Close the tab, open the address again, wait 10 seconds and look again.</li><li>Still missing on a company tablet: the work profile or Intune blocks app installs from the browser – see below.</li></ol>`}
+  <p><b>Quick alternative:</b> add a bookmark / shortcut to <b>${url}</b> – everything works the same in the browser, only without its own icon.</p>
+  <details class="sec" style="margin:0"><summary style="font-weight:700;cursor:pointer">For IT – push it to the tablets with Intune</summary>
+   <ol class="nm" style="color:#000"><li>Intune admin centre › <b>Apps › Android › Add › Managed Google Play app</b> › <b>Web apps</b> › <b>+</b>: title “Site survey”, URL <b>${url}</b>, display <b>Standalone</b>, upload the icon › Create, then assign to the tablet group. It appears on the tablets like a normal app.</li>
+   <li>Or <b>Apps › Android › Add › Web link</b> with the same URL (opens in the managed browser).</li>
+   <li>Allow these sites in the browser policy: jakubext.github.io, cdnjs.cloudflare.com, fonts.googleapis.com, fonts.gstatic.com, tile.openstreetmap.org, www.google.com; and allow Location and Bluetooth for jakubext.github.io.</li></ol></details>
+  <div class="posrow" style="margin:0"><button class="btn ghost sm" type="button" id="copyUrl">Copy the address</button></div>`,async e=>{if(e.target.id==='copyUrl'){try{await navigator.clipboard.writeText(url);toast('Address copied')}catch(err){toast(url,8000)}}})}
 if(!inArtifact&&'serviceWorker'in navigator&&location.protocol==='https:'){navigator.serviceWorker.register('sw.js').catch(()=>{})}
 if(!inArtifact&&!standalone())setTimeout(()=>{if(!INST)$('#instBtn').hidden=false},4000);
 
