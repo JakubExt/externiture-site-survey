@@ -857,9 +857,10 @@ function openSettings(){const P=SET;modal(`<div class="boxh"><h3>Settings</h3><b
  <div class="posrow" style="margin:0"><label class="btn ghost sm">Import NaPTAN CSV<input type="file" accept=".csv,text/csv" id="napFile" hidden></label><input class="ctl" id="atcoIn" placeholder="ATCO area e.g. 620" style="width:180px"><button class="btn ghost sm" id="napDl" type="button">Download from DfT</button></div>
  <h3 style="font-size:17px">Laser</h3><p class="nm">${LZ.dev?'Connected: '+esc(LZ.dev.name||'')+' ('+esc(LZ.prof?LZ.prof.n:'?')+')':'Not connected'}. Huepar lasers use the LDMv1 Bluetooth protocol (service AE30). If readings don’t appear, the raw packets below show what the laser sends.</p>
  <div class="posrow" style="margin:0"><button class="btn ghost sm" id="lzC2" type="button">${LZ.dev?'Reconnect':'Connect laser'}</button><button class="btn ghost sm" id="lzTest" type="button">Test with 1.234 m</button></div><pre class="log" id="lzlog">${esc(LZ.log.join('\n')||'No packets yet')}</pre>
+ <h3 style="font-size:17px">App version</h3><div class="posrow" style="margin:0"><span class="nm">Version ${APP_VER}</span><button class="btn ghost sm" type="button" id="chkUpd">Check for updates</button></div>
  <h3 style="font-size:17px">Data on this device</h3><p class="nm">${SV.length} surveys, stored in this browser only. Export a backup regularly.</p>
  <div class="posrow" style="margin:0"><button class="btn ghost sm" id="bkAll" type="button">⬇ Backup / export all (ZIP)</button><label class="btn ghost sm">Restore backup<input type="file" accept=".zip" id="bkIn" hidden></label><button class="btn ghost sm" id="wipe" type="button" style="color:var(--red)">Delete all surveys</button></div>`,async e=>{const t=e.target;
-  if(t.id==='lzC2'){closeModal();lzConnect()}if(t.id==='lzTest')lzUse(1.234);if(t.id==='bkAll')exportZip(SV);
+  if(t.id==='chkUpd'){closeModal();checkUpdate(true)}if(t.id==='lzC2'){closeModal();lzConnect()}if(t.id==='lzTest')lzUse(1.234);if(t.id==='bkAll')exportZip(SV);
   if(t.id==='napDl'){const a=$('#atcoIn').value.trim();if(!/^\d{3}$/.test(a))return toast('Type a 3-digit ATCO area code');t.textContent='Downloading…';try{const r=await fetch('https://naptan.api.dft.gov.uk/v1/access-nodes?dataFormat=csv&atcoAreaCodes='+a);if(!r.ok)throw 0;await importNap(await r.text())}catch(err){toast('Can’t reach the DfT site from here – download the CSV in the browser and use Import NaPTAN CSV')}t.textContent='Download from DfT'}
   if(t.id==='wipe'){if(!await confirmBox('Delete all surveys?',`${SV.length} surveys and all their photos are removed from this device. Export a backup first if you need them.`,'Delete all'))return;for(const s of SV){for(const p of await photosOf(s.id))await del('photos',p.id);await del('surveys',s.id)}SV=[];PH={};UI.view='home';render()}});
  $('#mbox').addEventListener('change',async e=>{const t=e.target;if(t.dataset.set){const k=t.dataset.set;if(k==='by'||k==='models'||k==='gKey'||k==='odFolder')SET[k]=t.value.trim?t.value.trim():t.value;else if(k==='thr'){const a=t.value.split(/[ ,;]+/).map(Number).filter(n=>n>0);if(a.length===3)SET.thr=a}else if(k==='pthr'){const a=t.value.split(/[ ,;]+/).map(Number).filter(n=>n>0);if(a.length===2)SET.pthr=a}else{const v=parseFloat(t.value.replace(',','.'));if(!isNaN(v))SET[k]=v}saveSet();render()}
@@ -1191,7 +1192,15 @@ function installHelp(){const ua=navigator.userAgent,ios=/iPad|iPhone|iPod/.test(
    <li>Or <b>Apps › Android › Add › Web link</b> with the same URL (opens in the managed browser).</li>
    <li>Allow these sites in the browser policy: jakubext.github.io, cdnjs.cloudflare.com, fonts.googleapis.com, fonts.gstatic.com, tile.openstreetmap.org, www.google.com; and allow Location and Bluetooth for jakubext.github.io.</li></ol></details>
   <div class="posrow" style="margin:0"><button class="btn ghost sm" type="button" id="copyUrl">Copy the address</button></div>`,async e=>{if(e.target.id==='copyUrl'){try{await navigator.clipboard.writeText(url);toast('Address copied')}catch(err){toast(url,8000)}}})}
-if(!inArtifact&&'serviceWorker'in navigator&&location.protocol==='https:'){navigator.serviceWorker.register('sw.js').catch(()=>{})}
+const APP_VER='2026-12-21.2';let SWREG=null,UPD=false;
+if(!inArtifact&&'serviceWorker'in navigator&&location.protocol==='https:'){const had=!!navigator.serviceWorker.controller;
+  navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>{SWREG=r}).catch(()=>{});
+  navigator.serviceWorker.addEventListener('controllerchange',()=>{if(had&&!UPD){UPD=true;location.reload()}})}
+async function checkUpdate(manual){if(inArtifact)return;try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const v=(await r.json()).v;
+  if(v&&v!==APP_VER){const b=$('#banner');b.innerHTML=`<b>New version of the app is ready.</b> <button class="btn sm" type="button" id="updNow">Update now</button> <span class="nm">Your surveys stay on the tablet.</span>`;b.hidden=false;
+    $('#updNow').onclick=async()=>{UPD=true;try{SWREG&&await SWREG.update();const w=SWREG&&(SWREG.waiting||SWREG.installing);if(w)w.postMessage('skip')}catch(e){}try{const k=await caches.keys();await Promise.all(k.map(x=>caches.delete(x)))}catch(e){}location.reload()};
+    if(manual)toast('A new version is available – tap Update now')}else if(manual)toast('You have the newest version ('+APP_VER+')')}catch(e){if(manual)toast('Can’t check for updates without internet')}}
+setTimeout(checkUpdate,2500);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')checkUpdate()});
 if(!inArtifact&&!standalone())setTimeout(()=>{if(!INST)$('#instBtn').hidden=false},4000);
 
 /* ---------- boot ---------- */
