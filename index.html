@@ -49,8 +49,9 @@ header{background:#fff;border-bottom:4px solid var(--lime);padding:10px max(3vw,
   <div class="chips">
     <button class="chip" id="gpsChip" type="button"><i></i><span>GPS</span></button>
     <button class="chip" id="lzChip" type="button"><i></i><span>Laser: not connected</span></button>
+    <button class="chip" id="msChip" type="button"><i></i><span>OneDrive: off</span></button>
     <button class="chip" id="napChip" type="button"><i></i><span>NaPTAN: loading…</span></button>
-    <button class="btn sm" id="instBtn" type="button" hidden>⬇ Install app</button><button class="btn ghost sm" id="expBtn" type="button">Export</button>
+    <button class="btn sm" id="instBtn" type="button" hidden>⬇ Install app</button><button class="btn ghost sm" id="syncBtn" type="button">⇅ Sync</button><button class="btn ghost sm" id="expBtn" type="button">Export</button>
     <button class="btn ghost sm" id="setBtn" type="button">Settings</button>
   </div>
 </header>
@@ -324,11 +325,12 @@ const M=[
   {k:'exD',l:'Existing shelter depth',u:'m'}]}];
 const MALL=M.flatMap(g=>g.items);
 const PT=[['flag','Flag / pole (start)',1],['up','Looking upstream',1],['down','Looking downstream',1],['road','From across the road',1],['footway','Footway & kerb',1],['pos','Shelter position',1],['obs','Obstructions & services',0],['power','Power source',0],['exist','Existing shelter',0],['layby','Lay-by',0],['issue','Issue',0],['other','Other',0]];
-const DEF={by:'',kerbOff:0.5,clear:1.5,endGap:0.3,maxX:2.5,maxL:5,moveWarn:15,keepOrig:true,photoFolder:'OneDrive › My files › Shortcuts › GLASGOW DEPOT - MY PHOTOS',thr:[300,800,1500],pthr:[60,300],odFolder:'Externiture - Planner – Site surveys › Moray survay',
+const DEF={by:'',kerbOff:0.5,clear:1.5,endGap:0.3,maxX:2.5,maxL:5,moveWarn:15,keepOrig:true,photoFolder:'Shared libraries › Externiture › Documents › Planner – Site surveys › Moray survay',thr:[300,800,1500],pthr:[60,300],odFolder:'Shared libraries › Externiture › Documents › Planner – Site surveys › Moray survay',
  models:'Standard 2-bay; 2.7; 1.4\nStandard 3-bay; 4.0; 1.4\nStandard 4-bay; 5.3; 1.4\nNarrow 2-bay (cantilever); 2.7; 1.0\nNarrow 3-bay (cantilever); 4.0; 1.0'};
 
 /* ---------- state ---------- */
 let SET={...DEF};try{Object.assign(SET,JSON.parse(localStorage.getItem('ext-svy-set')||'{}'))}catch(e){}
+if(/MY PHOTOS/.test(SET.photoFolder||''))SET.photoFolder=DEF.photoFolder;if(/^Externiture - Planner/.test(SET.odFolder||''))SET.odFolder=DEF.odFolder;
 const saveSet=()=>{try{localStorage.setItem('ext-svy-set',JSON.stringify(SET))}catch(e){}};
 const UI={fp:'',view:'home',sid:null,step:'stop',q:'',fs:'',target:null,ptag:'flag'};
 let SV=[];             // surveys
@@ -352,7 +354,7 @@ const all=st=>DB?tx(st,'readonly',s=>s.getAll()):Promise.resolve([...MEM[st].val
 const photosOf=sid=>DB?tx('photos','readonly',s=>s.index('sid').getAll(sid)):Promise.resolve([...MEM.photos.values()].filter(p=>p.sid===sid));
 
 const saveT={};
-function saveSurvey(s,now){s.upd=Date.now();assignNo(s);if(s.status==='todo'&&!s.keepTodo)s.status='draft';clearTimeout(saveT[s.id]);const go=()=>put('surveys',s).catch(()=>toast('Could not save – storage is full or blocked'));
+function saveSurvey(s,now){s.upd=Date.now();msSoon();assignNo(s);if(s.status==='todo'&&!s.keepTodo)s.status='draft';clearTimeout(saveT[s.id]);const go=()=>put('surveys',s).catch(()=>toast('Could not save – storage is full or blocked'));
   if(now)return go();saveT[s.id]=setTimeout(go,300)}
 const cur=()=>SV.find(x=>x.id===UI.sid);
 
@@ -520,7 +522,7 @@ $$('#ann .tool').forEach(b=>b.addEventListener('click',()=>annTool(b.dataset.too
 $('#annUndo').addEventListener('click',()=>{if(!AE.hist.length)return;AE.p.ann=JSON.parse(AE.hist.pop());AE.sel=null;annDraw();annPanel();savePhoto(AE.p)});
 $('#annDone').addEventListener('click',()=>{$('#ann').hidden=true;AE.img&&AE.img.close&&AE.img.close();savePhoto(AE.p,true);render()});
 addEventListener('resize',()=>{if(!$('#ann').hidden)annLayout()});
-const phT={};function savePhoto(p,now){clearTimeout(phT[p.id]);const go=()=>put('photos',p);if(now)return go();phT[p.id]=setTimeout(go,300)}
+const phT={};function savePhoto(p,now){clearTimeout(phT[p.id]);const sv=SV.find(x=>x.id===p.sid);if(sv){sv.upd=Date.now();put('surveys',sv)}msSoon();const go=()=>put('photos',p);if(now)return go();phT[p.id]=setTimeout(go,300)}
 
 /* ---------- measurement parsing ---------- */
 function parseLen(str,unit){if(str==null)return null;let t=String(str).trim().toLowerCase().replace(',','.');if(!t)return null;const m=t.match(/^(-?\d*\.?\d+)\s*(mm|cm|m|%)?$/);if(!m)return null;let v=parseFloat(m[1]),u=m[2]||unit;
@@ -618,13 +620,13 @@ function renderRouteView(){const names=Object.keys(ROUTES);const nm=names.includ
    ${names.length>1?`<select class="ctl" id="fp" style="max-width:300px;margin-bottom:10px">${names.map(x=>`<option ${x===nm?'selected':''}>${esc(x)}</option>`).join('')}</select>`:''}${nm?routeHTML(nm):'<div class="empty">No route plan yet.</div>'}`}
 function renderHome(){if(UI.home==='map')return renderMapView();if(UI.home==='route')return renderRouteView();const q=UI.q.toLowerCase();const near=POS&&Date.now()-POS.t<9e5;const dOf=s=>{const g=s.gps||s.nap||s.plan;return near&&g?dist(POS.lat,POS.lon,g.lat,g.lon):1e12};const PRJ=[...new Set(SV.map(s=>s.project).filter(Boolean))].sort();if(UI.fp&&!PRJ.includes(UI.fp))UI.fp='';const list=SV.filter(s=>(!UI.fs||s.status===UI.fs)&&(!UI.fp||(UI.fp==='-'?!s.project:s.project===UI.fp))&&(!q||[noOf(s),stopTitle(s),s.nap&&s.nap.atco,s.nap&&s.nap.code,s.nap&&s.nap.street,s.nap&&s.nap.loc,s.by,s.f.jobRef].join(' ').toLowerCase().includes(q))).sort((a,b)=>(a.status==='todo')-(b.status==='todo')?(b.status==='todo')-(a.status==='todo'):a.status==='todo'?(a.route&&b.route?(a.route.day-b.route.day)||(a.route.k-b.route.k):near?dOf(a)-dOf(b):0)||(a.order||0)-(b.order||0):b.upd-a.upd);
   const cnt=k=>SV.filter(s=>s.status===k&&(!UI.fp||(UI.fp==='-'?!s.project:s.project===UI.fp))).length;
-  $('#main').innerHTML=`<div class="home-top"><div><h1>${UI.fp&&UI.fp!=='-'?esc(UI.fp):'Site surveys'}</h1><div class="nm">Bus stops checked before a shelter is installed · surveys stay on this device until exported</div></div>
+  $('#main').innerHTML=`<div class="home-top"><div><h1>${UI.fp&&UI.fp!=='-'?esc(UI.fp):'Site surveys'}</h1><div class="nm">Bus stops checked before a shelter is installed · use ⇅ Sync to share surveys with other devices</div></div>
    <div class="stats"><div class="stat"><b>${cnt('todo')}</b><span>planned</span></div><div class="stat"><b>${cnt('draft')}</b><span>in progress</span></div><div class="stat"><b>${cnt('done')}</b><span>completed</span></div><div class="stat"><b style="color:var(--red)">${cnt('issue')}</b><span>issues</span></div></div>
    <div class="posrow" style="margin:0"><button class="btn ghost" id="jobBtn" type="button">📋 Import stop list</button><button class="btn" id="newBtn" type="button" style="min-height:54px;font-size:17px">+ New survey</button></div></div>
    <div class="hometabs"><button type="button" class="htab" data-home="list" aria-pressed="true">☰ Surveys</button><button type="button" class="htab" data-home="map" aria-pressed="false">🗺 Map & NaPTAN</button>${Object.keys(ROUTES).length?'<button type="button" class="htab" data-home="route" aria-pressed="false">🧭 Route plan</button>':''}</div>
    <div class="filters"><input class="ctl" id="q" type="search" placeholder="Search stop, ATCO, NaPTAN code, street, surveyor" value="${esc(UI.q)}">${PRJ.length?`<select class="ctl" id="fp" style="flex:0 1 240px"><option value="">All projects</option>${PRJ.map(x=>`<option ${UI.fp===x?'selected':''}>${esc(x)}</option>`).join('')}<option value="-" ${UI.fp==='-'?'selected':''}>No project</option></select>`:''}<select class="ctl" id="fs" style="flex:0 1 200px"><option value="">All statuses</option>${Object.entries(STATUS).map(([k,v])=>`<option value="${k}" ${UI.fs===k?'selected':''}>${v[0]}</option>`).join('')}</select></div>
    ${list.length?`<div class="cards">${list.map(s=>{const st=STATUS[s.status],n=(PH[s.id]||[]).length,mv=moveInfo(s),p=pct(s);return`<button class="card" data-open="${s.id}" style="--c:${st[1]}" type="button">
-     <div class="row"><span class="pill" style="--c:${st[1]}">${st[0]}</span><span>${s.status!=='draft'&&s.signedAt?`${esc(s.by||'')} · ${fmtDT(s.signedAt)}`:'updated '+fmtDT(s.upd)}</span>${s.sample?'<span>· sample</span>':''}</div>
+     <div class="row"><span class="pill" style="--c:${st[1]}">${st[0]}</span><span>${s.status!=='draft'&&s.signedAt?`${esc(s.by||'')} · ${fmtDT(s.signedAt)}`:(s.upd>1?'updated '+fmtDT(s.upd):'not started')}</span>${s.sample?'<span>· sample</span>':''}</div>
      <h3 style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><span class="no">${esc(noOf(s))}</span>${esc(stopTitle(s))}</h3>${s.project?`<div class="row"><b>${esc(s.project)}</b>${s.route?`<span class="pill" style="--c:#4b4165">Day ${s.route.day} · stop ${s.route.k} · ${esc(s.route.arr)}</span>`:''}</div>`:''}<div class="row">${s.nap?`<span>ATCO ${esc(s.nap.atco)}</span><span>${esc(s.nap.street)}</span><span>${esc(s.nap.loc)}</span>`:'<span>Not in NaPTAN</span>'}</div>
      <div class="row">${s.sentAt?`<span style="color:var(--ok);font-weight:700">✓ OneDrive ${fmtDT(s.sentAt)}</span>`:''}${near&&(s.gps||s.nap||s.plan)?`<span><b>${fmtDist(dOf(s))}</b> away</span>`:''}<span>📷 ${n}</span>${s.f.layout?`<span>${esc(s.f.layout)}</span>`:''}${mv?`<span style="color:${mv.d>SET.moveWarn?'var(--red)':'inherit'}">${Math.round(mv.d)} m from NaPTAN</span>`:''}${s.f.rec?`<span><b>${esc(s.f.rec)}</b></span>`:''}</div>
      <div class="bar" title="${p}% filled in"><i style="width:${p}%"></i></div></button>`}).join('')}</div>`
@@ -681,7 +683,7 @@ sign:s=>{const miss=missing(s);return(miss.length?`<details class="sec"><summary
    <div class="fld req wide"><span class="lb">Signature</span><canvas class="sig" id="sig" width="640" height="200"></canvas><div><button class="btn ghost sm" id="sigClr" type="button">Clear signature</button></div></div></div>`)
   +sec('Finish',`<div class="endb"><button class="btn" id="finOk" type="button">✓ Completed</button><button class="btn warn" id="finIssue" type="button">⚠ Issue</button></div>
    <div id="issueBox" ${s.status==='issue'||s.issueOpen?'':'hidden'} style="margin-top:12px"><div class="fld"><label for="issueNote">What is the issue? (optional – a photo tagged “Issue” helps)</label><textarea class="ctl" id="issueNote">${esc(s.issue||'')}</textarea></div><button class="btn warn" id="issueSave" type="button" style="margin-top:8px">Save as issue</button></div>
-   <div class="posrow" style="margin-top:14px"><button class="btn dark" id="pdfBtn" type="button">📄 PDF report</button><button class="btn dark" id="xlsBtn" type="button">📊 Excel report</button><button class="btn" id="odBtn" type="button">📤 Save to OneDrive</button><button class="btn" id="phBtn" type="button">📷 Original photos → MY PHOTOS</button><button class="btn ghost" id="zip1" type="button">⬇ This survey (ZIP)</button>${s.status!=='draft'?'<button class="btn ghost" id="reopen" type="button">Reopen</button>':''}<button class="btn ghost" id="delSv" type="button" style="color:var(--red);margin-left:auto">Delete survey</button></div>`)}};
+   <div class="posrow" style="margin-top:14px"><button class="btn dark" id="pdfBtn" type="button">📄 PDF report</button><button class="btn dark" id="xlsBtn" type="button">📊 Excel report</button><button class="btn" id="odBtn" type="button">📤 Save to OneDrive</button><button class="btn" id="phBtn" type="button">📷 Original photos → OneDrive</button><button class="btn ghost" id="zip1" type="button">⬇ This survey (ZIP)</button>${s.status!=='draft'?'<button class="btn ghost" id="reopen" type="button">Reopen</button>':''}<button class="btn ghost" id="delSv" type="button" style="color:var(--red);margin-left:auto">Delete survey</button></div>`)}};
 function posTxt(s){if(!s.gps)return s.plan?`Planned position ${s.plan.lat.toFixed(6)}, ${s.plan.lon.toFixed(6)} <span class="nm">· from the stop list, not checked on site</span>`:'No position yet';return`${s.gps.lat.toFixed(6)}, ${s.gps.lon.toFixed(6)} <span class="nm">· ${esc(s.gps.src)}${s.gps.acc?' ±'+Math.round(s.gps.acc)+' m':''}${s.gps.n?' · '+s.gps.n+' fixes averaged':''}</span>`}
 function mRow(s,m){const v=s.m[m.k],src=(s.msrc||{})[m.k];return`<div class="mrow ${UI.target===m.k?'tgt':''}" data-k="${m.k}"><label for="m_${m.k}">${esc(m.l)}${m.h?`<small>${esc(m.h)}</small>`:''}</label>
   <div class="mval"><input id="m_${m.k}" data-m="${m.k}" inputmode="decimal" autocomplete="off" value="${v??''}" placeholder="${m.u==='mm'?'0':'0.00'}"><span>${m.u}</span></div>
@@ -862,15 +864,15 @@ function openSettings(){const P=SET;modal(`<div class="boxh"><h3>Settings</h3><b
  <h3 style="font-size:17px">Laser</h3><p class="nm">${LZ.dev?'Connected: '+esc(LZ.dev.name||'')+' ('+esc(LZ.prof?LZ.prof.n:'?')+')':'Not connected'}. Huepar lasers use the LDMv1 Bluetooth protocol (service AE30). If readings don’t appear, the raw packets below show what the laser sends.</p>
  <div class="posrow" style="margin:0"><button class="btn ghost sm" id="lzC2" type="button">${LZ.dev?'Reconnect':'Connect laser'}</button><button class="btn ghost sm" id="lzTest" type="button">Test with 1.234 m</button></div><pre class="log" id="lzlog">${esc(LZ.log.join('\n')||'No packets yet')}</pre>
  <h3 style="font-size:17px">App version</h3><div class="posrow" style="margin:0"><span class="nm">Version ${APP_VER}</span><button class="btn ghost sm" type="button" id="chkUpd">Check for updates</button></div>
- <h3 style="font-size:17px">Data on this device</h3><p class="nm">${SV.length} surveys, stored in this browser only. Export a backup regularly.</p>
- <div class="posrow" style="margin:0"><button class="btn ghost sm" id="bkAll" type="button">⬇ Backup / export all (ZIP)</button><label class="btn ghost sm">Restore backup<input type="file" accept=".zip" id="bkIn" hidden></label><button class="btn ghost sm" id="wipe" type="button" style="color:var(--red)">Delete all surveys</button></div>`,async e=>{const t=e.target;
+ <h3 style="font-size:17px">Data on this device</h3><p class="nm">${SV.length} surveys, stored in this browser only. Use ⇅ Sync to share them with other devices.</p>
+ <div class="posrow" style="margin:0"><button class="btn ghost sm" id="bkAll" type="button">⬇ Backup / export all (ZIP)</button><label class="btn ghost sm">Restore backup<input type="file" accept=".zip,application/zip,application/octet-stream" multiple id="bkIn" hidden></label><button class="btn ghost sm" id="wipe" type="button" style="color:var(--red)">Delete all surveys</button></div>`,async e=>{const t=e.target;
   if(t.id==='chkUpd'){closeModal();checkUpdate(true)}if(t.id==='lzC2'){closeModal();lzConnect()}if(t.id==='lzTest')lzUse(1.234);if(t.id==='bkAll')exportZip(SV);
   if(t.id==='napDl'){const a=$('#atcoIn').value.trim();if(!/^\d{3}$/.test(a))return toast('Type a 3-digit ATCO area code');t.textContent='Downloading…';try{const r=await fetch('https://naptan.api.dft.gov.uk/v1/access-nodes?dataFormat=csv&atcoAreaCodes='+a);if(!r.ok)throw 0;await importNap(await r.text())}catch(err){toast('Can’t reach the DfT site from here – download the CSV in the browser and use Import NaPTAN CSV')}t.textContent='Download from DfT'}
   if(t.id==='wipe'){if(!await confirmBox('Delete all surveys?',`${SV.length} surveys and all their photos are removed from this device. Export a backup first if you need them.`,'Delete all'))return;for(const s of SV){for(const p of await photosOf(s.id))await del('photos',p.id);await del('surveys',s.id)}SV=[];PH={};UI.view='home';render()}});
  $('#mbox').addEventListener('change',async e=>{const t=e.target;if(t.dataset.set){const k=t.dataset.set;if(k==='by'||k==='models'||k==='gKey'||k==='odFolder'||k==='photoFolder')SET[k]=t.value.trim?t.value.trim():t.value;else if(k==='thr'){const a=t.value.split(/[ ,;]+/).map(Number).filter(n=>n>0);if(a.length===3)SET.thr=a}else if(k==='pthr'){const a=t.value.split(/[ ,;]+/).map(Number).filter(n=>n>0);if(a.length===2)SET.pthr=a}else{const v=parseFloat(t.value.replace(',','.'));if(!isNaN(v))SET[k]=v}saveSet();render()}
   if(t.id==='keepOrig'){SET.keepOrig=t.checked;saveSet()}
   if(t.id==='napFile'&&t.files[0]){await importNap(await t.files[0].text());t.value=''}
-  if(t.id==='bkIn'&&t.files[0]){await importZip(t.files[0]);t.value=''}})}
+  if(t.id==='bkIn'&&t.files.length){await importZip(t.files);t.value=''}})}
 async function importNap(text){try{const ex=napFromCSV(text);if(!ex.rows.length)return toast('No bus stops found in that file');let old=null;try{old=await get('kv','naptan-extra')}catch(e){}if(old){mergeNap(old,ex);await put('kv',old,'naptan-extra')}else await put('kv',ex,'naptan-extra');
   if(NAP){mergeNap(NAP,ex);napIndex(NAP)}else NAP=napIndex(ex);setChip('napChip','on',`NaPTAN: ${NAP.rows.length.toLocaleString('en-GB')} stops`);toast(`${ex.rows.length.toLocaleString('en-GB')} stops imported`)}catch(e){toast(esc(e.message))}}
 
@@ -880,17 +882,27 @@ let OUT=null;
 async function saveFile(name,blob){if(OUT){OUT.push(new File([blob],name,{type:blob.type||'application/octet-stream'}));return true}if(DL){try{await DL.save({filename:name,data:blob});toast('Saved: '+esc(name));return true}catch(e){if(e&&e.code==='declined')return false;if(e&&e.code==='host_unavailable'){toast('This app can’t save files here – open it in a browser');return false}}}
   try{const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},4000);return true}catch(e){toast('Downloads are blocked in this view');return false}}
 async function collect(fn){OUT=[];try{await fn()}finally{}const f=OUT;OUT=null;return f}
-async function saveOriginals(list){const files=[];for(const s of list){await loadPhotos(s.id);phSorted(s).forEach((p,i)=>{const b=p.orig||p.blob;files.push(new File([b],`${photoBase(s)}_${pad(i+1)}_${tagShort(p.tag)}.${extOf(p.orig?p.origType:'image/jpeg')}`,{type:p.orig?p.origType:'image/jpeg'}))})}
-  if(!files.length)return toast('No photos in the chosen surveys');const folder=SET.photoFolder||'GLASGOW DEPOT - MY PHOTOS';const noOrig=list.some(s=>(PH[s.id]||[]).some(p=>!p.orig));
-  if(navigator.canShare&&navigator.canShare({files})){toast(`${files.length} photo${files.length>1?'s':''} – pick <b>OneDrive</b> › <b>${esc(folder)}</b>`,9000);
-    try{await navigator.share({files,title:'Original photos',text:'Save to '+folder});list.forEach(s=>{s.photosSentAt=Date.now();put('surveys',s)});toast(`Photos sent${noOrig?' (photos taken before originals were kept are the 2048 px copies)':''}`,6000)}catch(e){if(e.name!=='AbortError')toast('Sharing failed: '+esc(e.message))}return}
-  for(const f of files)await saveFile(f.name,f);toast(`Photos downloaded – move them to ${esc(folder)} (this browser can’t share files)`,9000)}
-async function saveToOneDrive(list){if(!list.length)return toast('Choose at least one survey');toast('Preparing report, Excel and photos…',60000);
-  const files=[...await collect(()=>pdfReport(list)),...await collect(()=>excelReport(list)),...await collect(()=>exportZip(list))];if(!files.length)return toast('Nothing was prepared');
-  const folder=SET.odFolder||'Externiture - Planner – Site surveys';
-  if(navigator.canShare&&navigator.canShare({files})){toast(`Pick <b>OneDrive</b> and the folder <b>${esc(folder)}</b>`,8000);
-    try{await navigator.share({files,title:'Site survey – '+(list.length>1?list.length+' stops':noOf(list[0])),text:'Save to OneDrive: '+folder});list.forEach(s=>{s.sentAt=Date.now();put('surveys',s)});toast('Sent – check the files in OneDrive › '+esc(folder),6000)}catch(e){if(e.name!=='AbortError')toast('Sharing failed: '+esc(e.message))}return}
-  for(const f of files)await saveFile(f.name,f);toast(`Files downloaded – move them to OneDrive › ${esc(folder)} (this browser can’t share files)`,9000)}
+/* Sharing to OneDrive: Android only lets a page share up to 10 files and about 50 MB at once, and only straight after a tap.
+   So files are prepared first, split into batches, and each batch is sent with its own tap. */
+const MB=1048576;
+function batchFiles(files){const out=[];let cur=[],sz=0;for(const f of files){if(cur.length&&(cur.length>=10||sz+f.size>40*MB)){out.push(cur);cur=[];sz=0}cur.push(f);sz+=f.size}if(cur.length)out.push(cur);return out}
+function shareBatches(files,title,folder,onDone){const canShare=!!(navigator.canShare&&navigator.share);const B=batchFiles(files);const sent=new Set();
+  modal(`<div class="boxh"><h3>${esc(title)}</h3><button class="btn ghost sm" data-close>Close</button></div>
+   <p style="margin:0">Save to: <b>${esc(folder)}</b></p>
+   <p class="nm" style="margin:0">${canShare?`In the share window pick <b>OneDrive</b>, open the folder above and tap <b>Upload</b>.${B.length>1?` Android sends at most 10 files / 50 MB at a time, so there are <b>${B.length} parts</b> – tap each one in turn.`:''}`:'This browser can’t share files – they will be downloaded; then move them to the folder above.'}</p>
+   <ul class="res">${B.map((b,i)=>`<li><div style="display:flex;gap:10px;align-items:center;border:1.5px solid var(--line);border-radius:10px;padding:8px 12px"><span style="flex:1"><b>Part ${i+1}</b> · ${b.length} file${b.length>1?'s':''} · ${(b.reduce((a,f)=>a+f.size,0)/MB).toFixed(1)} MB<br><small class="nm">${esc(b.map(f=>f.name).join(', ')).slice(0,180)}</small></span><button class="btn sm" type="button" data-sb="${i}">${canShare?'📤 Send':'⬇ Download'}</button></div></li>`).join('')}</ul>`,
+   async e=>{const t=e.target.closest('[data-sb]');if(!t)return;const i=+t.dataset.sb,b=B[i];
+     if(canShare&&navigator.canShare({files:b})){try{await navigator.share({files:b,title,text:'Save to '+folder});sent.add(i);t.textContent='✓ Sent';t.classList.add('ghost')}
+       catch(err){if(err.name==='AbortError')return;toast(`Part ${i+1} could not be shared (${esc(err.message)}). Tap ⬇ to download it instead.`,8000);t.textContent='⬇ Download';t.onclick=async ev=>{ev.stopPropagation();for(const f of b)await saveFile(f.name,f);t.textContent='✓ Downloaded'}}}
+     else{for(const f of b)await saveFile(f.name,f);sent.add(i);t.textContent='✓ Downloaded'}
+     if(sent.size===B.length){onDone&&onDone();toast('All parts done – check the folder in OneDrive',6000)}})}
+async function saveOriginals(list){toast('Preparing photos…',20000);const files=[];let noOrig=false;for(const s of list){await loadPhotos(s.id);phSorted(s).forEach((p,i)=>{if(!p.orig)noOrig=true;const b=p.orig||p.blob;files.push(new File([b],`${photoBase(s)}_${pad(i+1)}_${tagShort(p.tag)}.${extOf(p.orig?p.origType:'image/jpeg')}`,{type:p.orig?p.origType:'image/jpeg'}))})}
+  $('#toast').hidden=true;if(!files.length)return toast('No photos in the chosen surveys');
+  shareBatches(files,`Original photos – ${files.length}`,SET.photoFolder||'Moray survay',()=>list.forEach(s=>{s.photosSentAt=Date.now();put('surveys',s)}));if(noOrig)toast('Photos taken before originals were kept go as the 2048 px copies',6000)}
+let ZIP_NO_ORIG=false;
+async function saveToOneDrive(list){if(!list.length)return toast('Choose at least one survey');toast('Preparing report, Excel and photos…',60000);ZIP_NO_ORIG=true;
+  let files;try{files=[...await collect(()=>pdfReport(list)),...await collect(()=>excelReport(list)),...await collect(()=>exportZip(list))]}finally{ZIP_NO_ORIG=false}$('#toast').hidden=true;if(!files.length)return toast('Nothing was prepared');
+  shareBatches(files,'Survey report, Excel and photos',SET.odFolder||'Planner – Site surveys',()=>list.forEach(s=>{s.sentAt=Date.now();put('surveys',s)}))}
 const fileSafe=s=>String(s||'').replace(/[^A-Za-z0-9 ._-]+/g,'').replace(/\s+/g,' ').trim().slice(0,60)||'survey';
 const csvCell=v=>{v=v==null?'':Array.isArray(v)?v.join('; '):String(v);return/[",\n;]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v};
 function flat(s){const r={'Survey no':noOf(s),'Survey ID':s.id,Project:s.project||'','Job ref':s.f.jobRef||'',Status:STATUS[s.status][0],'ATCO code':s.nap?s.nap.atco:'','NaPTAN code':s.nap?s.nap.code:'',Stop:stopTitle(s),Street:s.nap?s.nap.street:s.f.newStreet||'',Locality:s.nap?s.nap.loc:s.f.newTown||'','NaPTAN bearing':s.nap?s.nap.bearing:'','NaPTAN lat':s.nap?s.nap.lat:'','NaPTAN lon':s.nap?s.nap.lon:'','Site lat':s.gps?s.gps.lat.toFixed(6):'','Site lon':s.gps?s.gps.lon.toFixed(6):'','Position source':s.gps?s.gps.src:'','GPS accuracy m':s.gps&&s.gps.acc||'','Moved from NaPTAN m':moveInfo(s)?moveInfo(s).d.toFixed(1):''};
@@ -902,17 +914,140 @@ async function exportZip(list){if(!list.length)return toast('No surveys to expor
   z.file('surveys.csv','\uFEFF'+[H.map(csvCell).join(','),...rows.map(r=>H.map(h=>csvCell(r[h])).join(','))].join('\r\n'));
   z.file('surveys.geojson',JSON.stringify({type:'FeatureCollection',features:list.filter(s=>s.gps||s.nap||s.plan).map(s=>({type:'Feature',geometry:{type:'Point',coordinates:s.gps?[+s.gps.lon.toFixed(7),+s.gps.lat.toFixed(7)]:[s.nap.lon,s.nap.lat]},properties:flat(s)}))},null,1));
   const meta=[];for(const s of list){const dir=fileSafe(noOf(s)+' '+(s.nap?s.nap.atco+' ':'')+stopTitle(s));const ph=(PH[s.id]||[]).sort((a,b)=>a.t-b.t);const pm=[];
-    for(let i=0;i<ph.length;i++){const p=ph[i],base=`${dir}/${photoBase(s)}_${pad(i+1)}_${tagShort(p.tag)}`;z.file(base+'.jpg',p.blob);if(p.orig)z.file(`${dir}/originals/${photoBase(s)}_${pad(i+1)}_${tagShort(p.tag)}.${extOf(p.origType)}`,p.orig);const c=await renderPhoto(p,null,true);z.file(base+'_measured.jpg',await new Promise(r=>c.toBlob(r,'image/jpeg',0.88)));pm.push({file:base+'.jpg',id:p.id,tag:p.tag,note:p.note,t:p.t,lat:p.lat,lon:p.lon,exif:p.exif,w:p.w,h:p.h,ann:p.ann})}
+    for(let i=0;i<ph.length;i++){const p=ph[i],base=`${dir}/${photoBase(s)}_${pad(i+1)}_${tagShort(p.tag)}`;z.file(base+'.jpg',p.blob);if(p.orig&&!ZIP_NO_ORIG)z.file(`${dir}/originals/${photoBase(s)}_${pad(i+1)}_${tagShort(p.tag)}.${extOf(p.origType)}`,p.orig);const c=await renderPhoto(p,null,true);z.file(base+'_measured.jpg',await new Promise(r=>c.toBlob(r,'image/jpeg',0.88)));pm.push({file:base+'.jpg',id:p.id,tag:p.tag,note:p.note,t:p.t,lat:p.lat,lon:p.lon,exif:p.exif,w:p.w,h:p.h,ann:p.ann})}
     meta.push({...s,photos:pm})}
   z.file('backup.json',JSON.stringify({app:'externiture-site-survey',v:1,exported:Date.now(),settings:SET,surveys:meta}));
   z.file('README.txt','Externiture bus stop site survey export\r\n\r\nsurveys.csv – one row per survey (opens in Excel)\r\nsurveys.geojson – survey positions for GIS / QGIS\r\n<stop>/NN_tag.jpg – original photos; NN_tag_measured.jpg – with dimension lines and a caption\r\nbackup.json – everything, for Settings › Restore backup on another tablet\r\n');
   const blob=await z.generateAsync({type:'blob'});await saveFile((list.length===1?`Site survey ${fileSafe(noOf(list[0])+' '+stopTitle(list[0]))} ${isoDay()} photos and data.zip`:`Site surveys ${list.length} stops ${isoDay()} photos and data.zip`),blob)}
-async function importZip(file){let Z;try{Z=await loadLib('https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js','JSZip')}catch(e){return toast(esc(e.message))}
-  try{const z=await Z.loadAsync(file);const j=JSON.parse(await z.file('backup.json').async('string'));let n=0;
-    for(const s of j.surveys){const ph=s.photos||[];delete s.photos;const ex=SV.find(x=>x.id===s.id);if(ex&&ex.upd>=s.upd)continue;
-      for(const p of ph){const f=z.file(p.file);if(!f)continue;const blob=new Blob([await f.async('uint8array')],{type:'image/jpeg'});await put('photos',{id:p.id,sid:s.id,blob,w:p.w,h:p.h,tag:p.tag,note:p.note||'',t:p.t,lat:p.lat,lon:p.lon,exif:p.exif,ann:p.ann||[]})}
-      await put('surveys',s);if(ex)SV[SV.indexOf(ex)]=s;else SV.push(s);delete PH[s.id];n++}
-    closeModal();render();toast(`${n} survey${n===1?'':'s'} restored`)}catch(e){toast('Not a backup from this app')}}
+const kvGet=k=>get('kv',k).catch(()=>null),kvSet=(k,v)=>put('kv',v,k).catch(()=>{});
+async function mergeZip(file){/* twins dropped per survey below */const Z=await loadLib('https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js','JSZip');const z=await Z.loadAsync(file);const bj=z.file('backup.json');if(!bj)throw new Error('not a backup');const j=JSON.parse(await bj.async('string'));let n=0,k=0;
+  for(const s of j.surveys){const ph=s.photos||[];delete s.photos;await dropTwin(s);const ex=SV.find(x=>x.id===s.id);if(ex&&(ex.upd||0)>=(s.upd||0)){k++;continue}
+    const old=ex?await photosOf(s.id).catch(()=>[]):[];const keep=new Set(ph.map(p=>p.id));
+    for(const o of old)if(!keep.has(o.id))await del('photos',o.id).catch(()=>{});
+    for(const p of ph){const o=old.find(x=>x.id===p.id);const f=z.file(p.file);if(!f&&!o)continue;const blob=f?new Blob([await f.async('uint8array')],{type:'image/jpeg'}):o.blob;
+      const rec={id:p.id,sid:s.id,blob,w:p.w,h:p.h,tag:p.tag,note:p.note||'',t:p.t,lat:p.lat,lon:p.lon,exif:p.exif,ann:p.ann||[]};if(o&&o.orig){rec.orig=o.orig;rec.origType=o.origType}await put('photos',rec)}
+    await put('surveys',s);if(ex)SV[SV.indexOf(ex)]=s;else SV.push(s);delete PH[s.id];n++}
+  return{n,k}}
+async function importZip(files){files=[...(files.length!=null?files:[files])];let n=0,k=0,bad=0;toast('Reading…',30000);
+  for(const f of files){try{const r=await mergeZip(f);n+=r.n;k+=r.k}catch(e){bad++}}
+  closeModal();render();kvSet('lastRecv',Date.now());toast(`${n} survey${n===1?'':'s'} updated${k?`, ${k} already up to date`:''}${bad?` · ${bad} file${bad>1?'s':''} not from this app`:''}`,6000)}
+
+/* ---------- automatic sync with SharePoint / OneDrive (Microsoft Graph) ----------
+   Everything is saved on the device first. When there is a connection the app uploads
+   the original photos to the survey folder and the survey data to its Sync subfolder,
+   then downloads what other devices uploaded. Offline, it waits and retries. */
+const MS={tok:null,exp:0,busy:false,again:false,state:'off',msg:'',user:'',drive:null,t:null};
+const msCfg=()=>({cid:(SET.msClient||'').trim(),ten:(SET.msTenant||'').trim()||'organizations',site:(SET.msSite||'').trim()||'externiture.sharepoint.com:/sites/Externiture:',dir:(SET.msDir||'').trim().replace(/^\/+|\/+$/g,'')||'Planner – Site surveys/Moray survay'});
+const MS_SCOPE='openid profile offline_access https://graph.microsoft.com/Files.ReadWrite.All https://graph.microsoft.com/Sites.Read.All';
+const msRedir=()=>location.origin+location.pathname;
+const b64u=b=>{const a=new Uint8Array(b);let s='';for(const x of a)s+=String.fromCharCode(x);return btoa(s).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')};
+const encP=p=>p.split('/').map(encodeURIComponent).join('/');
+function msChip(){const m={off:['','OneDrive: set up'],login:['bad','OneDrive: sign in'],offline:['wait','Offline – saved on device'],sync:['wait','OneDrive: syncing…'],ok:['on','OneDrive: synced'+(MS.at?' '+new Date(MS.at).toTimeString().slice(0,5):'')],err:['bad','OneDrive: retrying']}[MS.state]||['',''];try{setChip('msChip',m[0],m[1]+(MS.pend&&MS.state!=='ok'?` (${MS.pend} to send)`:''))}catch(e){}}
+async function msLogin(){const c=msCfg();if(!c.cid){openSync();return toast('Enter the Application (client) ID first')}
+  const v=b64u(crypto.getRandomValues(new Uint8Array(32))),st=b64u(crypto.getRandomValues(new Uint8Array(12)));const ch=b64u(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(v)));
+  await kvSet('mspkce',{v,st,ret:location.hash||''});
+  location.href=`https://login.microsoftonline.com/${encodeURIComponent(c.ten)}/oauth2/v2.0/authorize?`+new URLSearchParams({client_id:c.cid,response_type:'code',redirect_uri:msRedir(),scope:MS_SCOPE,code_challenge:ch,code_challenge_method:'S256',state:st,prompt:'select_account'})}
+async function msRedirect(){MS.user=(await kvGet('msuser'))||'';const q=new URLSearchParams(location.search);if(!q.get('code')&&!q.get('error'))return;
+  const pk=await kvGet('mspkce');history.replaceState(null,'',msRedir()+((pk&&pk.ret)||''));
+  if(q.get('error')){setTimeout(()=>toast('Microsoft sign-in failed: '+esc(q.get('error_description')||q.get('error')),9000),500);return}
+  if(!pk||pk.st!==q.get('state'))return;await del('kv','mspkce').catch(()=>{});
+  try{await msTokReq({grant_type:'authorization_code',code:q.get('code'),redirect_uri:msRedir(),code_verifier:pk.v});setTimeout(()=>toast('Signed in to Microsoft 365 as '+esc(MS.user)+' – syncing',5000),500)}catch(e){setTimeout(()=>toast('Sign-in failed: '+esc(e.message),9000),500)}}
+async function msTokReq(p){const c=msCfg();const r=await fetch(`https://login.microsoftonline.com/${encodeURIComponent(c.ten)}/oauth2/v2.0/token`,{method:'POST',body:new URLSearchParams({client_id:c.cid,scope:MS_SCOPE,...p})});const j=await r.json().catch(()=>({}));
+  if(!r.ok){if(/invalid_grant|interaction_required|invalid_client|unauthorized_client/.test(j.error||'')){await del('kv','msrt').catch(()=>{});throw Object.assign(new Error((j.error_description||j.error||'').split('\r\n')[0]),{login:1})}throw new Error(j.error_description||j.error||('HTTP '+r.status))}
+  MS.tok=j.access_token;MS.exp=Date.now()+(j.expires_in||3600)*1000;if(j.refresh_token)await kvSet('msrt',j.refresh_token);
+  if(j.id_token){try{const pl=JSON.parse(decodeURIComponent(escape(atob(j.id_token.split('.')[1].replace(/-/g,'+').replace(/_/g,'/')))));MS.user=pl.preferred_username||pl.name||'';kvSet('msuser',MS.user)}catch(e){}}return MS.tok}
+async function msToken(){if(MS.tok&&Date.now()<MS.exp-120000)return MS.tok;const rt=await kvGet('msrt');if(!rt)throw Object.assign(new Error('Sign in needed'),{login:1});return msTokReq({grant_type:'refresh_token',refresh_token:rt})}
+async function gfetch(path,o={}){const tok=await msToken();const r=await fetch(path.startsWith('https:')?path:'https://graph.microsoft.com/v1.0'+path,{...o,headers:{...(o.headers||{}),Authorization:'Bearer '+tok}});
+  if(r.status===401){MS.tok=null;throw new Error('401')}if(!r.ok&&r.status!==404){let t='';try{t=(await r.json()).error.message}catch(e){}throw new Error(`HTTP ${r.status} ${t}`)}return r}
+async function msDrive(){if(MS.drive)return MS.drive;const r=await gfetch('/sites/'+msCfg().site+'/drive?$select=id');if(r.status===404)throw new Error('SharePoint site not found – check the site in ⇅ Sync');MS.drive=(await r.json()).id;return MS.drive}
+async function msPut(path,blob){const D=await msDrive(),P=encP(path);
+  if(blob.size<=4*MB){await gfetch(`/drives/${D}/root:/${P}:/content?@microsoft.graph.conflictBehavior=replace`,{method:'PUT',body:blob,headers:{'Content-Type':blob.type||'application/octet-stream'}});return}
+  const ses=await(await gfetch(`/drives/${D}/root:/${P}:/createUploadSession`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({item:{'@microsoft.graph.conflictBehavior':'replace'}})})).json();
+  const CH=10*327680;for(let i=0;i<blob.size;i+=CH){const e=Math.min(blob.size,i+CH);const r=await fetch(ses.uploadUrl,{method:'PUT',body:blob.slice(i,e),headers:{'Content-Range':`bytes ${i}-${e-1}/${blob.size}`}});if(!r.ok&&r.status!==202)throw new Error('Upload stopped (HTTP '+r.status+')')}}
+async function msGet(path){const D=await msDrive();const r=await gfetch(`/drives/${D}/root:/${encP(path)}:/content`);return r.status===404?null:r.blob()}
+const ymd=t=>{const d=new Date(t);return ''+d.getFullYear()+String(d.getMonth()+1).padStart(2,'0')+String(d.getDate()).padStart(2,'0')};
+const hms=t=>{const d=new Date(t);return [d.getHours(),d.getMinutes(),d.getSeconds()].map(x=>String(x).padStart(2,'0')).join('')};
+function msSoon(d=15000){if(!msCfg().cid)return;clearTimeout(MS.t);MS.t=setTimeout(()=>msRun(),d)}
+async function msPending(){let n=0;for(const s of SV){if(s.sample)continue;if((s.upSync||0)<(s.upd||0)&&s.upd>1)n++;const ph=PH[s.id]||await photosOf(s.id).catch(()=>[]);n+=ph.filter(p=>!p.upS||!p.upO).length}return n}
+async function msRun(){if(!msCfg().cid){MS.state='off';return msChip()}if(MS.busy){MS.again=true;return}
+  MS.pend=await msPending().catch(()=>0);if(!navigator.onLine){MS.state='offline';return msChip()}
+  MS.busy=true;MS.state='sync';msChip();const c=msCfg();
+  try{await msToken();
+    /* 1 – send: photos first, then the survey record that lists them */
+    for(const s of SV.slice()){if(s.sample)continue;let ph=PH[s.id];if(!ph)ph=await photosOf(s.id).catch(()=>[]);
+      let chg=false;for(const p of ph){if(!navigator.onLine)throw new Error('offline');
+        if(!p.upS){await msPut(`${c.dir}/Sync/photos/${p.id}.jpg`,p.blob);p.upS=1;chg=true;await put('photos',p);MS.pend=Math.max(0,MS.pend-1);msChip()}
+        if(!p.upO){const nm=`${photoBase(s)}_${tagShort(p.tag)}_${ymd(p.t)}-${hms(p.t)}.${extOf(p.orig?p.origType:'image/jpeg')}`;await msPut(`${c.dir}/${fileSafe(nm)}`,p.orig||p.blob);p.upO=nm;await put('photos',p);MS.pend=Math.max(0,MS.pend-1);msChip()}}
+      if(chg&&s.upd<=(s.upSync||0))s.upd=Math.max(Date.now(),(s.upSync||0)+1);if((s.upSync||0)<(s.upd||0)&&s.upd>1){const at=s.upd;const meta={...s,photos:ph.map(p=>({id:p.id,tag:p.tag,note:p.note,t:p.t,lat:p.lat,lon:p.lon,exif:p.exif,w:p.w,h:p.h,ann:p.ann,upO:p.upO}))};delete meta.upSync;
+        await msPut(`${c.dir}/Sync/${s.id}.json`,new Blob([JSON.stringify(meta)],{type:'application/json'}));s.upSync=at;await put('surveys',s)}}
+    /* 2 – receive what the other devices sent */
+    const D=await msDrive();const last=(await kvGet('msPull'))||0;let top=last,url=`/drives/${D}/root:/${encP(c.dir+'/Sync')}:/children?$select=id,name,lastModifiedDateTime&$top=500`,got=0;
+    while(url){const r=await gfetch(url);if(r.status===404)break;const j=await r.json();
+      for(const it of j.value||[]){if(!/\.json$/i.test(it.name))continue;const t=Date.parse(it.lastModifiedDateTime);if(t<=last)continue;
+        const m=await(await gfetch(`/drives/${D}/items/${it.id}/content`)).json().catch(()=>null);if(m&&m.id&&await msMerge(m,c))got++;if(t>top)top=t}
+      url=j['@odata.nextLink']||null}
+    await kvSet('msPull',top);MS.state='ok';MS.at=Date.now();MS.pend=await msPending().catch(()=>0);if(got){render();toast(`${got} survey${got>1?'s':''} updated from other devices`)}}
+  catch(e){if(e.login){MS.state='login';MS.msg=e.message}else if(!navigator.onLine||e.message==='offline'||e instanceof TypeError){MS.state='offline'}else{MS.state='err';MS.msg=e.message;setTimeout(()=>msRun(),60000)}}
+  finally{MS.busy=false;msChip();if(MS.again){MS.again=false;msSoon(2000)}}}
+const sameStop=(a,b)=>a.id!==b.id&&(a.project||'')===(b.project||'')&&(a.nap&&b.nap?a.nap.atco===b.nap.atco:!a.nap&&!b.nap&&a.plan&&b.plan&&Math.abs(a.plan.lat-b.plan.lat)<1e-5&&Math.abs(a.plan.lon-b.plan.lon)<1e-5);
+async function dropTwin(m){for(const t of SV.filter(x=>sameStop(x,m))){const ph=await photosOf(t.id).catch(()=>[]);if(t.status==='todo'&&!ph.length&&(t.upSync||0)<=1){await del('surveys',t.id).catch(()=>{});SV.splice(SV.indexOf(t),1);delete PH[t.id]}}}
+async function msMerge(m,c){await dropTwin(m);const ex=SV.find(x=>x.id===m.id);if(ex&&(ex.upd||0)>=(m.upd||0))return false;
+  const old=await photosOf(m.id).catch(()=>[]);const keep=new Set((m.photos||[]).map(p=>p.id));
+  for(const p of m.photos||[]){const o=old.find(x=>x.id===p.id);let blob=o&&o.blob;if(!blob){blob=await msGet(`${c.dir}/Sync/photos/${p.id}.jpg`);if(!blob)continue;blob=new Blob([blob],{type:'image/jpeg'})}
+    const rec={...(o||{}),id:p.id,sid:m.id,blob,w:p.w,h:p.h,tag:p.tag,note:p.note||'',t:p.t,lat:p.lat,lon:p.lon,exif:p.exif,ann:p.ann||[],upS:1,upO:(o&&o.upO)||p.upO||'sent by another device'};await put('photos',rec)}
+  for(const o of old)if(!keep.has(o.id))await del('photos',o.id).catch(()=>{});
+  const s={...m};delete s.photos;s.upSync=s.upd;await put('surveys',s);if(ex)SV[SV.indexOf(ex)]=s;else SV.push(s);delete PH[s.id];return true}
+addEventListener('online',()=>msSoon(1500));addEventListener('offline',()=>{MS.state='offline';msChip()});
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')msSoon(1500)});setInterval(()=>msRun(),180000);
+
+/* ---------- offline use: keep the libraries and the map tiles around the surveyed stops on the device ---------- */
+const LIBS=['https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js','https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js','https://cdnjs.cloudflare.com/ajax/libs/exceljs/4.4.0/exceljs.min.js','https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js'];
+const OFF={busy:false};
+function offTiles(){const T=new Set(),pts=[];for(const s of SV){const g=s.gps||s.nap||s.plan;if(g&&g.lat)pts.push([+g.lat,+g.lon])}if(POS)pts.push([POS.lat,POS.lon]);
+  const tx=(lo,z)=>Math.floor((lo+180)/360*2**z),ty=(la,z)=>{const r=la*Math.PI/180;return Math.floor((1-Math.log(Math.tan(r)+1/Math.cos(r))/Math.PI)/2*2**z)};
+  for(const[la,lo]of pts)for(const[z,r]of[[13,0],[14,1],[15,1],[16,1],[17,1],[18,1]]){const x=tx(lo,z),y=ty(la,z);for(let i=-r;i<=r;i++)for(let j=-r;j<=r;j++)T.add(`${z}/${x+i}/${y+j}`)}
+  if(pts.length){const la=pts.map(p=>p[0]),lo=pts.map(p=>p[1]);for(let z=6;z<=11;z++){const x0=tx(Math.min(...lo),z),x1=tx(Math.max(...lo),z),y0=ty(Math.max(...la),z),y1=ty(Math.min(...la),z);if((x1-x0+1)*(y1-y0+1)>60)continue;for(let x=x0;x<=x1;x++)for(let y=y0;y<=y1;y++)T.add(`${z}/${x}/${y}`)}}
+  return[...T]}
+async function offlinePack(manual){if(OFF.busy||!navigator.onLine||!('serviceWorker' in navigator)||!navigator.serviceWorker.controller){if(manual)toast(navigator.onLine?'Offline mode needs the installed app from the GitHub address':'No connection right now',5000);return}
+  const T=offTiles(),sig=T.length+':'+T.slice(0,3).join();if(!manual&&(await kvGet('offSig'))===sig)return;OFF.busy=true;let ok=0,n=0;
+  try{for(const u of LIBS)await fetch(u).catch(()=>{});
+    const q=T.slice();const worker=async()=>{while(q.length){const t=q.shift();try{await fetch(`https://tile.openstreetmap.org/${t}.png`,{mode:'no-cors'});ok++}catch(e){}n++;if(manual&&n%40===0)toast(`Saving maps for offline use… ${n}/${T.length}`,4000)}};
+    await Promise.all([worker(),worker()]);await kvSet('offSig',sig);await kvSet('offAt',Date.now());if(manual)toast(`Ready for offline use – ${ok} map tiles and the report tools are saved on this device`,6000)}
+  finally{OFF.busy=false}}
+/* ---------- sync between devices (through a shared OneDrive folder) ---------- */
+async function syncParts(list){const Z=await loadLib('https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js','JSZip');const dev=fileSafe(SET.device||'device'),day=isoDay()+' '+new Date().toTimeString().slice(0,5).replace(':','');
+  const groups=[];let cur=[],sz=0;
+  for(const s of list){await loadPhotos(s.id);const ph=PH[s.id]||[];const ss=ph.reduce((a,p)=>a+(p.blob?p.blob.size:0),0)+20000;if(cur.length&&sz+ss>38*MB){groups.push(cur);cur=[];sz=0}cur.push(s);sz+=ss}if(cur.length)groups.push(cur);
+  const out=[];for(let g=0;g<groups.length;g++){const z=new Z(),meta=[];for(const s of groups[g]){const pm=[];for(const p of PH[s.id]||[]){const f=`photos/${p.id}.jpg`;z.file(f,p.blob);pm.push({file:f,id:p.id,tag:p.tag,note:p.note,t:p.t,lat:p.lat,lon:p.lon,exif:p.exif,w:p.w,h:p.h,ann:p.ann})}meta.push({...s,photos:pm})}
+    z.file('backup.json',JSON.stringify({app:'externiture-site-survey',v:1,sync:true,device:SET.device||'',exported:Date.now(),surveys:meta}));
+    out.push(new File([await z.generateAsync({type:'blob',compression:'STORE'})],`Sync ${dev} ${day}${groups.length>1?` part ${g+1} of ${groups.length}`:''}.zip`,{type:'application/zip'}))}
+  return out}
+function msSave(){const v=id=>($('#'+id)||{}).value;if(v('msCid')==null)return;const old=JSON.stringify(msCfg());SET.msClient=v('msCid').trim();SET.msTenant=v('msTen').trim();SET.msSite=v('msSite').trim();SET.msDir=v('msDir').trim();saveSet();if(JSON.stringify(msCfg())!==old){MS.drive=null;MS.tok=null}}
+async function openSync(){const ls=await kvGet('lastSent'),lr=await kvGet('lastRecv');const chg=SV.filter(s=>!ls||(s.upd||0)>ls);
+  modal(`<div class="boxh"><h3>⇅ Sync between devices</h3><button class="btn ghost sm" data-close>Close</button></div>
+  <p class="nm" style="margin:0">Each tablet or phone keeps its own copy of the surveys. To share them, every device <b>sends</b> its surveys to one OneDrive folder and <b>receives</b> the files the others sent. When the same survey was changed on two devices, the newest edit wins.</p>
+  <h3 style="font-size:17px;margin:4px 0 0">Automatic (recommended)</h3>
+  <p class="nm" style="margin:0">Signed in with your Externiture Microsoft 365 account, the app sends original photos and survey data to SharePoint by itself whenever there is a connection, and brings in surveys from the other devices. Without signal everything stays saved on this device and goes later.</p>
+  <div class="grid2" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:8px">
+   <label class="fl" style="margin:0">Application (client) ID<input class="ctl" id="msCid" value="${esc(SET.msClient||'')}" placeholder="from Entra ID › App registrations"></label>
+   <label class="fl" style="margin:0">Tenant<input class="ctl" id="msTen" value="${esc(SET.msTenant||'')}" placeholder="organizations"></label>
+   <label class="fl" style="margin:0">SharePoint site<input class="ctl" id="msSite" value="${esc(SET.msSite||'')}" placeholder="externiture.sharepoint.com:/sites/Externiture:"></label>
+   <label class="fl" style="margin:0">Folder in its Documents<input class="ctl" id="msDir" value="${esc(SET.msDir||'')}" placeholder="Planner – Site surveys/Moray survay"></label></div>
+  <div class="posrow" style="margin:0;flex-wrap:wrap"><span class="nm" style="flex:1">${MS.user?'Signed in as <b>'+esc(MS.user)+'</b> · ':''}Status: <b>${esc(($('#msChip span')||{}).textContent||'')}</b>${MS.state==='err'&&MS.msg?'<br><small>'+esc(MS.msg)+'</small>':''}</span>
+   <button class="btn sm" type="button" id="msIn">${MS.user?'Sign in again':'Sign in with Microsoft'}</button><button class="btn ghost sm" type="button" id="msNow">Sync now</button>${MS.user?'<button class="btn ghost sm" type="button" id="msOut">Sign out</button>':''}</div>
+  <h3 style="font-size:17px;margin:4px 0 0">Offline use</h3>
+  <p class="nm" style="margin:0">The app, NaPTAN and the report tools work without signal. Map tiles around every stop in the list are saved automatically; tap below after adding new stops. For turn-by-turn navigation without signal, download the area (Moray and the A9 route) in the Google Maps app: profile picture › Offline maps.</p>
+  <div class="posrow" style="margin:0"><button class="btn ghost sm" type="button" id="offGo">⬇ Save maps for offline use</button></div>
+  <h3 style="font-size:17px;margin:4px 0 0">Manual (through the share window)</h3>
+  <label class="fl" style="margin:0">This device's name<input class="ctl" id="devName" value="${esc(SET.device||'')}" placeholder="e.g. Tablet 1 – Jakub"></label>
+  <p style="margin:0">Shared folder: <b>${esc((SET.odFolder||'Moray survay')+' › Sync')}</b></p>
+  <div class="posrow" style="margin:0;flex-wrap:wrap"><button class="btn" type="button" id="sySend">📤 Send ${ls?`changes (${chg.length})`:`all surveys (${SV.length})`}</button>${ls?`<button class="btn ghost sm" type="button" id="syAll">Send all (${SV.length})</button>`:''}
+   <label class="btn ghost">📥 Receive from others<input type="file" accept=".zip,application/zip,application/x-zip-compressed,application/octet-stream" multiple id="syIn" hidden></label></div>
+  <p class="nm" style="margin:0">Last sent: ${ls?fmtDT(ls):'never'} · last received: ${lr?fmtDT(lr):'never'}<br>Receive: in the file picker open <b>OneDrive › Shared libraries › Externiture › Documents › Planner – Site surveys › Moray survay › Sync</b> and select the newest files from the other devices (you can select several). Original full-size photos are not synced – they go to OneDrive with “📷 Original photos”.</p>`,
+  async e=>{const t=e.target;if(t.id==='msIn'){msSave();return msLogin()}if(t.id==='msNow'){msSave();closeModal();toast(navigator.onLine?'Syncing…':'No connection – will sync when it is back');return msRun()}if(t.id==='msOut'){await del('kv','msrt').catch(()=>{});await del('kv','msuser').catch(()=>{});MS.tok=null;MS.user='';MS.state='login';msChip();closeModal();return toast('Signed out')}if(t.id==='offGo'){closeModal();return offlinePack(true)}
+    if(t.id==='sySend'||t.id==='syAll'){SET.device=$('#devName').value.trim();saveSet();const list=t.id==='syAll'?SV:chg;if(!list.length)return toast('Nothing changed since the last send');
+      toast('Preparing sync files…',60000);let files;try{files=await syncParts(list)}catch(err){return toast('Could not prepare: '+esc(err.message))}$('#toast').hidden=true;const at=Date.now();
+      shareBatches(files,`Sync – ${list.length} survey${list.length>1?'s':''}`,(SET.odFolder||'Moray survay')+' › Sync',()=>kvSet('lastSent',at))}}).onchange=async e=>{const t=e.target;if(/^ms/.test(t.id))msSave();if(t.id==='devName'){SET.device=t.value.trim();saveSet()}if(t.id==='syIn'&&t.files.length){await importZip(t.files);t.value=''}}}
 
 /* ---------- PDF report ---------- */
 /* ---------- report content shared by PDF and Excel ---------- */
@@ -1016,7 +1151,7 @@ function createMapOSM(el,o){const M={el,z:o.z||16,lat:o.lat,lon:o.lon,sel:null,f
     // tiles
     if(TILES_OK!==false){const zi=Math.round(z),k=2**(z-zi),ts=256*k,x0=Math.floor(ox/ts),y0=Math.floor(oy/ts),x1=Math.floor((ox+w)/ts),y1=Math.floor((oy+h)/ts);let html='';
       for(let tx=x0;tx<=x1;tx++)for(let ty=y0;ty<=y1;ty++){const n=2**zi;if(ty<0||ty>=n)continue;const wx=((tx%n)+n)%n;html+=`<img alt="" src="https://tile.openstreetmap.org/${zi}/${wx}/${ty}.png" style="left:${tx*ts-ox}px;top:${ty*ts-oy}px;width:${ts}px;height:${ts}px">`}
-      if(tl.dataset.k!==html){tl.innerHTML=html;tl.dataset.k=html;tl.querySelectorAll('img').forEach(i=>{i.onload=()=>{TILES_OK=true};i.onerror=()=>{if(TILES_OK!==true){TILES_OK=false;MAPS.forEach(m=>m.draw())}}})}}
+      if(tl.dataset.k!==html){tl.innerHTML=html;tl.dataset.k=html;tl.querySelectorAll('img').forEach(i=>{i.onload=()=>{TILES_OK=true};i.onerror=()=>{i.style.visibility='hidden';if(TILES_OK!==true&&navigator.onLine){TILES_OK=false;MAPS.forEach(m=>m.draw())}}})}}
     else{tl.innerHTML='';x.fillStyle='#e8eaeb';x.fillRect(0,0,w,h);x.strokeStyle='#d3d8da';x.lineWidth=1;const g=z>=16?100:z>=14?400:1600,mpp=156543*Math.cos(M.lat*R2)/2**z,step=g/mpp;for(let i=(-ox%step+step)%step;i<w;i+=step){x.beginPath();x.moveTo(i,0);x.lineTo(i,h);x.stroke()}for(let i=(-oy%step+step)%step;i<h;i+=step){x.beginPath();x.moveTo(0,i);x.lineTo(w,i);x.stroke()}x.fillStyle='#5d6b72';x.font='600 11px Montserrat,sans-serif';x.fillText(`grid ${g} m · no background map in this view`,8,h-8)}
     // NaPTAN stops
     const hits=[];if(NAP&&z>=13){const lab=z>=17;for(const r of NAP.rows){const[px,py]=P(r[9],r[10]);if(px<-20||py<-20||px>w+20||py>h+20)continue;hits.push({t:'n',r,px,py});
@@ -1046,9 +1181,9 @@ function createMapOSM(el,o){const M={el,z:o.z||16,lat:o.lat,lon:o.lon,sel:null,f
   const ro=new ResizeObserver(()=>M.draw());ro.observe(el);MAPS.add(M);M.kill=()=>{ro.disconnect();MAPS.delete(M)};M.draw();return M}
 /* Google Maps: base map with the API key from Settings (works where the page is hosted on its own https address) */
 let GM=null,GMtry=null;const inArtifact=!!(window.claude&&window.claude.use);
-function loadGoogle(){if(GM)return Promise.resolve(GM);if(!SET.gKey)return Promise.resolve(null);if(GMtry)return GMtry;
+function loadGoogle(){if(GM)return Promise.resolve(GM);if(!navigator.onLine)return Promise.resolve(null);if(!SET.gKey)return Promise.resolve(null);if(GMtry)return GMtry;
   window.gm_authFailure=()=>toast('Google Maps refused the API key – check it in Settings (Maps JavaScript API enabled, this web address allowed)',8000);GMtry=new Promise(res=>{window.__gmok=()=>{GM=window.google&&google.maps;res(GM)};const sc=document.createElement('script');sc.src='https://maps.googleapis.com/maps/api/js?key='+encodeURIComponent(SET.gKey)+'&callback=__gmok&v=weekly';sc.onerror=()=>res(null);document.head.appendChild(sc);setTimeout(()=>res(GM),9000)});return GMtry}
-function createMap(el,o){if(!GM)return createMapOSM(el,o);const g=GM;el.innerHTML='';const M={el,z:o.z||17,lat:o.lat,lon:o.lon,sel:null,onPick:o.onPick,onTap:o.onTap,survey:o.survey,stops:[],svm:[]};
+function createMap(el,o){if(!GM||!navigator.onLine)return createMapOSM(el,o);const g=GM;el.innerHTML='';const M={el,z:o.z||17,lat:o.lat,lon:o.lon,sel:null,onPick:o.onPick,onTap:o.onTap,survey:o.survey,stops:[],svm:[]};
   const map=new g.Map(el,{center:{lat:o.lat,lng:o.lon},zoom:Math.round(M.z),mapTypeId:SET.gType||'hybrid',mapTypeControl:true,streetViewControl:true,fullscreenControl:true,clickableIcons:false,gestureHandling:'greedy',tilt:0});M.map=map;
   const dot=(fill,r,stroke,sw)=>({path:g.SymbolPath.CIRCLE,scale:r,fillColor:fill,fillOpacity:1,strokeColor:stroke||'#000',strokeWeight:sw||2});
   let me=null,acc=null,selM=null;
@@ -1118,9 +1253,11 @@ function jobFromRows(rows){const h=rows[0].map(c=>String(c).trim().toLowerCase()
     JOBS.push({line:[g('seq'),a,g('name'),g('brg')].filter(Boolean).join(' '),n,on:!!n||!isNaN(lat),ref,manual:!n&&!isNaN(lat)?{name:g('name')||'Stop '+ref,brg:g('brg'),street:g('street')==='0'?'':g('street'),lat,lon,atco:a}:null})}
   jobShow()}
 let JOBS=[];
+const pid=(prj,k)=>{let h=2166136261;for(const c of prj+'|'+k)h=Math.imul(h^c.charCodeAt(0),16777619);return 'p'+(h>>>0).toString(36)+String(k).replace(/[^A-Za-z0-9]/g,'').slice(-10)};
+const fresh=(s,prj,k)=>{if(prj){const id=pid(prj,k);if(!SV.some(x=>x.id===id))s.id=id}s.upd=1;return s};/* same id and an 'untouched' date on every device, so sync can match them */
 async function addJobs(jobs,prj){let n=0,o=0;for(const j of jobs){let s=null;
-  if(j.n){s=SV.find(x=>x.nap&&x.nap.atco===j.n.atco&&x.status!=='done'&&(x.project||'')===(prj||''));if(!s){s=newSurvey(j.n);SV.push(s);PH[s.id]=[]}}
-  else if(j.manual){const m=j.manual;s=SV.find(x=>!x.nap&&x.plan&&Math.abs(x.plan.lat-m.lat)<1e-6&&Math.abs(x.plan.lon-m.lon)<1e-6);if(!s){s=newSurvey(null);s.f.exists='New stop (not in NaPTAN)';s.f.newName=m.name;s.f.newBearing=m.brg;s.f.newStreet=m.street;if(m.atco)s.f.newAtco=m.atco;s.plan={lat:m.lat,lon:m.lon};SV.push(s);PH[s.id]=[]}}
+  if(j.n){s=SV.find(x=>x.nap&&x.nap.atco===j.n.atco&&x.status!=='done'&&(x.project||'')===(prj||''));if(!s){s=fresh(newSurvey(j.n),prj,j.n.atco);SV.push(s);PH[s.id]=[]}}
+  else if(j.manual){const m=j.manual;s=SV.find(x=>!x.nap&&x.plan&&Math.abs(x.plan.lat-m.lat)<1e-6&&Math.abs(x.plan.lon-m.lon)<1e-6);if(!s){s=fresh(newSurvey(null),prj,(m.atco||'')+m.lat.toFixed(5)+m.lon.toFixed(5));s.f.exists='New stop (not in NaPTAN)';s.f.newName=m.name;s.f.newBearing=m.brg;s.f.newStreet=m.street;if(m.atco)s.f.newAtco=m.atco;s.plan={lat:m.lat,lon:m.lon};SV.push(s);PH[s.id]=[]}}
   if(!s)continue;if(s.status==='draft'&&!Object.keys(s.f).length)s.status='todo';if(s.created>Date.now()-5000)s.status='todo';s.project=prj||s.project||'';if(j.ref)s.f.jobRef=j.ref;s.order=o++;assignNo(s);await put('surveys',s);n++}return n}
 function jobPreview(t){if(!NAP)return toast('NaPTAN is not loaded');JOBS=[];
   for(const line of t.split(/\r?\n/)){const L=line.trim();if(!L)continue;const toks=L.split(/[\s,;\t"]+/).filter(Boolean);let n=null,hit='';
@@ -1155,13 +1292,13 @@ async function seedProjects(given){let d=given&&given.projects?given:null;if(!d)
 $('#gpsChip').addEventListener('click',async()=>{setChip('gpsChip','wait','GPS…');try{await gpsFix(10);toast(`GPS ±${Math.round(POS.acc)} m`)}catch(e){setChip('gpsChip','bad',gpsOK===false?'GPS blocked':'GPS: no fix');showBanner()}});
 $('#lzChip').addEventListener('click',lzConnect);
 $('#napChip').addEventListener('click',openSettings);$('#setBtn').addEventListener('click',openSettings);
-$('#expBtn').addEventListener('click',openExport);
+$('#expBtn').addEventListener('click',openExport);$('#syncBtn').addEventListener('click',openSync);$('#msChip').addEventListener('click',()=>{if(!msCfg().cid||MS.state==='err')return openSync();if(MS.state==='login')return msLogin();if(MS.state==='offline')return toast('No connection – everything is saved on this device and will be sent automatically when the connection is back',6000);msRun()});
 function openExport(){if(!SV.length)return toast('No surveys yet');const sel=chooseList();const list=SV.slice().sort((a,b)=>b.upd-a.upd);
   modal(`<div class="boxh"><h3>Reports & export</h3><button class="btn ghost sm" data-close>Close</button></div>
   <p class="nm" style="margin:0">Tick one survey for a single report, or several for a collective report. Photos go in with the dimension lines drawn on them.</p>
   <div class="posrow" style="margin:0"><button class="btn ghost sm" data-pick="all" type="button">All</button>${[...new Set(SV.map(s=>s.project).filter(Boolean))].map(x=>`<button class="btn ghost sm" data-pickp="${esc(x)}" type="button">${esc(x)}</button>`).join('')}<button class="btn ghost sm" data-pick="done" type="button">Completed</button><button class="btn ghost sm" data-pick="issue" type="button">Issues</button><button class="btn ghost sm" data-pick="none" type="button">None</button><span class="nm" id="xCount"></span></div>
-  <ul class="res" id="xList">${list.map(s=>`<li><label style="display:flex;gap:10px;align-items:center;border:1.5px solid var(--line);border-radius:10px;padding:8px 12px;cursor:pointer"><input type="checkbox" data-xs="${s.id}" ${sel.has(s.id)?'checked':''} style="width:22px;height:22px;flex:none"><span style="flex:1"><b style="font-family:var(--hf)"><span class="no" style="font-size:12px">${esc(noOf(s))}</span> ${esc(stopTitle(s))}</b><br><small class="nm">${s.project?esc(s.project)+(s.f.jobRef?' '+esc(s.f.jobRef):'')+' · ':''}${s.nap?'ATCO '+esc(s.nap.atco)+' · ':''}${STATUS[s.status][0]} · 📷 ${(PH[s.id]||[]).length||''} · ${fmtDT(s.upd)}</small></span></label></li>`).join('')}</ul>
-  <div class="posrow" style="margin:0"><button class="btn dark" data-x="pdf" type="button">📄 PDF report</button><button class="btn dark" data-x="xls" type="button">📊 Excel report</button><button class="btn" data-x="od" type="button">📤 Save to OneDrive</button><button class="btn" data-x="ph" type="button">📷 Original photos → MY PHOTOS</button><button class="btn ghost" data-x="zip" type="button">⬇ Data & photos (ZIP)</button></div>
+  <ul class="res" id="xList">${list.map(s=>`<li><label style="display:flex;gap:10px;align-items:center;border:1.5px solid var(--line);border-radius:10px;padding:8px 12px;cursor:pointer"><input type="checkbox" data-xs="${s.id}" ${sel.has(s.id)?'checked':''} style="width:22px;height:22px;flex:none"><span style="flex:1"><b style="font-family:var(--hf)"><span class="no" style="font-size:12px">${esc(noOf(s))}</span> ${esc(stopTitle(s))}</b><br><small class="nm">${s.project?esc(s.project)+(s.f.jobRef?' '+esc(s.f.jobRef):'')+' · ':''}${s.nap?'ATCO '+esc(s.nap.atco)+' · ':''}${STATUS[s.status][0]} · 📷 ${(PH[s.id]||[]).length||''} · ${s.upd>1?fmtDT(s.upd):''}</small></span></label></li>`).join('')}</ul>
+  <div class="posrow" style="margin:0"><button class="btn dark" data-x="pdf" type="button">📄 PDF report</button><button class="btn dark" data-x="xls" type="button">📊 Excel report</button><button class="btn" data-x="od" type="button">📤 Save to OneDrive</button><button class="btn" data-x="ph" type="button">📷 Original photos → OneDrive</button><button class="btn ghost" data-x="zip" type="button">⬇ Data & photos (ZIP)</button></div>
   <p class="nm" style="margin:0"><b>PDF:</b> a summary table first when several stops are ticked, then each stop with its sections, plan sketch and photos. <b>Excel:</b> Summary sheet (one row per stop, with links), Measurements sheet (boxes and photo dimensions) and one sheet per stop with the photos embedded. <b>ZIP:</b> CSV, GeoJSON, original and measured photos and a backup.</p>`,e=>{const t=e.target;
    const pp=t.closest('[data-pickp]');if(pp){$$('[data-xs]').forEach(c=>{const s=SV.find(v=>v.id===c.dataset.xs);c.checked=s.project===pp.dataset.pickp});cnt();return}
    const pk=t.closest('[data-pick]');if(pk){const k=pk.dataset.pick;$$('[data-xs]').forEach(c=>{const s=SV.find(v=>v.id===c.dataset.xs);c.checked=k==='all'||s.status===k});cnt();return}
@@ -1202,8 +1339,8 @@ function installHelp(){const ua=navigator.userAgent,ios=/iPad|iPhone|iPod/.test(
    <li>Or <b>Apps › Android › Add › Web link</b> with the same URL (opens in the managed browser).</li>
    <li>Allow these sites in the browser policy: jakubext.github.io, cdnjs.cloudflare.com, fonts.googleapis.com, fonts.gstatic.com, tile.openstreetmap.org, www.google.com; and allow Location and Bluetooth for jakubext.github.io.</li></ol></details>
   <div class="posrow" style="margin:0"><button class="btn ghost sm" type="button" id="copyUrl">Copy the address</button></div>`,async e=>{if(e.target.id==='copyUrl'){try{await navigator.clipboard.writeText(url);toast('Address copied')}catch(err){toast(url,8000)}}})}
-const APP_VER='2026-12-22.1';let SWREG=null,UPD=false;
-if(!inArtifact&&'serviceWorker'in navigator&&location.protocol==='https:'){const had=!!navigator.serviceWorker.controller;
+const APP_VER='2026-12-22.3';let SWREG=null,UPD=false;
+if(!inArtifact&&'serviceWorker'in navigator&&(location.protocol==='https:'||location.hostname==='localhost')){const had=!!navigator.serviceWorker.controller;
   navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>{SWREG=r}).catch(()=>{});
   navigator.serviceWorker.addEventListener('controllerchange',()=>{if(had&&!UPD){UPD=true;location.reload()}})}
 async function checkUpdate(manual){if(inArtifact)return;try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const v=(await r.json()).v;
@@ -1214,7 +1351,7 @@ setTimeout(checkUpdate,2500);document.addEventListener('visibilitychange',()=>{i
 if(!inArtifact&&!standalone())setTimeout(()=>{if(!INST)$('#instBtn').hidden=false},4000);
 
 /* ---------- boot ---------- */
-async function boot(){DB=await idb();try{SV=await all('surveys')}catch(e){SV=[]}
+async function boot(){DB=await idb();try{SV=await all('surveys')}catch(e){SV=[]}await msRedirect();try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}setTimeout(()=>{msRun();offlinePack()},6000);
   SV.slice().sort((a,b)=>a.created-b.created).forEach(x=>{if(!x.no){assignNo(x);put('surveys',x).catch(()=>{})}});
   if(!DB)toast('Storage is blocked here – surveys last only until the page closes. Export before leaving.',7000);
   try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
