@@ -259,7 +259,9 @@ const navUrl=(lat,lon)=>`https://www.google.com/maps/dir/?api=1&destination=${la
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 
 /* ---------- definitions ---------- */
-const STATUS={todo:['Planned','#5d6b72'],draft:['In progress','#2191ff'],done:['Completed','#4e7a00'],issue:['Issue','#c42b30']};
+const STATUS={todo:['Planned','#1565d8'],draft:['In progress','#d6247f'],done:['Completed','#2e7d32'],issue:['Issue','#c42b30']}
+const MCOL={todo:'#1e6fe0',draft:'#ff3ea5',done:'#2eaa3f',issue:'#e0262d'};/* map: not visited blue, in progress pink, completed green, issue red */
+const MYC='#7a3fd1';/* your own position: purple, so it is not mistaken for a stop */;
 const BEARINGS=['N','NE','E','SE','S','SW','W','NW'];
 const LAYBY=s=>/lay-by/i.test(s.f.layout||'');
 const STEPS=[['stop','Stop & location'],['site','Site description'],['traffic','Traffic & safety'],['meas','Measurements'],['photos','Photos'],['fit','Shelter fit'],['sign','Completion']];
@@ -678,7 +680,7 @@ stop:s=>{const n=s.nap;return sec('NaPTAN record',n?`<div class="napbox">${[['Co
    :`<p class="flag warn" style="margin-top:0">Not in NaPTAN${s.f.newAtco?' (ATCO '+esc(s.f.newAtco)+' not found)':''} – details from the stop list or typed in.</p><div class="fgrid">${fieldHTML(s,{k:'newName',l:'Stop name',t:'text'})}${fieldHTML(s,{k:'newBearing',l:'Bearing',t:'text'})}${fieldHTML(s,{k:'newStreet',l:'Street',t:'text'})}${fieldHTML(s,{k:'newTown',l:'Town',t:'text'})}</div>`)
   +sec('Position on site',`<div class="posrow"><span class="posval" id="posVal">${posTxt(s)}</span></div><div id="moveFlag"></div>
    <div class="posrow"><button class="btn" id="gpsBtn" type="button">📍 Get GPS position</button><button class="btn ghost" id="photoPos" type="button">From a photo</button>${n?'<button class="btn ghost" id="napPos" type="button">Use NaPTAN position</button>':''}${s.plan?'<button class="btn ghost" id="planPos" type="button">Use stop list position</button>':''}<button class="btn ghost" id="manPos" type="button">Type / paste</button></div>
-   ${(s.gps||n||s.plan)?`<div class="map mini" id="smap"></div><p class="nm" style="margin:6px 0 0">Blue = you now · coloured ring = this survey’s position · white = NaPTAN stops · red dashed line = offset from NaPTAN. <b>Tap the map to set the position by hand.</b></p>${gEmbed((s.gps||n||s.plan).lat,(s.gps||n||s.plan).lon,260)}`:''}
+   ${(s.gps||n||s.plan)?`<div class="map mini" id="smap"></div><p class="nm" style="margin:6px 0 0">Purple = you now · coloured dot = this survey’s position · white = NaPTAN stops · red dashed line = offset from NaPTAN. <b>Tap the map to set the position by hand.</b></p>${gEmbed((s.gps||n||s.plan).lat,(s.gps||n||s.plan).lon,260)}`:''}
    <div class="posrow nm">${(s.gps||n||s.plan)?`<a class="btn ghost sm" href="${navUrl((s.gps||n||s.plan).lat,(s.gps||n||s.plan).lon)}" target="_blank" rel="noopener">🧭 Navigate here</a><a href="https://www.google.com/maps/search/?api=1&query=${(s.gps||n||s.plan).lat},${(s.gps||n||s.plan).lon}" target="_blank" rel="noopener">Google Maps</a> · <a href="https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=${(s.gps||n||s.plan).lat},${(s.gps||n||s.plan).lon}" target="_blank" rel="noopener">Street View</a>`:''}</div>`)
   +sec('Stop on site',`<div class="fgrid">${F.stop.map(f=>fieldHTML(s,f)).join('')}</div>`)},
 site:s=>sec('Site description',`<div class="fgrid">${F.site.map(f=>fieldHTML(s,f)).join('')}</div>`),
@@ -1224,7 +1226,7 @@ const lx=(lon,z)=>(lon+180)/360*256*2**z,ly=(lat,z)=>{const r=lat*R2;return(1-Ma
 const xl=(x,z)=>x/(256*2**z)*360-180,yl=(y,z)=>{const n=Math.PI-2*Math.PI*y/(256*2**z);return Math.atan(Math.sinh(n))/R2};
 function createMapOSM(el,o){const M={el,z:o.z||16,lat:o.lat,lon:o.lon,sel:null,follow:false,onPick:o.onPick,onTap:o.onTap,mini:!!o.mini,survey:o.survey||null};
   el.innerHTML=`<div class="tiles"></div><canvas></canvas><div class="mctl"><button type="button" data-mz="1" aria-label="Zoom in">+</button><button type="button" data-mz="-1" aria-label="Zoom out">−</button><button type="button" data-mme aria-label="My location">◎</button></div>
-   <div class="mleg"><span><i style="background:#2191ff"></i>you</span><span><i style="background:#fff"></i>NaPTAN stop</span><span><i style="background:#caff01"></i>planned</span><span><i style="background:#0a5fb4"></i>in progress</span><span><i style="background:#4e7a00"></i>completed</span><span><i style="background:#c42b30"></i>issue</span></div><div class="matt">© OpenStreetMap contributors · NaPTAN © DfT</div>`;
+   <div class="mleg"><span><i style="background:${MYC}"></i>you</span><span><i style="background:#fff"></i>NaPTAN stop</span><span><i style="background:${MCOL.todo}"></i>not visited</span><span><i style="background:${MCOL.draft}"></i>in progress</span><span><i style="background:${MCOL.done}"></i>completed</span><span><i style="background:${MCOL.issue}"></i>issue</span></div><div class="matt">© OpenStreetMap contributors · NaPTAN © DfT</div>`;
   const cv=el.querySelector('canvas'),tl=el.querySelector('.tiles');
   M.draw=()=>{const w=el.clientWidth,h=el.clientHeight,d=devicePixelRatio||1;if(!w)return;cv.width=w*d;cv.height=h*d;const x=cv.getContext('2d');x.scale(d,d);const z=M.z,cx=lx(M.lon,z),cy=ly(M.lat,z),ox=cx-w/2,oy=cy-h/2,P=(la,lo)=>[lx(lo,z)-ox,ly(la,z)-oy];
     // tiles
@@ -1240,9 +1242,9 @@ function createMapOSM(el,o){const M={el,z:o.z||16,lat:o.lat,lon:o.lon,sel:null,f
     // surveys
     for(const sv of SV){const g=sv.gps||sv.nap||sv.plan;if(!g)continue;const[px,py]=P(g.lat,g.lon);if(px<-30||py<-30||px>w+30||py>h+30)continue;hits.push({t:'s',s:sv,px,py});
       if(sv.gps&&sv.nap){const[qx,qy]=P(sv.nap.lat,sv.nap.lon);x.setLineDash([4,3]);x.strokeStyle='#c42b30';x.lineWidth=2;x.beginPath();x.moveTo(qx,qy);x.lineTo(px,py);x.stroke();x.setLineDash([])}
-      x.beginPath();x.arc(px,py,10,0,7);x.fillStyle={todo:'#caff01',draft:'#0a5fb4',done:'#4e7a00',issue:'#c42b30'}[sv.status];x.fill();x.lineWidth=2.5;x.strokeStyle=M.survey===sv.id?'#2191ff':'#000';x.stroke();if(z>=14){const t=noOf(sv);x.font='700 12px Ubuntu,Arial,sans-serif';const tw=x.measureText(t).width;x.fillStyle='#000';x.fillRect(px+12,py-20,tw+8,17);x.fillStyle='#caff01';x.fillText(t,px+16,py-7)}}
+      x.beginPath();x.arc(px,py,10,0,7);x.fillStyle=MCOL[sv.status];x.fill();x.lineWidth=M.survey===sv.id?4.5:2;x.strokeStyle=M.survey===sv.id?'#000':'#fff';x.stroke();x.beginPath();x.arc(px,py,11.6,0,7);x.lineWidth=1;x.strokeStyle='rgba(0,0,0,.6)';x.stroke();if(z>=14){const t=noOf(sv);x.font='700 12px Ubuntu,Arial,sans-serif';const tw=x.measureText(t).width;x.fillStyle='#000';x.fillRect(px+12,py-20,tw+8,17);x.fillStyle='#caff01';x.fillText(t,px+16,py-7)}}
     // me
-    if(POS&&Date.now()-POS.t<9e5){const[px,py]=P(POS.lat,POS.lon),mpp=156543*Math.cos(POS.lat*R2)/2**z,r=Math.max(10,(POS.acc||10)/mpp);x.beginPath();x.arc(px,py,r,0,7);x.fillStyle='rgba(33,145,255,.18)';x.fill();x.beginPath();x.arc(px,py,8,0,7);x.fillStyle='#2191ff';x.fill();x.lineWidth=3;x.strokeStyle='#fff';x.stroke()}
+    if(POS&&Date.now()-POS.t<9e5){const[px,py]=P(POS.lat,POS.lon),mpp=156543*Math.cos(POS.lat*R2)/2**z,r=Math.max(10,(POS.acc||10)/mpp);x.beginPath();x.arc(px,py,r,0,7);x.fillStyle='rgba(122,63,209,.18)';x.fill();x.beginPath();x.arc(px,py,8,0,7);x.fillStyle=MYC;x.fill();x.lineWidth=3;x.strokeStyle='#fff';x.stroke()}
     if(M.sel){const[px,py]=P(M.sel.lat,M.sel.lon);x.beginPath();x.arc(px,py,16,0,7);x.lineWidth=3;x.strokeStyle='#2191ff';x.stroke()}
     M.hits=hits};
   const pts=new Map();let moved=0,pinch=null;
@@ -1271,9 +1273,9 @@ function createMap(el,o){if(!GM||!navigator.onLine)return createMapOSM(el,o);con
       const mk=new g.Marker({map,position:{lat:r[9],lng:r[10]},icon:dot(r[12]?'#fff':'#f0b4b6',6),title:`${r[2]}${r[3]?' ('+r[3]+')':''} · ATCO ${r[0]} · bus → ${r[8]}`,zIndex:1,label:z>=18?{text:r[2]+(r[3]?' ('+r[3]+')':''),color:'#fff',fontSize:'11px',fontWeight:'700',className:'gml'}:null});
       mk.addListener('click',()=>M.pick({t:'n',r}));M.stops.push(mk);
       if(a>=0){const ar=new g.Marker({map,position:{lat:r[9],lng:r[10]},clickable:false,zIndex:0,icon:{path:g.SymbolPath.FORWARD_CLOSED_ARROW,scale:3.2,rotation:a*45,anchor:new g.Point(0,5.5),fillColor:'#caff01',fillOpacity:1,strokeColor:'#000',strokeWeight:1.2}});M.stops.push(ar)}}}
-    for(const sv of SV){const gg=sv.gps||sv.nap||sv.plan;if(!gg)continue;const mk=new g.Marker({map,position:{lat:gg.lat,lng:gg.lon},zIndex:5,icon:dot({todo:'#caff01',draft:'#0a5fb4',done:'#4e7a00',issue:'#c42b30'}[sv.status],11,M.survey===sv.id?'#2191ff':'#000',3),title:noOf(sv)+' '+stopTitle(sv)+' – '+STATUS[sv.status][0],label:{text:noOf(sv).split('-').pop(),color:sv.status==='todo'?'#000':'#fff',fontSize:'10px',fontWeight:'700'}});mk.addListener('click',()=>M.pick({t:'s',s:sv}));M.svm.push(mk);
+    for(const sv of SV){const gg=sv.gps||sv.nap||sv.plan;if(!gg)continue;const mk=new g.Marker({map,position:{lat:gg.lat,lng:gg.lon},zIndex:5,icon:dot(MCOL[sv.status],11,M.survey===sv.id?'#000':'#fff',M.survey===sv.id?4:2.5),title:noOf(sv)+' '+stopTitle(sv)+' – '+STATUS[sv.status][0],label:{text:noOf(sv).split('-').pop(),color:'#fff',fontSize:'10px',fontWeight:'700'}});mk.addListener('click',()=>M.pick({t:'s',s:sv}));M.svm.push(mk);
       if(sv.gps&&sv.nap){const ln=new g.Polyline({map,path:[{lat:sv.nap.lat,lng:sv.nap.lon},{lat:sv.gps.lat,lng:sv.gps.lon}],strokeColor:'#c42b30',strokeWeight:2,strokeOpacity:.9});M.svm.push(ln)}}
-    if(POS&&Date.now()-POS.t<9e5){const p={lat:POS.lat,lng:POS.lon};if(!me){me=new g.Marker({map,zIndex:9,clickable:false,icon:dot('#2191ff',8,'#fff',3)});acc=new g.Circle({map,strokeOpacity:0,fillColor:'#2191ff',fillOpacity:.18,clickable:false})}me.setPosition(p);acc.setCenter(p);acc.setRadius(POS.acc||10)}};
+    if(POS&&Date.now()-POS.t<9e5){const p={lat:POS.lat,lng:POS.lon};if(!me){me=new g.Marker({map,zIndex:9,clickable:false,icon:dot(MYC,8,'#fff',3)});acc=new g.Circle({map,strokeOpacity:0,fillColor:MYC,fillOpacity:.18,clickable:false})}me.setPosition(p);acc.setCenter(p);acc.setRadius(POS.acc||10)}};
   map.addListener('idle',()=>M.draw());
   map.addListener('click',e=>{if(M.onTap)M.onTap(e.latLng.lat(),e.latLng.lng());else M.pick(null)});
   map.addListener('maptypeid_changed',()=>{SET.gType=map.getMapTypeId();saveSet()});
@@ -1418,7 +1420,7 @@ function installHelp(){const ua=navigator.userAgent,ios=/iPad|iPhone|iPod/.test(
    <li>Or <b>Apps › Android › Add › Web link</b> with the same URL (opens in the managed browser).</li>
    <li>Allow these sites in the browser policy: jakubext.github.io, cdnjs.cloudflare.com, fonts.googleapis.com, fonts.gstatic.com, tile.openstreetmap.org, www.google.com; and allow Location and Bluetooth for jakubext.github.io.</li></ol></details>
   <div class="posrow" style="margin:0"><button class="btn ghost sm" type="button" id="copyUrl">Copy the address</button></div>`,async e=>{if(e.target.id==='copyUrl'){try{await navigator.clipboard.writeText(url);toast('Address copied')}catch(err){toast(url,8000)}}})}
-const APP_VER='2026-12-22.6';let SWREG=null,UPD=false;
+const APP_VER='2026-12-22.7';let SWREG=null,UPD=false;
 if(!inArtifact&&'serviceWorker'in navigator&&(location.protocol==='https:'||location.hostname==='localhost')){const had=!!navigator.serviceWorker.controller;
   navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>{SWREG=r}).catch(()=>{});
   navigator.serviceWorker.addEventListener('controllerchange',()=>{if(had&&!UPD){UPD=true;location.reload()}})}
