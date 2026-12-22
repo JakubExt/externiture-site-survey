@@ -32,6 +32,24 @@ textarea.ctl{min-height:84px;resize:vertical}
 .nm{color:var(--mute);font-size:13px}
 .lnk{background:none;border:0;padding:0;color:var(--blu2);text-decoration:underline;font-weight:600;cursor:pointer}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+/* tablet & phone improvements */
+.chk{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;margin:0 0 12px}
+.chk label{position:relative;display:flex;flex-direction:column;justify-content:center;gap:2px;min-height:78px;padding:10px 12px;border:2px dashed #9aa5ab;border-radius:12px;font-weight:700;cursor:pointer;background:#fff;line-height:1.25}
+.chk label.ok{border-style:solid;border-color:var(--okb);background:#f4ffe0}.chk label input{position:absolute;opacity:0;width:1px;height:1px}
+.chk small{font-weight:500;color:var(--mute);font-size:12px}.chkh{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin:0 0 8px}
+.qbar{display:flex;justify-content:flex-end;margin:-4px 0 10px}
+.mic{min-width:48px;min-height:48px;border:1.5px solid var(--grey);border-radius:999px;background:#fff;font-size:20px;align-self:flex-start}.mic.on{background:var(--red);color:#fff;border-color:var(--red)}
+.areaw{display:flex;gap:8px;align-items:flex-start}.areaw textarea{flex:1}
+.arrive{position:fixed;left:12px;right:12px;bottom:18px;z-index:60;max-width:640px;margin:0 auto;background:var(--grey);color:#fff;border-radius:14px;padding:12px 14px;display:flex;gap:10px;align-items:center;flex-wrap:wrap;box-shadow:0 8px 28px #0005}
+.arrive span{flex:1 1 220px}.arrive .btn.ghost{background:transparent;color:#fff;border-color:#fff}
+.botnav{display:none}
+@media(max-width:700px){.botnav{display:flex;position:fixed;left:0;right:0;bottom:0;z-index:50;background:#fff;border-top:1.5px solid #c9d0d3;padding:4px 4px calc(4px + env(safe-area-inset-bottom))}
+ .botnav button{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;min-height:58px;border:0;background:none;font:700 11px var(--bf);text-transform:uppercase;border-radius:10px;color:var(--grey)}
+ .botnav button[aria-pressed=true]{background:#e9f3ff;color:var(--blu2)}.botnav b{font-size:22px;line-height:1.1}
+ body{padding-bottom:86px}.hometabs{display:none!important}.op{min-height:48px}.arrive{bottom:92px}#toast{bottom:84px!important}
+ .chips{flex-wrap:nowrap!important;overflow-x:auto;margin-left:0!important;width:100%;padding-bottom:2px;scrollbar-width:none}.chips::-webkit-scrollbar{display:none}.chips>*{flex:0 0 auto}#syncBtn{display:none}}
+body.big{font-size:18px}body.big .op{font-size:17px;min-height:54px}body.big .btn{font-size:17px;min-height:52px}body.big .ctl{font-size:19px;min-height:54px}body.big .nm,body.big .hint{font-size:15px}body.big .lb,body.big label{font-size:16px}
+body.hc{--mute:#1d2427;--page:#fff}body.hc .op,body.hc .ctl,body.hc .card,body.hc .sec{border-width:2px;border-color:#1d2427}body.hc .nm,body.hc .hint{color:#1d2427}body.hc .op[aria-pressed=true]{outline:3px solid #000}
 </style>
 </head>
 <body>
@@ -87,6 +105,7 @@ main{max-width:1240px;margin:0 auto;padding:16px max(3vw,14px) 120px}
 .empty{background:#fff;border:2px dashed var(--line);border-radius:12px;padding:34px;text-align:center;color:var(--mute)}
 </style>
 <main id="main"></main>
+<nav class="botnav" id="botnav" aria-label="Main"><button type="button" data-bn="list"><b>☰</b>Surveys</button><button type="button" data-bn="map"><b>🗺</b>Map</button><button type="button" data-bn="route"><b>🧭</b>Route</button><button type="button" data-bn="cur"><b>📝</b>Survey</button><button type="button" data-bn="sync"><b>⇅</b>Sync</button></nav>
 
 <style>
 /* survey view */
@@ -251,11 +270,11 @@ stop:[
  {k:'layout',l:'Stop layout / location type',t:'one',o:['Kerbside','Bus lay-by (full depth)','Bus lay-by (half-width)','Bus boarder / build-out','Bus station stance','Hail & ride – no stop'],req:1},
  {k:'bearing',l:'Direction of travel on site',t:'one',o:BEARINGS,hint:'Bus direction at the stop – compared with the NaPTAN bearing'},
  {k:'pole',l:'Stop pole / flag',t:'one',o:['Pole & flag','Flag on lamp column','Flag on shelter','Missing']},
- {k:'flagName',l:'Name on flag matches NaPTAN?',t:'one',o:['Yes','No','No flag'],c:['g','r','a']},
- {k:'flagInd',l:'Indicator / stop letter on flag',t:'text',ph:'e.g. Stop K, opp, nr'},
- {k:'smsCode',l:'NaPTAN / SMS code on flag',t:'one',o:['Matches','Different','Not shown'],c:['g','r','a']},
- {k:'cage',l:'Bus stop cage (road marking)',t:'one',o:['Good','Worn','None']},
- {k:'clearway',l:'Clearway sign / time plate',t:'one',o:['Yes','No']},
+ {k:'flagName',l:'Name on flag matches NaPTAN?',t:'one',o:['Yes','No','No flag'],c:['g','r','a'],show:s=>s.f.pole!=='Missing'},
+ {k:'flagInd',l:'Indicator / stop letter on flag',t:'text',ph:'e.g. Stop K, opp, nr',show:s=>s.f.pole!=='Missing'},
+ {k:'smsCode',l:'NaPTAN / SMS code on flag',t:'one',o:['Matches','Different','Not shown'],c:['g','r','a'],show:s=>s.f.pole!=='Missing'},
+ {k:'cage',l:'Bus stop cage (road marking)',t:'one',o:['Good','Worn','None'],show:s=>!/stance|Hail/.test(s.f.layout||'')},
+ {k:'clearway',l:'Clearway sign / time plate',t:'one',o:['Yes','No'],show:s=>!/stance|Hail/.test(s.f.layout||'')},
  {k:'shelter',l:'Existing shelter',t:'one',o:['None','Keep','Remove / replace','Damaged'],req:1},
  {k:'owner',l:'Existing shelter owner',t:'one',o:['SPT','Council','JCDecaux','Clear Channel','Other','Unknown'],show:s=>s.f.shelter&&s.f.shelter!=='None'},
  {k:'rti',l:'Real-time display',t:'one',o:['None','On pole','On shelter','Other']},
@@ -420,7 +439,7 @@ function gpsFix(sec=12,onProg){return new Promise((res,rej)=>{if(!navigator.geol
   const pts=[];let wid=null,done=false;const fin=()=>{if(done)return;done=true;try{navigator.geolocation.clearWatch(wid)}catch(e){}
     if(!pts.length)return rej(new Error(gpsOK===false?'Location is blocked in this view':'No position yet – try again in the open'));
     let w=0,la=0,lo=0,best=1e9;pts.forEach(p=>{const k=1/Math.max(p.acc,1)**2;w+=k;la+=p.lat*k;lo+=p.lon*k;best=Math.min(best,p.acc)});
-    POS={lat:la/w,lon:lo/w,acc:Math.round(Math.max(best/Math.sqrt(pts.length),best*0.6)*10)/10,n:pts.length,t:Date.now(),src:'GPS'};gpsOK=true;setChip('gpsChip','on',`GPS ±${Math.round(POS.acc)} m`);res(POS)};
+    POS={lat:la/w,lon:lo/w,acc:Math.round(Math.max(best/Math.sqrt(pts.length),best*0.6)*10)/10,n:pts.length,t:Date.now(),src:'GPS'};gpsOK=true;setChip('gpsChip','on',`GPS ±${Math.round(POS.acc)} m`);res(POS);setTimeout(watchStart,500)};
   try{wid=navigator.geolocation.watchPosition(p=>{pts.push({lat:p.coords.latitude,lon:p.coords.longitude,acc:p.coords.accuracy});onProg&&onProg(pts);if(pts.length>=6&&p.coords.accuracy<=4)fin()},
     e=>{if(e.code===1){gpsOK=false;setChip('gpsChip','bad','GPS blocked');showBanner()}fin()},{enableHighAccuracy:true,maximumAge:0,timeout:sec*1000})}catch(e){gpsOK=false;fin()}
   setTimeout(fin,sec*1000)})}
@@ -613,7 +632,12 @@ function stepDone(s,st){const miss=missing(s).filter(m=>m[0]===st);if(st==='sign
 const pct0=s=>{const tot=missing(newSurvey(s.nap)).length+0.0001;return Math.round(100*(1-missing(s).length/Math.max(tot,missing(s).length)))};
 
 /* ---------- views ---------- */
-function render(){if(UI.view==='home')renderHome();else renderSurvey()}
+function render(){if(UI.view==='home')renderHome();else renderSurvey();updBot()}
+function updBot(){const k=UI.view==='home'?(UI.home||'list'):'cur';document.querySelectorAll('[data-bn]').forEach(b=>{b.setAttribute('aria-pressed',b.dataset.bn===k);if(b.dataset.bn==='route')b.hidden=!Object.keys(ROUTES).length})}
+document.addEventListener('click',async e=>{const b=e.target.closest('[data-bn]');if(!b)return;const k=b.dataset.bn;
+  if(k==='sync')return openSync();
+  if(k==='cur'){const s=SV.find(x=>x.id===UI.sid)||SV.filter(x=>x.status==='draft').sort((a,b)=>b.upd-a.upd)[0];if(!s)return toast('No survey open – pick a stop from the list or the map');UI.sid=s.id;UI.view='survey';UI.step=UI.step||'stop';await loadPhotos(s.id);if(HMAP){HMAP.kill();HMAP=null}render();scrollTo(0,0);return}
+  if(HMAP&&UI.home==='map'&&UI.view==='home'){UI.mapC={lat:HMAP.lat,lon:HMAP.lon};UI.mapZ=HMAP.z}if(k!=='map'&&HMAP){HMAP.kill();HMAP=null}UI.view='home';UI.home=k;render();scrollTo(0,0)});
 function renderRouteView(){const names=Object.keys(ROUTES);const nm=names.includes(UI.fp)?UI.fp:names[0];
   $('#main').innerHTML=`<div class="home-top"><div><h1>Route plan${nm?' – '+esc(nm):''}</h1><div class="nm">Day by day, with planned arrival and departure times. Tap “navigate” for one leg or “Google Maps” for the whole day.</div></div></div>
    <div class="hometabs"><button type="button" class="htab" data-home="list" aria-pressed="false">☰ Surveys</button><button type="button" class="htab" data-home="map" aria-pressed="false">🗺 Map & NaPTAN</button><button type="button" class="htab" data-home="route" aria-pressed="true">🧭 Route plan</button></div>
@@ -622,7 +646,7 @@ function renderHome(){if(UI.home==='map')return renderMapView();if(UI.home==='ro
   const cnt=k=>SV.filter(s=>s.status===k&&(!UI.fp||(UI.fp==='-'?!s.project:s.project===UI.fp))).length;
   $('#main').innerHTML=`<div class="home-top"><div><h1>${UI.fp&&UI.fp!=='-'?esc(UI.fp):'Site surveys'}</h1><div class="nm">Bus stops checked before a shelter is installed · use ⇅ Sync to share surveys with other devices</div></div>
    <div class="stats"><div class="stat"><b>${cnt('todo')}</b><span>planned</span></div><div class="stat"><b>${cnt('draft')}</b><span>in progress</span></div><div class="stat"><b>${cnt('done')}</b><span>completed</span></div><div class="stat"><b style="color:var(--red)">${cnt('issue')}</b><span>issues</span></div></div>
-   <div class="posrow" style="margin:0"><button class="btn ghost" id="jobBtn" type="button">📋 Import stop list</button><button class="btn" id="newBtn" type="button" style="min-height:54px;font-size:17px">+ New survey</button></div></div>
+   <div class="posrow" style="margin:0"><button class="btn ghost" id="jobBtn" type="button">📋 Import stop list</button><button class="btn ghost" id="dayBtn" type="button">📅 Today’s report</button><button class="btn" id="newBtn" type="button" style="min-height:54px;font-size:17px">+ New survey</button></div></div>
    <div class="hometabs"><button type="button" class="htab" data-home="list" aria-pressed="true">☰ Surveys</button><button type="button" class="htab" data-home="map" aria-pressed="false">🗺 Map & NaPTAN</button>${Object.keys(ROUTES).length?'<button type="button" class="htab" data-home="route" aria-pressed="false">🧭 Route plan</button>':''}</div>
    <div class="filters"><input class="ctl" id="q" type="search" placeholder="Search stop, ATCO, NaPTAN code, street, surveyor" value="${esc(UI.q)}">${PRJ.length?`<select class="ctl" id="fp" style="flex:0 1 240px"><option value="">All projects</option>${PRJ.map(x=>`<option ${UI.fp===x?'selected':''}>${esc(x)}</option>`).join('')}<option value="-" ${UI.fp==='-'?'selected':''}>No project</option></select>`:''}<select class="ctl" id="fs" style="flex:0 1 200px"><option value="">All statuses</option>${Object.entries(STATUS).map(([k,v])=>`<option value="${k}" ${UI.fs===k?'selected':''}>${v[0]}</option>`).join('')}</select></div>
    ${list.length?`<div class="cards">${list.map(s=>{const st=STATUS[s.status],n=(PH[s.id]||[]).length,mv=moveInfo(s),p=pct(s);return`<button class="card" data-open="${s.id}" style="--c:${st[1]}" type="button">
@@ -633,14 +657,17 @@ function renderHome(){if(UI.home==='map')return renderMapView();if(UI.home==='ro
    :`<div class="empty"><h3 style="color:#000;margin-bottom:6px">${SV.length?'No surveys match':'No surveys yet'}</h3>${SV.length?'Clear the search or status filter.':'Tap <b>+ New survey</b>, find the stop by NaPTAN code, name or “Nearest to me”, and start with the flag photo.'}</div>`}`}
 
 function chips(f,v){const many=f.t==='many',arr=many?(v||[]):[v];return`<div class="ops" role="group" aria-label="${esc(f.l)}">${f.o.map((o,i)=>`<button type="button" class="op ${f.c?f.c[i]:''}" data-chip="${f.k}" data-v="${esc(o)}" aria-pressed="${arr.includes(o)}">${esc(o)}</button>`).join('')}</div>`}
-function fieldHTML(s,f){if(f.show&&!f.show(s))return'';const v=s.f[f.k];let inner;
-  if(f.t==='one'||f.t==='many')inner=chips(f,v);else if(f.t==='area')inner=`<textarea class="ctl" data-f="${f.k}" id="f_${f.k}" placeholder="${esc(f.ph||'')}">${esc(v||'')}</textarea>`;else inner=`<input class="ctl" data-f="${f.k}" id="f_${f.k}" value="${esc(v||'')}" placeholder="${esc(f.ph||'')}">`;
+const KEEP=new Set(['jobNo','locNote','siteNote','volume','foot','newName','newBearing','newStreet','newTown']);
+const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+function fieldHTML(s,f){if(f.show&&!f.show(s))return'';const v=s.f[f.k];if(SET.quick&&!f.req&&!KEEP.has(f.k)&&!(v!==''&&v!=null&&!(Array.isArray(v)&&!v.length)))return'';let inner;
+  if(f.t==='one'||f.t==='many')inner=chips(f,v);else if(f.t==='area')inner=`<div class="areaw"><textarea class="ctl" data-f="${f.k}" id="f_${f.k}" placeholder="${esc(f.ph||'')}">${esc(v||'')}</textarea>${SR?`<button type="button" class="mic" data-mic="${f.k}" title="Dictate" aria-label="Dictate ${esc(f.l)}">🎤</button>`:''}</div>`;else inner=`<input class="ctl" data-f="${f.k}" id="f_${f.k}" value="${esc(v||'')}" placeholder="${esc(f.ph||'')}">`;
   return`<div class="fld ${f.req?'req':''} ${f.wide?'wide':''}"><span class="lb">${esc(f.l)}${f.hint?` <span class="hint">· ${esc(f.hint)}</span>`:''}</span>${inner}${f.k==='bearing'?'<div id="brgFlag"></div>':''}${f.k==='volume'?`<div class="tcwrap">${tcHTML(s)}</div>`:''}</div>`}
 function renderSurvey(){const s=cur();if(!s){UI.view='home';return renderHome()}const st=STATUS[s.status];
   $('#main').innerHTML=`<button class="back" id="backBtn" type="button">← All surveys</button>
   <div class="sv-head"><div>${s.project?`<div class="nm" style="color:var(--lime);font-weight:700;text-transform:uppercase;letter-spacing:.04em">${esc(s.project)}</div>`:''}<h2 style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><span class="no">${esc(noOf(s))}</span>${esc(stopTitle(s))}</h2><div class="ids">${s.nap?`<span>ATCO <b>${esc(s.nap.atco)}</b></span><span>NaPTAN <b>${esc(s.nap.code||'—')}</b></span><span>${esc([s.nap.street,s.nap.loc].filter(Boolean).join(', '))}</span>`:'<span>Stop not in NaPTAN</span>'}</div></div>
    <div><span class="pill" style="--c:${st[1]}">${st[0]}</span>${s.route?`<div style="font-weight:700">Day ${s.route.day} · stop ${s.route.k} · planned ${esc(s.route.arr)}–${esc(s.route.dep||'')}</div>`:''}<div class="nm" style="margin-top:4px">Started ${fmtDT(s.started||s.created)}</div>${s.status!=='draft'&&s.signedAt?`<div style="margin-top:2px;font-weight:600">${s.status==='issue'?'Issue raised':'Completed'} by <span style="color:var(--lime)">${esc(s.by||'—')}</span><br>${fmtDT(s.signedAt)}</div>`:''}</div></div>
   <nav class="steps" id="steps">${STEPS.map(([k,l],i)=>`<button type="button" class="step ${stepDone(s,k)?'done':''}" data-step="${k}" aria-current="${UI.step===k}"><b>${stepDone(s,k)?'✓':i+1}</b>${l}</button>`).join('')}</nav>
+  ${['stop','site','traffic','fit'].includes(UI.step)?`<div class="qbar"><button type="button" class="btn ghost sm" id="qTog">${SET.quick?'⚡ Key fields only · show all':'Show key fields only'}</button></div>`:''}
   <div id="stepBody">${STEP_HTML[UI.step](s)}</div>
   <div class="navrow">${prevNext()}</div>`;
   afterStep(s)}
@@ -665,7 +692,9 @@ meas:s=>{const ph=phSorted(s);return`<div class="lzbar"><span>Laser:</span><b id
   <details class="sec" ${s.mc.length?'open':''}><summary style="font:700 19px var(--hf);cursor:pointer;min-height:40px">3 · All measurements (table) and other measurements</summary>
    ${M.filter(g=>!g.show||g.show(s)).map(g=>`<h4 style="margin:14px 0 4px">${g.g}</h4>`+g.items.map(m=>mRow(s,m)).join('')).join('')}
    <h4 style="margin:14px 0 4px">Other measurements</h4><div id="mcList">${s.mc.map(c=>`<div class="mrow" data-c="${c.id}"><input class="ctl" data-cl="${c.id}" value="${esc(c.l)}" placeholder="What was measured"><div class="mval"><input data-cv="${c.id}" inputmode="decimal" value="${c.v??''}"><span>m</span></div><button class="src" data-cdel="${c.id}" type="button" aria-label="Delete">✕</button></div>`).join('')}</div><button class="btn ghost sm" id="mcAdd" type="button" style="margin-top:8px">+ Add measurement</button></details>`},
-photos:s=>{const ph=PH[s.id]||[];return sec('Photos',`<div class="ptags">${PT.map(t=>{const has=ph.some(p=>p.tag===t[0]);return`<button type="button" class="ptag ${has?'has':t[2]?'need':''}" data-ptag="${t[0]}" aria-pressed="${UI.ptag===t[0]}">${esc(t[1])}</button>`}).join('')}</div>
+photos:s=>{const ph=PH[s.id]||[];const RQ=PT.filter(t=>t[2]),got=RQ.filter(t=>ph.some(p=>p.tag===t[0])).length;return sec('Photos',`<div class="chkh"><b>Required photos ${got} / ${RQ.length}</b><span class="nm">tap a tile to take that photo</span></div>
+  <div class="chk">${RQ.map(t=>{const n=ph.filter(p=>p.tag===t[0]).length;return`<label class="${n?'ok':''}">${n?'✓ ':'📷 '}${esc(t[1])}<small>${n?n+' photo'+(n>1?'s':'')+' · tap for another':'not taken yet'}</small><input type="file" accept="image/*" capture="environment" data-camtag="${t[0]}"></label>`}).join('')}</div>
+  <div class="chkh"><b>Other photos</b><span class="nm">pick a label, then take or add photos</span></div><div class="ptags">${PT.map(t=>{const has=ph.some(p=>p.tag===t[0]);return`<button type="button" class="ptag ${has?'has':t[2]?'need':''}" data-ptag="${t[0]}" aria-pressed="${UI.ptag===t[0]}">${esc(t[1])}</button>`}).join('')}</div>
   <div class="shoot"><label class="shootb">📷 Take photo<small>${esc((PT.find(t=>t[0]===UI.ptag)||[,''])[1])}</small><input type="file" accept="image/*" capture="environment" id="cam"></label><label class="shootb alt">🖼 From gallery<small>several at once</small><input type="file" accept="image/*" multiple id="gal"></label></div>
   ${!ph.some(p=>p.tag==='flag')?'<p class="nm">Tip: start with a photo of the bus stop flag – it records the start time.</p>':''}
   <div class="gal">${ph.sort((a,b)=>a.t-b.t).map(p=>`<div class="ph" data-pid="${p.id}"><img alt="${esc((PT.find(t=>t[0]===p.tag)||[,''])[1])}" data-annp="${p.id}"><div class="pb">
@@ -775,6 +804,7 @@ $('#main').addEventListener('click',async e=>{const t=e.target,s=cur();
   const o=t.closest('[data-open]');if(o){if(HMAP){UI.mapC={lat:HMAP.lat,lon:HMAP.lon};UI.mapZ=HMAP.z;HMAP.kill();HMAP=null}UI.sid=o.dataset.open;UI.view='survey';UI.step='stop';UI.target=null;await loadPhotos(UI.sid);render();scrollTo(0,0);return}
   if(t.id==='newBtn')return openFinder();
   if(t.id==='jobBtn')return openJobs();
+  if(t.id==='dayBtn')return dailyReport(false);
   const ht=t.closest('[data-home]');if(ht){if(HMAP&&UI.home==='map'){UI.mapC={lat:HMAP.lat,lon:HMAP.lon};UI.mapZ=HMAP.z}UI.home=ht.dataset.home;if(UI.home!=='map'&&HMAP){HMAP.kill();HMAP=null}render();return}
   const mg=t.closest('[data-mgo]');if(mg){const r=NAP.rows[NAP.byAtco.get(mg.dataset.mgo.toUpperCase())];$('#mRes').hidden=true;$('#mq').value='';HMAP.go(r[9],r[10],18);HMAP.pick({t:'n',r});return}
   if(t.id==='mNext'){const near=POS&&Date.now()-POS.t<9e5;const todo=SV.filter(v=>v.status==='todo'&&(v.gps||v.nap||v.plan));if(!todo.length)return toast('No planned stops – use Import stop list');const g=v=>v.gps||v.nap||v.plan;todo.sort((a,b)=>a.route&&b.route?(a.route.day-b.route.day)||(a.route.k-b.route.k):near?dist(POS.lat,POS.lon,g(a).lat,g(a).lon)-dist(POS.lat,POS.lon,g(b).lat,g(b).lon):a.order-b.order);const v=todo[0];HMAP.go(g(v).lat,g(v).lon,17);HMAP.pick({t:'s',s:v});return}
@@ -783,10 +813,12 @@ $('#main').addEventListener('click',async e=>{const t=e.target,s=cur();
   if(t.id==='backBtn'){UI.view='home';render();return}
   const stp=t.closest('[data-step]');if(stp){UI.step=stp.dataset.step;render();const st=$('#steps');scrollTo(0,Math.max(0,(st?st.offsetTop:0)-8));return}
   if(!s)return;
+  if(t.id==='qTog'){SET.quick=!SET.quick;saveSet();const y=scrollY;render();scrollTo(0,y);return}
+  const mc=t.closest('[data-mic]');if(mc)return dictate(mc,s);
   const ch=t.closest('[data-chip]');if(ch){const f=Object.values(F).flat().find(x=>x.k===ch.dataset.chip),v=ch.dataset.v;
     if(f.t==='many'){const a=s.f[f.k]||[];s.f[f.k]=a.includes(v)?a.filter(x=>x!==v):[...a,v];ch.setAttribute('aria-pressed',s.f[f.k].includes(v))}
     else{s.f[f.k]=s.f[f.k]===v?'':v;ch.parentElement.querySelectorAll('.op').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===s.f[f.k]))}
-    saveSurvey(s);if(['shelter','layout','exists'].includes(f.k)){const y=scrollY;render();scrollTo(0,y)}else updDerived();return}
+    saveSurvey(s);if(['shelter','layout','exists','pole'].includes(f.k)){const y=scrollY;render();scrollTo(0,y)}else updDerived();return}
   const md=t.closest('[data-model]');if(md){s.model=s.model===md.dataset.model?'':md.dataset.model;$$('[data-model]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.model===s.model));saveSurvey(s);updDerived();return}
   const tg=t.closest('[data-tg]');if(tg){setTarget(tg.dataset.tg);const i=$(`[data-m="${tg.dataset.tg}"]`);if(!LZ.dev&&i)i.focus();return}
   if(t.id==='lzConn')return lzConnect();if(t.id==='lzTrig')return lzTrigger();
@@ -809,9 +841,9 @@ $('#main').addEventListener('click',async e=>{const t=e.target,s=cur();
   if(t.id==='dimClose'){$('#dimEd').hidden=true;setTarget(null);updDerived();return}
   if(t.dataset.pdel){if(!await confirmBox('Delete this photo?','The photo and its dimensions are removed from this survey.','Delete'))return;await del('photos',t.dataset.pdel);PH[s.id]=(PH[s.id]||[]).filter(p=>p.id!==t.dataset.pdel);render();return}
   if(t.id==='sigClr'){s.sig=null;saveSurvey(s);sigSetup(s);updDerived();return}
-  if(t.id==='finOk'){s.by=s.by||SET.by||'';s.status='done';s.signedAt=s.signedAt||Date.now();s.forceAsk=0;SET.by=s.by||SET.by;saveSet();await saveSurvey(s,true);toast(`Survey completed ✓ by <b>${esc(s.by||'—')}</b> on ${fmtDT(s.signedAt)} – tap <b>📤 Save to OneDrive</b> and <b>📷 Original photos</b>`,7000);render();return}
+  if(t.id==='finOk'){s.by=s.by||SET.by||'';s.status='done';s.signedAt=s.signedAt||Date.now();s.forceAsk=0;SET.by=s.by||SET.by;saveSet();await saveSurvey(s,true);render();toast(`Survey completed ✓ by <b>${esc(s.by||'—')}</b> on ${fmtDT(s.signedAt)}`,4000);offerNext(s);return}
   if(t.id==='finIssue'){s.issueOpen=1;$('#issueBox').hidden=false;$('#issueNote').focus();return}
-  if(t.id==='issueSave'){const note=$('#issueNote').value.trim();s.by=s.by||SET.by||'';s.issue=note;s.status='issue';s.signedAt=s.signedAt||Date.now();await saveSurvey(s,true);render();toast('Saved as issue');return}
+  if(t.id==='issueSave'){const note=$('#issueNote').value.trim();s.by=s.by||SET.by||'';s.issue=note;s.status='issue';s.signedAt=s.signedAt||Date.now();await saveSurvey(s,true);render();toast('Saved as issue');offerNext(s);return}
   if(t.id==='reopen'){s.status='draft';s.signedAt=null;saveSurvey(s);render();return}
   if(t.id==='pdfBtn')return pdfReport([s]);if(t.id==='xlsBtn')return excelReport([s]);
   if(t.id==='odBtn')return saveToOneDrive([s]);if(t.id==='phBtn')return saveOriginals([s]);
@@ -827,6 +859,7 @@ $('#main').addEventListener('input',e=>{const t=e.target,s=cur();if(t.id==='q'){
   if(t.id==='by'){s.by=t.value;saveSurvey(s);return}
   if(t.id==='doneAt'){const v=t.value?new Date(t.value).getTime():null;if(v)s.signedAt=v;saveSurvey(s);return}});
 $('#main').addEventListener('change',async e=>{const t=e.target,s=cur();if(t.id==='fs'){UI.fs=t.value;renderHome();return}if(t.id==='fp'){UI.fp=t.value;renderHome();return}if(!s)return;
+  if(t.dataset.camtag){const fs=[...t.files];t.value='';UI.ptag=t.dataset.camtag;await addPhotos(fs,t.dataset.camtag);render();return}
   if(t.id==='cam'||t.id==='gal'){const fs=[...t.files];t.value='';await addPhotos(fs,UI.ptag);return}
   if(t.id==='camM'){const fs=[...t.files];t.value='';const tag=UI.ptag==='flag'&&(PH[s.id]||[]).some(p=>p.tag==='flag')?'pos':UI.ptag;await addPhotos(fs,tag);const np=(PH[s.id]||[]).slice(-1)[0];if(np)openAnn(np.id);return}
   if(t.id==='dimIn'){const m=MALL.find(x=>x.k===UI.target);t.value=s.m[m.k]??'';updDerived();return}
@@ -857,7 +890,7 @@ function fShow(list,head){$('#fMsg').textContent=head||(list.length?list.length+
 
 /* ---------- settings ---------- */
 function openSettings(){const P=SET;modal(`<div class="boxh"><h3>Settings</h3><button class="btn ghost sm" data-close>Close</button></div>
- <div class="setg"><label>Surveyor (default)<input class="ctl" data-set="by" value="${esc(P.by)}"></label><label>Shelter to kerb face (m)<input class="ctl" data-set="kerbOff" inputmode="decimal" value="${P.kerbOff}"></label><label>Clear footway (m)<input class="ctl" data-set="clear" inputmode="decimal" value="${P.clear}"></label><label>Space at each end (m)<input class="ctl" data-set="endGap" inputmode="decimal" value="${P.endGap}"></label><label>Max cross-fall (%)<input class="ctl" data-set="maxX" inputmode="decimal" value="${P.maxX}"></label><label>Max long-fall (%)<input class="ctl" data-set="maxL" inputmode="decimal" value="${P.maxL}"></label><label>Warn if moved more than (m)<input class="ctl" data-set="moveWarn" inputmode="decimal" value="${P.moveWarn}"></label><label>Traffic levels (vehicles/h)<input class="ctl" data-set="thr" value="${P.thr.join(', ')}"></label><label style="grid-column:1/-1">Google Maps API key (Maps JavaScript API) – for the Google base map in the hosted version<input class="ctl" data-set="gKey" value="${esc(P.gKey||'')}" placeholder="AIza…" autocomplete="off"></label><label style="grid-column:1/-1">OneDrive folder for surveys (shown when saving)<input class="ctl" data-set="odFolder" value="${esc(P.odFolder||'')}" placeholder="Externiture - Planner – Site surveys › Moray survay"></label><label style="grid-column:1/-1">Folder for original photos (shown when saving)<input class="ctl" data-set="photoFolder" value="${esc(P.photoFolder||'')}"></label><label style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="keepOrig" ${P.keepOrig!==false?'checked':''} style="width:22px;height:22px"> Keep full-size original photos</label><label>Pedestrian levels (per hour)<input class="ctl" data-set="pthr" value="${P.pthr.join(', ')}"></label></div>
+ <div class="setg"><label>Surveyor (default)<input class="ctl" data-set="by" value="${esc(P.by)}"></label><label>Shelter to kerb face (m)<input class="ctl" data-set="kerbOff" inputmode="decimal" value="${P.kerbOff}"></label><label>Clear footway (m)<input class="ctl" data-set="clear" inputmode="decimal" value="${P.clear}"></label><label>Space at each end (m)<input class="ctl" data-set="endGap" inputmode="decimal" value="${P.endGap}"></label><label>Max cross-fall (%)<input class="ctl" data-set="maxX" inputmode="decimal" value="${P.maxX}"></label><label>Max long-fall (%)<input class="ctl" data-set="maxL" inputmode="decimal" value="${P.maxL}"></label><label>Warn if moved more than (m)<input class="ctl" data-set="moveWarn" inputmode="decimal" value="${P.moveWarn}"></label><label>Traffic levels (vehicles/h)<input class="ctl" data-set="thr" value="${P.thr.join(', ')}"></label><label style="grid-column:1/-1">Google Maps API key (Maps JavaScript API) – for the Google base map in the hosted version<input class="ctl" data-set="gKey" value="${esc(P.gKey||'')}" placeholder="AIza…" autocomplete="off"></label><label style="grid-column:1/-1">OneDrive folder for surveys (shown when saving)<input class="ctl" data-set="odFolder" value="${esc(P.odFolder||'')}" placeholder="Externiture - Planner – Site surveys › Moray survay"></label><label style="grid-column:1/-1">Folder for original photos (shown when saving)<input class="ctl" data-set="photoFolder" value="${esc(P.photoFolder||'')}"></label><label style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="keepOrig" ${P.keepOrig!==false?'checked':''} style="width:22px;height:22px"> Keep full-size original photos</label><label style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="bigTxt" ${P.big?'checked':''} style="width:22px;height:22px"> Larger text and buttons</label><label style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="hiCon" ${P.hc?'checked':''} style="width:22px;height:22px"> High contrast (bright sun)</label><label>Pedestrian levels (per hour)<input class="ctl" data-set="pthr" value="${P.pthr.join(', ')}"></label></div>
  <label style="display:grid;gap:4px;font-weight:600;font-size:13px">Shelter models – one per line: name; length m; depth m<textarea class="ctl" data-set="models" rows="6">${esc(P.models)}</textarea></label>
  <h3 style="font-size:17px">NaPTAN</h3><p class="nm">${NAP?NAP.rows.length.toLocaleString('en-GB')+' stops · '+esc(NAP.src||'')+(NAP.got?' · downloaded '+esc(NAP.got):''):'Not loaded'}. To add another area, download its CSV from beta-naptan.dft.gov.uk (Download › by local authority) and import it here.</p>
  <div class="posrow" style="margin:0"><label class="btn ghost sm">Import NaPTAN CSV<input type="file" accept=".csv,text/csv" id="napFile" hidden></label><input class="ctl" id="atcoIn" placeholder="ATCO area e.g. 620" style="width:180px"><button class="btn ghost sm" id="napDl" type="button">Download from DfT</button></div>
@@ -871,6 +904,7 @@ function openSettings(){const P=SET;modal(`<div class="boxh"><h3>Settings</h3><b
   if(t.id==='wipe'){if(!await confirmBox('Delete all surveys?',`${SV.length} surveys and all their photos are removed from this device. Export a backup first if you need them.`,'Delete all'))return;for(const s of SV){for(const p of await photosOf(s.id))await del('photos',p.id);await del('surveys',s.id)}SV=[];PH={};UI.view='home';render()}});
  $('#mbox').addEventListener('change',async e=>{const t=e.target;if(t.dataset.set){const k=t.dataset.set;if(k==='by'||k==='models'||k==='gKey'||k==='odFolder'||k==='photoFolder')SET[k]=t.value.trim?t.value.trim():t.value;else if(k==='thr'){const a=t.value.split(/[ ,;]+/).map(Number).filter(n=>n>0);if(a.length===3)SET.thr=a}else if(k==='pthr'){const a=t.value.split(/[ ,;]+/).map(Number).filter(n=>n>0);if(a.length===2)SET.pthr=a}else{const v=parseFloat(t.value.replace(',','.'));if(!isNaN(v))SET[k]=v}saveSet();render()}
   if(t.id==='keepOrig'){SET.keepOrig=t.checked;saveSet()}
+  if(t.id==='bigTxt'||t.id==='hiCon'){SET[t.id==='bigTxt'?'big':'hc']=t.checked;saveSet();applyLook()}
   if(t.id==='napFile'&&t.files[0]){await importNap(await t.files[0].text());t.value=''}
   if(t.id==='bkIn'&&t.files.length){await importZip(t.files);t.value=''}})}
 async function importNap(text){try{const ex=napFromCSV(text);if(!ex.rows.length)return toast('No bus stops found in that file');let old=null;try{old=await get('kv','naptan-extra')}catch(e){}if(old){mergeNap(old,ex);await put('kv',old,'naptan-extra')}else await put('kv',ex,'naptan-extra');
@@ -968,7 +1002,8 @@ async function msGet(path){const D=await msDrive();const r=await gfetch(`/drives
 const ymd=t=>{const d=new Date(t);return ''+d.getFullYear()+String(d.getMonth()+1).padStart(2,'0')+String(d.getDate()).padStart(2,'0')};
 const hms=t=>{const d=new Date(t);return [d.getHours(),d.getMinutes(),d.getSeconds()].map(x=>String(x).padStart(2,'0')).join('')};
 function msSoon(d=15000){if(!msCfg().cid)return;clearTimeout(MS.t);MS.t=setTimeout(()=>msRun(),d)}
-async function msPending(){let n=0;for(const s of SV){if(s.sample)continue;if((s.upSync||0)<(s.upd||0)&&s.upd>1)n++;const ph=PH[s.id]||await photosOf(s.id).catch(()=>[]);n+=ph.filter(p=>!p.upS||!p.upO).length}return n}
+const cellNow=()=>!!(SET.origWifi&&navigator.connection&&navigator.connection.type==='cellular');
+async function msPending(){let n=0;const cell=cellNow();for(const s of SV){if(s.sample)continue;if((s.upSync||0)<(s.upd||0)&&s.upd>1)n++;const ph=PH[s.id]||await photosOf(s.id).catch(()=>[]);n+=ph.filter(p=>!p.upS||(!p.upO&&!cell)).length}return n}
 async function msRun(){if(!msCfg().cid){MS.state='off';return msChip()}if(MS.busy){MS.again=true;return}
   MS.pend=await msPending().catch(()=>0);if(!navigator.onLine){MS.state='offline';return msChip()}
   MS.busy=true;MS.state='sync';msChip();const c=msCfg();
@@ -977,7 +1012,7 @@ async function msRun(){if(!msCfg().cid){MS.state='off';return msChip()}if(MS.bus
     for(const s of SV.slice()){if(s.sample)continue;let ph=PH[s.id];if(!ph)ph=await photosOf(s.id).catch(()=>[]);
       let chg=false;for(const p of ph){if(!navigator.onLine)throw new Error('offline');
         if(!p.upS){await msPut(`${c.dir}/Sync/photos/${p.id}.jpg`,p.blob);p.upS=1;chg=true;await put('photos',p);MS.pend=Math.max(0,MS.pend-1);msChip()}
-        if(!p.upO){const nm=`${photoBase(s)}_${tagShort(p.tag)}_${ymd(p.t)}-${hms(p.t)}.${extOf(p.orig?p.origType:'image/jpeg')}`;await msPut(`${c.dir}/${fileSafe(nm)}`,p.orig||p.blob);p.upO=nm;await put('photos',p);MS.pend=Math.max(0,MS.pend-1);msChip()}}
+        if(!p.upO&&!cellNow()){const nm=`${photoBase(s)}_${tagShort(p.tag)}_${ymd(p.t)}-${hms(p.t)}.${extOf(p.orig?p.origType:'image/jpeg')}`;await msPut(`${c.dir}/${fileSafe(nm)}`,p.orig||p.blob);p.upO=nm;await put('photos',p);MS.pend=Math.max(0,MS.pend-1);msChip()}}
       if(chg&&s.upd<=(s.upSync||0))s.upd=Math.max(Date.now(),(s.upSync||0)+1);if((s.upSync||0)<(s.upd||0)&&s.upd>1){const at=s.upd;const meta={...s,photos:ph.map(p=>({id:p.id,tag:p.tag,note:p.note,t:p.t,lat:p.lat,lon:p.lon,exif:p.exif,w:p.w,h:p.h,ann:p.ann,upO:p.upO}))};delete meta.upSync;
         await msPut(`${c.dir}/Sync/${s.id}.json`,new Blob([JSON.stringify(meta)],{type:'application/json'}));s.upSync=at;await put('surveys',s)}}
     /* 2 – receive what the other devices sent */
@@ -986,7 +1021,7 @@ async function msRun(){if(!msCfg().cid){MS.state='off';return msChip()}if(MS.bus
       for(const it of j.value||[]){if(!/\.json$/i.test(it.name))continue;const t=Date.parse(it.lastModifiedDateTime);if(t<=last)continue;
         const m=await(await gfetch(`/drives/${D}/items/${it.id}/content`)).json().catch(()=>null);if(m&&m.id&&await msMerge(m,c))got++;if(t>top)top=t}
       url=j['@odata.nextLink']||null}
-    await kvSet('msPull',top);MS.state='ok';MS.at=Date.now();MS.pend=await msPending().catch(()=>0);if(got){render();toast(`${got} survey${got>1?'s':''} updated from other devices`)}}
+    await kvSet('msPull',top);await dailyAuto().catch(()=>{});MS.state='ok';MS.at=Date.now();MS.pend=await msPending().catch(()=>0);if(got){render();toast(`${got} survey${got>1?'s':''} updated from other devices`)}}
   catch(e){if(e.login){MS.state='login';MS.msg=e.message}else if(!navigator.onLine||e.message==='offline'||e instanceof TypeError){MS.state='offline'}else{MS.state='err';MS.msg=e.message;setTimeout(()=>msRun(),60000)}}
   finally{MS.busy=false;msChip();if(MS.again){MS.again=false;msSoon(2000)}}}
 const sameStop=(a,b)=>a.id!==b.id&&(a.project||'')===(b.project||'')&&(a.nap&&b.nap?a.nap.atco===b.nap.atco:!a.nap&&!b.nap&&a.plan&&b.plan&&Math.abs(a.plan.lat-b.plan.lat)<1e-5&&Math.abs(a.plan.lon-b.plan.lon)<1e-5);
@@ -997,7 +1032,7 @@ async function msMerge(m,c){await dropTwin(m);const ex=SV.find(x=>x.id===m.id);i
     const rec={...(o||{}),id:p.id,sid:m.id,blob,w:p.w,h:p.h,tag:p.tag,note:p.note||'',t:p.t,lat:p.lat,lon:p.lon,exif:p.exif,ann:p.ann||[],upS:1,upO:(o&&o.upO)||p.upO||'sent by another device'};await put('photos',rec)}
   for(const o of old)if(!keep.has(o.id))await del('photos',o.id).catch(()=>{});
   const s={...m};delete s.photos;s.upSync=s.upd;await put('surveys',s);if(ex)SV[SV.indexOf(ex)]=s;else SV.push(s);delete PH[s.id];return true}
-addEventListener('online',()=>msSoon(1500));addEventListener('offline',()=>{MS.state='offline';msChip()});
+addEventListener('online',()=>msSoon(1500));try{navigator.connection&&navigator.connection.addEventListener('change',()=>msSoon(3000))}catch(e){}addEventListener('offline',()=>{MS.state='offline';msChip()});
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')msSoon(1500)});setInterval(()=>msRun(),180000);
 
 /* ---------- offline use: keep the libraries and the map tiles around the surveyed stops on the device ---------- */
@@ -1014,6 +1049,47 @@ async function offlinePack(manual){if(OFF.busy||!navigator.onLine||!('serviceWor
     const q=T.slice();const worker=async()=>{while(q.length){const t=q.shift();try{await fetch(`https://tile.openstreetmap.org/${t}.png`,{mode:'no-cors'});ok++}catch(e){}n++;if(manual&&n%40===0)toast(`Saving maps for offline use… ${n}/${T.length}`,4000)}};
     await Promise.all([worker(),worker()]);await kvSet('offSig',sig);await kvSet('offAt',Date.now());if(manual)toast(`Ready for offline use – ${ok} map tiles and the report tools are saved on this device`,6000)}
   finally{OFF.busy=false}}
+/* ---------- next stop, arrival by GPS, daily report, dictation, look ---------- */
+const gOf=v=>v.gps||v.nap||v.plan;
+function nextStop(from){const left=SV.filter(v=>v.id!==(from&&from.id)&&(v.status==='todo'||v.status==='draft')&&gOf(v));if(!left.length)return null;
+  const r=from&&from.route;const here=from&&gOf(from)?gOf(from):(POS&&Date.now()-POS.t<9e5?POS:null);
+  const inRoute=left.filter(v=>v.route&&(!from||!from.project||v.project===from.project));
+  if(r&&inRoute.length){const after=inRoute.filter(v=>v.route.day>r.day||(v.route.day===r.day&&v.route.k>r.k)).sort((a,b)=>(a.route.day-b.route.day)||(a.route.k-b.route.k));if(after[0])return after[0]}
+  if(here)return left.sort((a,b)=>dist(here.lat,here.lon,gOf(a).lat,gOf(a).lon)-dist(here.lat,here.lon,gOf(b).lat,gOf(b).lon))[0];return left.sort((a,b)=>(a.order||0)-(b.order||0))[0]}
+function offerNext(s){const n=nextStop(s);const today=SV.filter(v=>v.signedAt&&new Date(v.signedAt).toDateString()===new Date().toDateString()).length;
+  if(!n)return modal(`<div class="boxh"><h3>All planned stops are done 🎉</h3><button class="btn ghost sm" data-close>Close</button></div><p style="margin:0">${today} survey${today===1?'':'s'} completed today.</p><div class="posrow" style="margin:0"><button class="btn" type="button" id="dayGo">📅 Today’s report</button></div>`,e=>{if(e.target.id==='dayGo'){closeModal();dailyReport(false)}});
+  const a=gOf(s),b=gOf(n),km=a?dist(a.lat,a.lon,b.lat,b.lon)/1000:null;
+  modal(`<div class="boxh"><h3>Next stop</h3><button class="btn ghost sm" data-close>Stay here</button></div>
+   <p style="margin:0;font-size:18px"><b>${esc(noOf(n))}</b> ${esc(stopTitle(n))}</p>
+   <p class="nm" style="margin:0">${km!=null?`${km<1?Math.round(km*1000)+' m':km.toFixed(1)+' km'} in a straight line`:''}${n.route?` · Day ${n.route.day}, stop ${n.route.k}, planned ${esc(n.route.arr||'')}`:''}</p>
+   <div class="posrow" style="margin:0;flex-wrap:wrap"><a class="btn" style="min-height:56px;font-size:17px" href="${navUrl(b.lat,b.lon)}" target="_blank" rel="noopener">🧭 Navigate</a><button class="btn ghost" type="button" data-opennext="${n.id}">Open ${esc(noOf(n))}</button></div>
+   <p class="nm" style="margin:0">When you get there, the app will offer to start this survey.</p>`,async e=>{const o=e.target.closest('[data-opennext]');if(o){closeModal();UI.sid=o.dataset.opennext;UI.view='survey';UI.step='stop';await loadPhotos(UI.sid);render();scrollTo(0,0)}});
+  watchStart()}
+const ARR={wid:null,seen:new Set(),last:0};
+function watchStart(){if(inArtifact||ARR.wid!=null||!navigator.geolocation||document.visibilityState!=='visible')return;
+  try{ARR.wid=navigator.geolocation.watchPosition(p=>{const c=p.coords;if(c.accuracy>80)return;POS={lat:c.latitude,lon:c.longitude,acc:Math.round(c.accuracy),n:1,t:Date.now(),src:'GPS'};gpsOK=true;setChip('gpsChip','on',`GPS ±${Math.round(c.accuracy)} m`);arrivalCheck()},e=>{if(e.code===1){gpsOK=false;watchStop()}},{enableHighAccuracy:true,maximumAge:15000,timeout:60000})}catch(e){}}
+function watchStop(){if(ARR.wid!=null){try{navigator.geolocation.clearWatch(ARR.wid)}catch(e){}ARR.wid=null}}
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){if(gpsOK)watchStart()}else watchStop()});
+function arrivalCheck(){if(!POS||Date.now()-ARR.last<5000)return;ARR.last=Date.now();
+  const near=SV.filter(v=>(v.status==='todo'||v.status==='draft')&&gOf(v)&&v.id!==(UI.view==='survey'&&UI.sid)).map(v=>[v,dist(POS.lat,POS.lon,gOf(v).lat,gOf(v).lon)]).filter(x=>x[1]<=Math.max(60,POS.acc+30)).sort((a,b)=>a[1]-b[1])[0];
+  if(!near||ARR.seen.has(near[0].id)||$('.arrive'))return;ARR.seen.add(near[0].id);const v=near[0];
+  const d=document.createElement('div');d.className='arrive';d.innerHTML=`<span>📍 You’re at <b>${esc(noOf(v))}</b> ${esc(stopTitle(v))} <small>(${Math.round(near[1])} m)</small></span><button class="btn" type="button" data-arr="${v.id}">Start survey</button><button class="btn ghost sm" type="button" data-arrx>✕</button>`;document.body.appendChild(d);
+  try{navigator.vibrate&&navigator.vibrate([120,80,120])}catch(e){}setTimeout(()=>d.remove(),120000)}
+document.addEventListener('click',async e=>{const a=e.target.closest('[data-arr],[data-arrx]');if(!a)return;const box=a.closest('.arrive');box&&box.remove();if(a.dataset.arr){const v=SV.find(x=>x.id===a.dataset.arr);if(!v)return;if(HMAP){HMAP.kill();HMAP=null}UI.sid=v.id;UI.view='survey';UI.step='stop';await loadPhotos(v.id);render();scrollTo(0,0)}});
+const todayList=()=>SV.filter(v=>v.signedAt&&(v.status==='done'||v.status==='issue')&&new Date(v.signedAt).toDateString()===new Date().toDateString()).sort((a,b)=>a.signedAt-b.signedAt);
+async function dailyFiles(list){const d=ymd(Date.now()).replace(/(\d{4})(\d\d)(\d\d)/,'$1-$2-$3'),base=`Daily report ${d} – ${list.length} stop${list.length>1?'s':''}`;
+  const out=[];for(const f of[...await collect(()=>pdfReport(list)),...await collect(()=>excelReport(list))]){const ext=f.name.split('.').pop();out.push(new File([f],fileSafe(base)+'.'+ext,{type:f.type}))}return out}
+async function dailyReport(){const list=todayList();if(!list.length)return toast('No surveys completed today yet');toast('Preparing today’s report…',30000);const files=await dailyFiles(list);$('#toast').hidden=true;
+  const signed=!!(await kvGet('msrt'));if(signed&&navigator.onLine){try{for(const f of files)await msPut(`${msCfg().dir}/Daily reports/${f.name}`,f);await kvSet('dailyAt',Math.max(...list.map(v=>v.signedAt)));return toast(`Today’s report (${list.length} stops) saved to SharePoint › Moray survay › Daily reports`,6000)}catch(e){}}
+  shareBatches(files,'Today’s report',(SET.odFolder||'Moray survay')+' › Daily reports')}
+async function dailyAuto(){const list=todayList();if(!list.length)return;const last=Math.max(...list.map(v=>v.signedAt));if(last<=((await kvGet('dailyAt'))||0)||Date.now()-last<20*60000)return;
+  const files=await dailyFiles(list);for(const f of files)await msPut(`${msCfg().dir}/Daily reports/${f.name}`,f);await kvSet('dailyAt',last)}
+let REC=null;function dictate(btn,s){if(!SR)return toast('Dictation is not available here – use the microphone on the keyboard');if(REC){REC.stop();return}
+  const k=btn.dataset.mic,ta=$('#f_'+k);REC=new SR();REC.lang='en-GB';REC.interimResults=false;REC.continuous=true;btn.classList.add('on');
+  REC.onresult=e=>{let t='';for(let i=e.resultIndex;i<e.results.length;i++)if(e.results[i].isFinal)t+=e.results[i][0].transcript;if(!t)return;t=t.trim();t=t[0].toUpperCase()+t.slice(1);const v=(s.f[k]||'').trim();s.f[k]=v?(/[.!?]$/.test(v)?v+' ':v+'. ')+t:t;if(ta)ta.value=s.f[k];saveSurvey(s)};
+  REC.onerror=e=>{if(e.error==='network')toast('Dictation needs a connection on this device – use the keyboard microphone',6000);else if(e.error==='not-allowed')toast('Microphone access is blocked for this app')};
+  REC.onend=()=>{btn.classList.remove('on');REC=null};try{REC.start();toast('Listening… tap 🎤 again to stop',3000)}catch(e){REC=null;btn.classList.remove('on')}}
+function applyLook(){document.body.classList.toggle('big',!!SET.big);document.body.classList.toggle('hc',!!SET.hc)}
 /* ---------- sync between devices (through a shared OneDrive folder) ---------- */
 async function syncParts(list){const Z=await loadLib('https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js','JSZip');const dev=fileSafe(SET.device||'device'),day=isoDay()+' '+new Date().toTimeString().slice(0,5).replace(':','');
   const groups=[];let cur=[],sz=0;
@@ -1035,6 +1111,7 @@ async function openSync(){const ls=await kvGet('lastSent'),lr=await kvGet('lastR
    <label class="fl" style="margin:0">Folder in its Documents<input class="ctl" id="msDir" value="${esc(SET.msDir||'')}" placeholder="Planner – Site surveys/Moray survay"></label></div>
   <div class="posrow" style="margin:0;flex-wrap:wrap"><span class="nm" style="flex:1">${MS.user?'Signed in as <b>'+esc(MS.user)+'</b> · ':''}Status: <b>${esc(($('#msChip span')||{}).textContent||'')}</b>${MS.state==='err'&&MS.msg?'<br><small>'+esc(MS.msg)+'</small>':''}</span>
    <button class="btn sm" type="button" id="msIn">${MS.user?'Sign in again':'Sign in with Microsoft'}</button><button class="btn ghost sm" type="button" id="msNow">Sync now</button>${MS.user?'<button class="btn ghost sm" type="button" id="msOut">Sign out</button>':''}</div>
+  <label style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="msWifi" ${SET.origWifi?'checked':''} style="width:22px;height:22px"> Send full-size originals only on Wi-Fi (saves mobile data – reports and survey data still go on mobile data)</label>
   <h3 style="font-size:17px;margin:4px 0 0">Offline use</h3>
   <p class="nm" style="margin:0">The app, NaPTAN and the report tools work without signal. Map tiles around every stop in the list are saved automatically; tap below after adding new stops. For turn-by-turn navigation without signal, download the area (Moray and the A9 route) in the Google Maps app: profile picture › Offline maps.</p>
   <div class="posrow" style="margin:0"><button class="btn ghost sm" type="button" id="offGo">⬇ Save maps for offline use</button></div>
@@ -1047,7 +1124,7 @@ async function openSync(){const ls=await kvGet('lastSent'),lr=await kvGet('lastR
   async e=>{const t=e.target;if(t.id==='msIn'){msSave();return msLogin()}if(t.id==='msNow'){msSave();closeModal();toast(navigator.onLine?'Syncing…':'No connection – will sync when it is back');return msRun()}if(t.id==='msOut'){await del('kv','msrt').catch(()=>{});await del('kv','msuser').catch(()=>{});MS.tok=null;MS.user='';MS.state='login';msChip();closeModal();return toast('Signed out')}if(t.id==='offGo'){closeModal();return offlinePack(true)}
     if(t.id==='sySend'||t.id==='syAll'){SET.device=$('#devName').value.trim();saveSet();const list=t.id==='syAll'?SV:chg;if(!list.length)return toast('Nothing changed since the last send');
       toast('Preparing sync files…',60000);let files;try{files=await syncParts(list)}catch(err){return toast('Could not prepare: '+esc(err.message))}$('#toast').hidden=true;const at=Date.now();
-      shareBatches(files,`Sync – ${list.length} survey${list.length>1?'s':''}`,(SET.odFolder||'Moray survay')+' › Sync',()=>kvSet('lastSent',at))}}).onchange=async e=>{const t=e.target;if(/^ms/.test(t.id))msSave();if(t.id==='devName'){SET.device=t.value.trim();saveSet()}if(t.id==='syIn'&&t.files.length){await importZip(t.files);t.value=''}}}
+      shareBatches(files,`Sync – ${list.length} survey${list.length>1?'s':''}`,(SET.odFolder||'Moray survay')+' › Sync',()=>kvSet('lastSent',at))}}).onchange=async e=>{const t=e.target;if(t.id==='msWifi'){SET.origWifi=t.checked;saveSet();msSoon(1000);return}if(/^ms/.test(t.id))msSave();if(t.id==='devName'){SET.device=t.value.trim();saveSet()}if(t.id==='syIn'&&t.files.length){await importZip(t.files);t.value=''}}}
 
 /* ---------- PDF report ---------- */
 /* ---------- report content shared by PDF and Excel ---------- */
@@ -1339,7 +1416,7 @@ function installHelp(){const ua=navigator.userAgent,ios=/iPad|iPhone|iPod/.test(
    <li>Or <b>Apps › Android › Add › Web link</b> with the same URL (opens in the managed browser).</li>
    <li>Allow these sites in the browser policy: jakubext.github.io, cdnjs.cloudflare.com, fonts.googleapis.com, fonts.gstatic.com, tile.openstreetmap.org, www.google.com; and allow Location and Bluetooth for jakubext.github.io.</li></ol></details>
   <div class="posrow" style="margin:0"><button class="btn ghost sm" type="button" id="copyUrl">Copy the address</button></div>`,async e=>{if(e.target.id==='copyUrl'){try{await navigator.clipboard.writeText(url);toast('Address copied')}catch(err){toast(url,8000)}}})}
-const APP_VER='2026-12-22.3';let SWREG=null,UPD=false;
+const APP_VER='2026-12-22.4';let SWREG=null,UPD=false;
 if(!inArtifact&&'serviceWorker'in navigator&&(location.protocol==='https:'||location.hostname==='localhost')){const had=!!navigator.serviceWorker.controller;
   navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>{SWREG=r}).catch(()=>{});
   navigator.serviceWorker.addEventListener('controllerchange',()=>{if(had&&!UPD){UPD=true;location.reload()}})}
@@ -1351,7 +1428,7 @@ setTimeout(checkUpdate,2500);document.addEventListener('visibilitychange',()=>{i
 if(!inArtifact&&!standalone())setTimeout(()=>{if(!INST)$('#instBtn').hidden=false},4000);
 
 /* ---------- boot ---------- */
-async function boot(){DB=await idb();try{SV=await all('surveys')}catch(e){SV=[]}await msRedirect();try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}setTimeout(()=>{msRun();offlinePack()},6000);
+async function boot(){DB=await idb();try{SV=await all('surveys')}catch(e){SV=[]}await msRedirect();try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}applyLook();setTimeout(()=>{msRun();offlinePack()},6000);try{navigator.permissions&&navigator.permissions.query({name:'geolocation'}).then(r=>{if(r.state==='granted'){gpsOK=true;watchStart()}})}catch(e){}
   SV.slice().sort((a,b)=>a.created-b.created).forEach(x=>{if(!x.no){assignNo(x);put('surveys',x).catch(()=>{})}});
   if(!DB)toast('Storage is blocked here – surveys last only until the page closes. Export before leaving.',7000);
   try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
