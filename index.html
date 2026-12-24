@@ -32,6 +32,19 @@ textarea.ctl{min-height:84px;resize:vertical}
 .nm{color:var(--mute);font-size:13px}
 .lnk{background:none;border:0;padding:0;color:var(--blu2);text-decoration:underline;font-weight:600;cursor:pointer}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+/* computer */
+#lay.split{display:grid;grid-template-columns:300px minmax(0,1fr);gap:0 18px;max-width:1640px;margin:0 auto;padding-left:max(2vw,14px)}
+#lay.split main{margin:0;max-width:none;padding-left:0}#lay.full main{max-width:none}.tbl td:first-child{white-space:nowrap}.tbl td:nth-child(2){min-width:230px}
+#side{position:sticky;top:0;align-self:start;max-height:100vh;overflow:auto;padding:16px 4px 40px 0}
+.srow{display:grid;grid-template-columns:12px auto 1fr;gap:8px;align-items:center;width:100%;text-align:left;border:0;border-radius:8px;background:none;padding:7px 8px;font:500 13px var(--bf);cursor:pointer;color:inherit}
+.srow:hover{background:#eef2f4}.srow[aria-current=true]{background:var(--grey);color:#fff}.srow span:last-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dot{display:inline-block;width:11px;height:11px;border-radius:50%;border:1.5px solid #fff;box-shadow:0 0 0 1px #0006;margin-right:6px;vertical-align:-1px}
+.tblw{overflow:auto;border:1.5px solid var(--line);border-radius:10px;background:#fff;max-height:calc(100vh - 260px)}
+.tbl{border-collapse:collapse;font-size:13px;min-width:1200px;width:100%}.tbl th{position:sticky;top:0;background:var(--grey);color:#fff;text-align:left;padding:8px;font:700 12px var(--bf);white-space:nowrap;z-index:1}
+.tbl td{border-top:1px solid #e3e7e9;padding:5px 8px;vertical-align:middle}.tbl tr:hover td{background:#f6f9fb}
+.tc{font:inherit;border:1px solid transparent;border-radius:6px;padding:5px 6px;background:transparent}.tc:hover{border-color:#c9d0d3}.tc:focus{border-color:var(--blue);background:#fff;outline:0}.tc.saved{background:#eaffc4}
+.lnk{border:0;background:none;padding:0;font:700 13px var(--bf);color:var(--blu2);cursor:pointer;text-align:left}.lnk:hover{text-decoration:underline}
+#dropov{position:fixed;inset:12px;z-index:200;border:4px dashed var(--blue);border-radius:18px;background:rgba(33,145,255,.12);display:flex;align-items:center;justify-content:center;font:700 22px var(--hf);color:var(--grey);pointer-events:none;text-align:center;padding:20px}#dropov[hidden]{display:none}
 /* tablet & phone improvements */
 .chk{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;margin:0 0 12px}
 .chk label{position:relative;display:flex;flex-direction:column;justify-content:center;gap:2px;min-height:78px;padding:10px 12px;border:2px dashed #9aa5ab;border-radius:12px;font-weight:700;cursor:pointer;background:#fff;line-height:1.25}
@@ -104,7 +117,7 @@ main{max-width:1240px;margin:0 auto;padding:16px max(3vw,14px) 120px}
 .bar{height:8px;border-radius:4px;background:var(--line);overflow:hidden}.bar i{display:block;height:100%;background:var(--blue)}
 .empty{background:#fff;border:2px dashed var(--line);border-radius:12px;padding:34px;text-align:center;color:var(--mute)}
 </style>
-<main id="main"></main>
+<div id="lay"><aside id="side" hidden></aside><main id="main"></main></div>
 <nav class="botnav" id="botnav" aria-label="Main"><button type="button" data-bn="list"><b>☰</b>Surveys</button><button type="button" data-bn="map"><b>🗺</b>Map</button><button type="button" data-bn="route"><b>🧭</b>Route</button><button type="button" data-bn="cur"><b>📝</b>Survey</button><button type="button" data-bn="sync"><b>⇅</b>Sync</button></nav>
 
 <style>
@@ -375,7 +388,7 @@ const all=st=>DB?tx(st,'readonly',s=>s.getAll()):Promise.resolve([...MEM[st].val
 const photosOf=sid=>DB?tx('photos','readonly',s=>s.index('sid').getAll(sid)):Promise.resolve([...MEM.photos.values()].filter(p=>p.sid===sid));
 
 const saveT={};
-function saveSurvey(s,now){s.upd=Date.now();msSoon();assignNo(s);if(s.status==='todo'&&!s.keepTodo)s.status='draft';clearTimeout(saveT[s.id]);const go=()=>put('surveys',s).catch(()=>toast('Could not save – storage is full or blocked'));
+function saveSurvey(s,now){s.upd=Date.now();if((s.status==='done'||s.status==='issue')&&s.signedAt&&s.upd-s.signedAt>120000){s.editedAt=s.upd;s.editedBy=SET.by||SET.device||''}msSoon();assignNo(s);if(s.status==='todo'&&!s.keepTodo)s.status='draft';clearTimeout(saveT[s.id]);const go=()=>put('surveys',s).catch(()=>toast('Could not save – storage is full or blocked'));
   if(now)return go();saveT[s.id]=setTimeout(go,300)}
 const cur=()=>SV.find(x=>x.id===UI.sid);
 
@@ -634,7 +647,7 @@ function stepDone(s,st){const miss=missing(s).filter(m=>m[0]===st);if(st==='sign
 const pct0=s=>{const tot=missing(newSurvey(s.nap)).length+0.0001;return Math.round(100*(1-missing(s).length/Math.max(tot,missing(s).length)))};
 
 /* ---------- views ---------- */
-function render(){if(UI.view==='home')renderHome();else renderSurvey();updBot()}
+function render(){if(UI.view==='home')renderHome();else renderSurvey();updBot();try{renderSide()}catch(e){}$('#lay').classList.toggle('full',UI.view==='home'&&UI.home==='table')}
 function updBot(){const k=UI.view==='home'?(UI.home||'list'):'cur';document.querySelectorAll('[data-bn]').forEach(b=>{b.setAttribute('aria-pressed',b.dataset.bn===k);if(b.dataset.bn==='route')b.hidden=!Object.keys(ROUTES).length})}
 document.addEventListener('click',async e=>{const b=e.target.closest('[data-bn]');if(!b)return;const k=b.dataset.bn;
   if(k==='sync')return openSync();
@@ -642,14 +655,14 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-bn]'
   if(HMAP&&UI.home==='map'&&UI.view==='home'){UI.mapC={lat:HMAP.lat,lon:HMAP.lon};UI.mapZ=HMAP.z}if(k!=='map'&&HMAP){HMAP.kill();HMAP=null}UI.view='home';UI.home=k;render();scrollTo(0,0)});
 function renderRouteView(){const names=Object.keys(ROUTES);const nm=names.includes(UI.fp)?UI.fp:names[0];
   $('#main').innerHTML=`<div class="home-top"><div><h1>Route plan${nm?' – '+esc(nm):''}</h1><div class="nm">Day by day, with planned arrival and departure times. Tap “navigate” for one leg or “Google Maps” for the whole day.</div></div></div>
-   <div class="hometabs"><button type="button" class="htab" data-home="list" aria-pressed="false">☰ Surveys</button><button type="button" class="htab" data-home="map" aria-pressed="false">🗺 Map & NaPTAN</button><button type="button" class="htab" data-home="route" aria-pressed="true">🧭 Route plan</button></div>
+   ${tabsHTML('route')}
    ${names.length>1?`<select class="ctl" id="fp" style="max-width:300px;margin-bottom:10px">${names.map(x=>`<option ${x===nm?'selected':''}>${esc(x)}</option>`).join('')}</select>`:''}${nm?routeHTML(nm):'<div class="empty">No route plan yet.</div>'}`}
-function renderHome(){if(UI.home==='map')return renderMapView();if(UI.home==='route')return renderRouteView();const q=UI.q.toLowerCase();const near=POS&&Date.now()-POS.t<9e5;const dOf=s=>{const g=s.gps||s.nap||s.plan;return near&&g?dist(POS.lat,POS.lon,g.lat,g.lon):1e12};const PRJ=[...new Set(SV.map(s=>s.project).filter(Boolean))].sort();if(UI.fp&&!PRJ.includes(UI.fp))UI.fp='';const list=SV.filter(s=>(!UI.fs||s.status===UI.fs)&&(!UI.fp||(UI.fp==='-'?!s.project:s.project===UI.fp))&&(!q||[noOf(s),stopTitle(s),s.nap&&s.nap.atco,s.nap&&s.nap.code,s.nap&&s.nap.street,s.nap&&s.nap.loc,s.by,s.f.jobRef].join(' ').toLowerCase().includes(q))).sort((a,b)=>(a.status==='todo')-(b.status==='todo')?(b.status==='todo')-(a.status==='todo'):a.status==='todo'?(a.route&&b.route?(a.route.day-b.route.day)||(a.route.k-b.route.k):near?dOf(a)-dOf(b):0)||(a.order||0)-(b.order||0):b.upd-a.upd);
+function renderHome(){if(UI.home==='map')return renderMapView();if(UI.home==='route')return renderRouteView();if(UI.home==='table')return renderTableView();const q=UI.q.toLowerCase();const near=POS&&Date.now()-POS.t<9e5;const dOf=s=>{const g=s.gps||s.nap||s.plan;return near&&g?dist(POS.lat,POS.lon,g.lat,g.lon):1e12};const PRJ=[...new Set(SV.map(s=>s.project).filter(Boolean))].sort();if(UI.fp&&!PRJ.includes(UI.fp))UI.fp='';const list=SV.filter(s=>(!UI.fs||s.status===UI.fs)&&(!UI.fp||(UI.fp==='-'?!s.project:s.project===UI.fp))&&(!q||[noOf(s),stopTitle(s),s.nap&&s.nap.atco,s.nap&&s.nap.code,s.nap&&s.nap.street,s.nap&&s.nap.loc,s.by,s.f.jobRef].join(' ').toLowerCase().includes(q))).sort((a,b)=>(a.status==='todo')-(b.status==='todo')?(b.status==='todo')-(a.status==='todo'):a.status==='todo'?(a.route&&b.route?(a.route.day-b.route.day)||(a.route.k-b.route.k):near?dOf(a)-dOf(b):0)||(a.order||0)-(b.order||0):b.upd-a.upd);
   const cnt=k=>SV.filter(s=>s.status===k&&(!UI.fp||(UI.fp==='-'?!s.project:s.project===UI.fp))).length;
   $('#main').innerHTML=`<div class="home-top"><div><h1>${UI.fp&&UI.fp!=='-'?esc(UI.fp):'Site surveys'}</h1><div class="nm">Bus stops checked before a shelter is installed · use ⇅ Sync to share surveys with other devices</div></div>
    <div class="stats">${[['todo','planned'],['draft','in progress'],['done','completed'],['issue','issues']].map(([k,l])=>`<button type="button" class="stat" data-fstat="${k}" aria-pressed="${UI.fs===k}" title="Show only ${l}"><b${k==='issue'?' style="color:var(--red)"':''}>${cnt(k)}</b><span>${l}</span></button>`).join('')}</div>
    <div class="posrow" style="margin:0"><button class="btn ghost" id="jobBtn" type="button">📋 Import stop list</button><button class="btn ghost" id="dayBtn" type="button">📅 Today’s report</button><button class="btn" id="newBtn" type="button" style="min-height:54px;font-size:17px">+ New survey</button></div></div>
-   <div class="hometabs"><button type="button" class="htab" data-home="list" aria-pressed="true">☰ Surveys</button><button type="button" class="htab" data-home="map" aria-pressed="false">🗺 Map & NaPTAN</button>${Object.keys(ROUTES).length?'<button type="button" class="htab" data-home="route" aria-pressed="false">🧭 Route plan</button>':''}</div>
+   ${tabsHTML('list')}
    <div class="filters"><input class="ctl" id="q" type="search" placeholder="Search stop, ATCO, NaPTAN code, street, surveyor" value="${esc(UI.q)}">${PRJ.length?`<select class="ctl" id="fp" style="flex:0 1 240px"><option value="">All projects</option>${PRJ.map(x=>`<option ${UI.fp===x?'selected':''}>${esc(x)}</option>`).join('')}<option value="-" ${UI.fp==='-'?'selected':''}>No project</option></select>`:''}<select class="ctl" id="fs" style="flex:0 1 200px"><option value="">All statuses</option>${Object.entries(STATUS).map(([k,v])=>`<option value="${k}" ${UI.fs===k?'selected':''}>${v[0]}</option>`).join('')}</select></div>
    ${list.length?`<div class="cards">${list.map(s=>{const st=STATUS[s.status],n=(PH[s.id]||[]).length,mv=moveInfo(s),p=pct(s);return`<button class="card" data-open="${s.id}" style="--c:${st[1]}" type="button">
      <div class="row"><span class="pill" style="--c:${st[1]}">${st[0]}</span><span>${s.status!=='draft'&&s.signedAt?`${esc(s.by||'')} · ${fmtDT(s.signedAt)}`:(s.upd>1?'updated '+fmtDT(s.upd):'not started')}</span>${s.sample?'<span>· sample</span>':''}</div>
@@ -667,7 +680,7 @@ function fieldHTML(s,f){if(f.show&&!f.show(s))return'';const v=s.f[f.k];if(SET.q
 function renderSurvey(){const s=cur();if(!s){UI.view='home';return renderHome()}const st=STATUS[s.status];
   $('#main').innerHTML=`<button class="back" id="backBtn" type="button">← All surveys</button>
   <div class="sv-head"><div>${s.project?`<div class="nm" style="color:var(--lime);font-weight:700;text-transform:uppercase;letter-spacing:.04em">${esc(s.project)}</div>`:''}<h2 style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><span class="no">${esc(noOf(s))}</span>${esc(stopTitle(s))}</h2><div class="ids">${s.nap?`<span>ATCO <b>${esc(s.nap.atco)}</b></span><span>NaPTAN <b>${esc(s.nap.code||'—')}</b></span><span>${esc([s.nap.street,s.nap.loc].filter(Boolean).join(', '))}</span>`:'<span>Stop not in NaPTAN</span>'}</div></div>
-   <div><span class="pill" style="--c:${st[1]}">${st[0]}</span>${s.route?`<div style="font-weight:700">Day ${s.route.day} · stop ${s.route.k} · planned ${esc(s.route.arr)}–${esc(s.route.dep||'')}</div>`:''}<div class="nm" style="margin-top:4px">Started ${fmtDT(s.started||s.created)}</div>${s.status!=='draft'&&s.signedAt?`<div style="margin-top:2px;font-weight:600">${s.status==='issue'?'Issue raised':'Completed'} by <span style="color:var(--lime)">${esc(s.by||'—')}</span><br>${fmtDT(s.signedAt)}</div>`:''}</div></div>
+   <div><span class="pill" style="--c:${st[1]}">${st[0]}</span>${s.route?`<div style="font-weight:700">Day ${s.route.day} · stop ${s.route.k} · planned ${esc(s.route.arr)}–${esc(s.route.dep||'')}</div>`:''}<div class="nm" style="margin-top:4px">Started ${fmtDT(s.started||s.created)}</div>${s.status!=='draft'&&s.signedAt?`<div style="margin-top:2px;font-weight:600">${s.status==='issue'?'Issue raised':'Completed'} by <span style="color:var(--lime)">${esc(s.by||'—')}</span><br>${fmtDT(s.signedAt)}${s.editedAt?`<br><small style="opacity:.8">edited ${fmtDT(s.editedAt)}${s.editedBy?' by '+esc(s.editedBy):''}</small>`:''}</div>`:''}</div></div>
   <nav class="steps" id="steps">${STEPS.map(([k,l],i)=>`<button type="button" class="step ${stepDone(s,k)?'done':''}" data-step="${k}" aria-current="${UI.step===k}"><b>${stepDone(s,k)?'✓':i+1}</b>${l}</button>`).join('')}</nav>
   ${['stop','site','traffic','fit'].includes(UI.step)?`<div class="qbar"><button type="button" class="btn ghost sm" id="qTog">${SET.quick?'⚡ Key fields only · show all':'Show key fields only'}</button></div>`:''}
   <div id="stepBody">${STEP_HTML[UI.step](s)}</div>
@@ -1055,6 +1068,49 @@ async function offlinePack(manual){if(OFF.busy||!navigator.onLine||!('serviceWor
     const q=T.slice();const worker=async()=>{while(q.length){const t=q.shift();try{await fetch(`https://tile.openstreetmap.org/${t}.png`,{mode:'no-cors'});ok++}catch(e){}n++;if(manual&&n%40===0)toast(`Saving maps for offline use… ${n}/${T.length}`,4000)}};
     await Promise.all([worker(),worker()]);await kvSet('offSig',sig);await kvSet('offAt',Date.now());if(manual)toast(`Ready for offline use – ${ok} map tiles and the report tools are saved on this device`,6000)}
   finally{OFF.busy=false}}
+function tabsHTML(k){const T=[['list','☰ Surveys'],['map','🗺 Map & NaPTAN'],['table','▦ Table']];if(Object.keys(ROUTES).length)T.push(['route','🧭 Route plan']);return`<div class="hometabs">${T.map(([v,l])=>`<button type="button" class="htab" data-home="${v}" aria-pressed="${v===k}">${l}</button>`).join('')}</div>`}
+/* ---------- computer: table of all surveys, side list, drag & drop ---------- */
+const WIDE=matchMedia('(min-width:1200px)');
+const ordered=()=>SV.slice().sort((a,b)=>((a.route&&b.route)?(a.route.day-b.route.day)||(a.route.k-b.route.k):0)||String(noOf(a)).localeCompare(String(noOf(b)),undefined,{numeric:true}));
+const tfilt=v=>(!UI.fs||v.status===UI.fs)&&(!UI.fp||UI.fp==='__all'||v.project===UI.fp)&&(!UI.q||(noOf(v)+' '+stopTitle(v)+' '+(v.nap?v.nap.atco+' '+(v.nap.code||'')+' '+(v.nap.street||'')+' '+(v.nap.loc||''):'')+' '+(v.f.jobNo||'')).toLowerCase().includes(UI.q.toLowerCase()));
+function renderTableView(){const L=ordered().filter(tfilt);const g=v=>v.gps||v.nap||v.plan||{};const cell=(v,k,val,w,ph)=>`<input class="tc" data-tc="${k}" data-sid="${v.id}" value="${esc(val==null?'':val)}" style="width:${w}px" placeholder="${ph||''}">`;
+  $('#lay').classList.add('full');$('#main').innerHTML=`<div class="homehead"><h1>All surveys – table</h1><p class="nm" style="margin:0">Change any cell – it saves straight away and goes to the other devices with ⇅ Sync. Click a stop to open the full survey.</p></div>${tabsHTML('table')}
+  <div class="posrow" style="flex-wrap:wrap;margin:0 0 10px"><input class="ctl" id="tq" placeholder="Search stop, ATCO, street, job no" value="${esc(UI.q||'')}" style="max-width:340px"><select class="ctl" id="tfs" style="max-width:200px"><option value="">All statuses</option>${Object.entries(STATUS).map(([k,v])=>`<option value="${k}" ${UI.fs===k?'selected':''}>${v[0]}</option>`).join('')}</select><span class="nm">${L.length} of ${SV.length}</span></div>
+  <div class="tblw"><table class="tbl"><thead><tr><th>No</th><th>Stop</th><th>Status</th><th>Job no</th><th>Completed by</th><th>Completed</th><th>Latitude</th><th>Longitude</th><th>📷</th><th>Location note</th><th>Site description</th></tr></thead><tbody>
+  ${L.map(v=>`<tr><td><span class="dot" style="background:${MCOL[v.status]}"></span><b>${esc(noOf(v))}</b></td><td><button type="button" class="lnk" data-topen="${v.id}">${esc(stopTitle(v))}</button><br><small class="nm">${esc(v.nap?v.nap.atco:'not in NaPTAN')}${v.route?` · day ${v.route.day}/${v.route.k}`:''}</small></td>
+   <td><select class="tc" data-tc="status" data-sid="${v.id}">${Object.entries(STATUS).map(([k,x])=>`<option value="${k}" ${v.status===k?'selected':''}>${x[0]}</option>`).join('')}</select></td>
+   <td>${cell(v,'jobNo',v.f.jobNo,110,'EX26-…')}</td><td>${cell(v,'by',v.by,140)}</td><td class="nm">${v.signedAt?fmtDT(v.signedAt):''}</td>
+   <td>${cell(v,'lat',g(v).lat!=null?(+g(v).lat).toFixed(6):'',100)}</td><td>${cell(v,'lon',g(v).lon!=null?(+g(v).lon).toFixed(6):'',100)}</td>
+   <td>${(PH[v.id]||[]).length||v.nph||''}</td><td>${cell(v,'locNote',v.f.locNote,200)}</td><td>${cell(v,'siteNote',v.f.siteNote,220)}</td></tr>`).join('')}</tbody></table></div>`;updBot()}
+document.addEventListener('change',async e=>{const t=e.target;
+  if(t.id==='tfs'){UI.fs=t.value;return renderTableView()}
+  if(!t.dataset||!t.dataset.tc)return;const v=SV.find(x=>x.id===t.dataset.sid);if(!v)return;const k=t.dataset.tc,val=t.value.trim();
+  if(k==='status'){v.status=val;v.keepTodo=val==='todo';if((val==='done'||val==='issue')&&!v.signedAt){v.signedAt=Date.now();v.by=v.by||SET.by||''}if(val==='todo'||val==='draft')v.signedAt=null}
+  else if(k==='by')v.by=val;
+  else if(k==='lat'||k==='lon'){const g=v.gps||v.nap||v.plan||{};const lat=k==='lat'?+val:+g.lat,lon=k==='lon'?+val:+g.lon;if(!isFinite(lat)||!isFinite(lon)||Math.abs(lat)>90||Math.abs(lon)>180)return toast('That is not a valid coordinate');v.gps={lat,lon,acc:null,src:'Office edit',t:Date.now()}}
+  else v.f[k]=val;
+  const was=v.status;await saveSurvey(v,true);if(was==='todo'&&k!=='status'){v.status='todo';await put('surveys',v)}t.classList.add('saved');setTimeout(()=>t.classList.remove('saved'),900);if(k==='status')renderTableView()});
+document.addEventListener('input',e=>{if(e.target.id==='tq'){UI.q=e.target.value;clearTimeout(UI.tqT);UI.tqT=setTimeout(()=>{const p=e.target.selectionStart;renderTableView();const q=$('#tq');q.focus();q.setSelectionRange(p,p)},250)}
+  if(e.target.id==='sq'){UI.sq=e.target.value;renderSide();const q=$('#sq');q.focus()}});
+async function openSurvey(id){if(HMAP){HMAP.kill();HMAP=null}UI.sid=id;UI.view='survey';UI.step=UI.step||'stop';await loadPhotos(id);render();scrollTo(0,0)}
+document.addEventListener('click',e=>{const o=e.target.closest('[data-topen],[data-sopen]');if(!o)return;openSurvey(o.dataset.topen||o.dataset.sopen)});
+function renderSide(){const el=$('#side'),lay=$('#lay');const on=WIDE.matches&&UI.view==='survey';lay.classList.toggle('split',on);el.hidden=!on;if(!on)return;
+  const q=(UI.sq||'').toLowerCase();const L=ordered().filter(v=>!q||(noOf(v)+' '+stopTitle(v)+' '+(v.f.jobNo||'')).toLowerCase().includes(q));
+  el.innerHTML=`<input class="ctl" id="sq" placeholder="Find a stop" value="${esc(UI.sq||'')}" style="margin-bottom:8px"><div class="nm" style="margin:0 0 6px">${L.length} stops · Alt + ↑/↓ for previous / next</div>
+   ${L.map(v=>`<button type="button" class="srow" data-sopen="${v.id}" aria-current="${v.id===UI.sid}"><span class="dot" style="background:${MCOL[v.status]}"></span><b>${esc(noOf(v))}</b><span>${esc(stopTitle(v))}</span></button>`).join('')}`;
+  const c=el.querySelector('[aria-current=true]');if(c&&!UI.sideScrolled){c.scrollIntoView({block:'nearest'})}}
+WIDE.addEventListener('change',()=>render());
+document.addEventListener('keydown',e=>{if(!e.altKey||UI.view!=='survey'||!['ArrowDown','ArrowUp'].includes(e.key))return;const L=ordered();const i=L.findIndex(v=>v.id===UI.sid);const n=L[i+(e.key==='ArrowDown'?1:-1)];if(n){e.preventDefault();openSurvey(n.id)}});
+/* drag files onto the window: photos go into the open survey, .zip sync/backup files and project files are imported */
+let DRG=0;
+document.addEventListener('dragenter',e=>{if(![...(e.dataTransfer||{}).types||[]].includes('Files'))return;DRG++;let o=$('#dropov');if(!o){o=document.createElement('div');o.id='dropov';document.body.appendChild(o)}o.textContent=UI.view==='survey'?'Drop photos to add them to '+noOf(SV.find(x=>x.id===UI.sid)||{})+' · or a sync .zip to import':'Drop sync / backup .zip files or a project file to import';o.hidden=false});
+document.addEventListener('dragover',e=>{if([...(e.dataTransfer||{}).types||[]].includes('Files'))e.preventDefault()});
+document.addEventListener('dragleave',()=>{if(--DRG<=0){DRG=0;const o=$('#dropov');if(o)o.hidden=true}});
+document.addEventListener('drop',async e=>{const fs=[...((e.dataTransfer||{}).files||[])];DRG=0;const o=$('#dropov');if(o)o.hidden=true;if(!fs.length)return;e.preventDefault();
+  const zips=fs.filter(f=>/\.zip$/i.test(f.name)),js=fs.filter(f=>/\.json$/i.test(f.name)),img=fs.filter(f=>/^image\//.test(f.type)||/\.(jpe?g|png|heic|webp)$/i.test(f.name));
+  if(zips.length)await importZip(zips);
+  for(const f of js)await importProjectFile(f);
+  if(img.length){if(UI.view!=='survey'||!UI.sid)return toast('Open a survey first, then drop the photos onto it');await addPhotos(img,UI.ptag||'other');UI.step='photos';render();toast(`${img.length} photo${img.length>1?'s':''} added`)}});
 /* ---------- next stop, arrival by GPS, daily report, dictation, look ---------- */
 const gOf=v=>v.gps||v.nap||v.plan;
 function nextStop(from){const left=SV.filter(v=>v.id!==(from&&from.id)&&(v.status==='todo'||v.status==='draft')&&gOf(v));if(!left.length)return null;
@@ -1292,7 +1348,7 @@ function mapCenter(){if(POS&&Date.now()-POS.t<9e5)return{lat:POS.lat,lon:POS.lon
 let HMAP=null;
 function renderMapView(){if(SET.gKey&&!GM&&!GMtry){loadGoogle().then(()=>{if(UI.home==='map'&&UI.view==='home')renderMapView()})}HMAP&&HMAP.kill();const c=UI.mapC||mapCenter();
   $('#main').innerHTML=`<div class="home-top"><div><h1>Map & NaPTAN</h1><div class="nm">Your position, all NaPTAN bus stops (arrow = bus direction) and your surveys. Tap a stop for details, Google Maps navigation and a survey.${GM?'':(SET.gKey?' Google map could not load here – plain map shown.':' Add a Google Maps API key in Settings for the Google base map.')}</div></div><div class="posrow" style="margin:0"><button class="btn ghost" id="jobBtn" type="button">📋 Import stop list</button><button class="btn" id="newBtn" type="button">+ New survey</button></div></div>
-   <div class="hometabs"><button type="button" class="htab" data-home="list" aria-pressed="false">☰ Surveys</button><button type="button" class="htab" data-home="map" aria-pressed="true">🗺 Map & NaPTAN</button>${Object.keys(ROUTES).length?'<button type="button" class="htab" data-home="route" aria-pressed="false">🧭 Route plan</button>':''}</div>
+   ${tabsHTML('map')}
    <div class="mbar"><input class="ctl" id="mq" type="search" placeholder="Go to: NaPTAN / ATCO code, stop name, street" autocomplete="off"><button class="btn ghost" id="mNext" type="button">Next planned stop ›</button></div><ul class="res" id="mRes" hidden></ul>
    <div class="map" id="hmap"></div><div class="mpop" id="mpop"></div>`;
   HMAP=createMap($('#hmap'),{lat:c.lat,lon:c.lon,z:UI.mapZ||16,onPick:it=>showPick(it,$('#mpop'))});
@@ -1422,7 +1478,7 @@ function installHelp(){const ua=navigator.userAgent,ios=/iPad|iPhone|iPod/.test(
    <li>Or <b>Apps › Android › Add › Web link</b> with the same URL (opens in the managed browser).</li>
    <li>Allow these sites in the browser policy: jakubext.github.io, cdnjs.cloudflare.com, fonts.googleapis.com, fonts.gstatic.com, tile.openstreetmap.org, www.google.com; and allow Location and Bluetooth for jakubext.github.io.</li></ol></details>
   <div class="posrow" style="margin:0"><button class="btn ghost sm" type="button" id="copyUrl">Copy the address</button></div>`,async e=>{if(e.target.id==='copyUrl'){try{await navigator.clipboard.writeText(url);toast('Address copied')}catch(err){toast(url,8000)}}})}
-const APP_VER='2026-12-22.8';let SWREG=null,UPD=false;
+const APP_VER='2026-12-24.1';let SWREG=null,UPD=false;
 if(!inArtifact&&'serviceWorker'in navigator&&(location.protocol==='https:'||location.hostname==='localhost')){const had=!!navigator.serviceWorker.controller;
   navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>{SWREG=r}).catch(()=>{});
   navigator.serviceWorker.addEventListener('controllerchange',()=>{if(had&&!UPD){UPD=true;location.reload()}})}
