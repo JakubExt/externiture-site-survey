@@ -32,6 +32,7 @@ textarea.ctl{min-height:84px;resize:vertical}
 .nm{color:var(--mute);font-size:13px}
 .lnk{background:none;border:0;padding:0;color:var(--blu2);text-decoration:underline;font-weight:600;cursor:pointer}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+.useg{display:inline-flex;border:2px solid currentColor;border-radius:999px;overflow:hidden;margin-left:6px}.useg button{border:0;background:transparent;color:inherit;font:700 14px var(--bf);padding:6px 14px;min-height:38px;min-width:48px;cursor:pointer}.useg button[aria-pressed=true]{background:var(--lime);color:#000}
 /* computer */
 #lay.split{display:grid;grid-template-columns:300px minmax(0,1fr);gap:0 18px;max-width:1640px;margin:0 auto;padding-left:max(2vw,14px)}
 #lay.split main{margin:0;max-width:none;padding-left:0}#lay.full main{max-width:none}.tbl td:first-child{white-space:nowrap}.tbl td:nth-child(2){min-width:230px}
@@ -527,8 +528,8 @@ const annSnap=()=>{AE.hist.push(JSON.stringify(AE.p.ann));if(AE.hist.length>40)A
 $('#acv').addEventListener('pointerdown',e=>{e.preventDefault();$('#acv').setPointerCapture(e.pointerId);const pt=annPt(e),hit=annHit(pt);
   if(hit&&(AE.tool==='move'||hit.end!=='m'||AE.sel===hit.a.id)){annSnap();AE.sel=hit.a.id;AE.drag={a:hit.a,end:hit.end,pt,o:{...hit.a}};annDraw();annPanel();return}
   if(hit&&AE.tool!=='move'){AE.sel=hit.a.id;annDraw();annPanel();return}
-  if(AE.tool==='text'){annSnap();const a={id:uid(),type:'text',x1:pt.x,y1:pt.y,x2:pt.x,y2:pt.y,l:'',v:'',u:'m'};AE.p.ann.push(a);AE.sel=a.id;annDraw();annPanel(true);return}
-  if(AE.tool==='dim'){annSnap();const a={id:uid(),type:'dim',x1:pt.x,y1:pt.y,x2:pt.x,y2:pt.y,l:'',v:'',u:'m',mk:''};AE.p.ann.push(a);AE.sel=a.id;AE.drag={a,end:'2',pt,o:{...a},fresh:true};annDraw()}
+  if(AE.tool==='text'){annSnap();const a={id:uid(),type:'text',x1:pt.x,y1:pt.y,x2:pt.x,y2:pt.y,l:'',v:'',u:LU()};AE.p.ann.push(a);AE.sel=a.id;annDraw();annPanel(true);return}
+  if(AE.tool==='dim'){annSnap();const a={id:uid(),type:'dim',x1:pt.x,y1:pt.y,x2:pt.x,y2:pt.y,l:'',v:'',u:LU(),mk:''};AE.p.ann.push(a);AE.sel=a.id;AE.drag={a,end:'2',pt,o:{...a},fresh:true};annDraw()}
   else{AE.sel=null;annDraw();annPanel()}});
 $('#acv').addEventListener('pointermove',e=>{const D=AE.drag;if(!D)return;const pt=annPt(e);
   if(D.end==='1'){D.a.x1=pt.x;D.a.y1=pt.y}else if(D.end==='2'){D.a.x2=pt.x;D.a.y2=pt.y}else{const dx=pt.x-D.pt.x,dy=pt.y-D.pt.y;D.a.x1=D.o.x1+dx;D.a.y1=D.o.y1+dy;D.a.x2=D.o.x2+dx;D.a.y2=D.o.y2+dy}annDraw()});
@@ -562,7 +563,12 @@ const phT={};function savePhoto(p,now){clearTimeout(phT[p.id]);const sv=SV.find(
 function parseLen(str,unit){if(str==null)return null;let t=String(str).trim().toLowerCase().replace(',','.');if(!t)return null;const m=t.match(/^(-?\d*\.?\d+)\s*(mm|cm|m|%)?$/);if(!m)return null;let v=parseFloat(m[1]),u=m[2]||unit;
   if(u==='%'||unit==='%')return{val:v,u:'%'};if(!AU[u])u=unit;return{val:v,u}}
 function toFieldUnit(meters,u){return u==='mm'?Math.round(meters*1000):u==='cm'?+(meters*100).toFixed(1):+meters.toFixed(3)}
-function fmtM(m,v){if(v==null||v==='')return'—';return m.u==='mm'?Math.round(v)+' mm':m.u==='%'?(+v).toFixed(1)+' %':(+v).toFixed(2)+' m'}
+/* the user picks metres or millimetres for lengths; values are still stored in each field's own unit */
+const LU=()=>SET.lu==='mm'?'mm':'m';
+const fu=m=>m.u==='m'&&LU()==='mm'?'mm':m.u;
+const dv=(m,v)=>v==null||v===''?'':fu(m)!==m.u?Math.round(v*1000):v;
+const cvU=()=>LU();const cvD=v=>v==null||v===''?'':LU()==='mm'?Math.round(v*1000):v;
+function fmtM(m,v){if(v==null||v==='')return'—';if(fu(m)!==m.u)return Math.round(v*1000)+' mm';return m.u==='mm'?Math.round(v)+' mm':m.u==='%'?(+v).toFixed(1)+' %':(+v).toFixed(2)+' m'}
 
 /* ---------- laser (Web Bluetooth) ---------- */
 const BLE=s=>s.length===4?`0000${s}-0000-1000-8000-00805f9b34fb`:s;
@@ -600,7 +606,7 @@ function lzPacket(prof,b,u){LZ.log.unshift(`${new Date().toLocaleTimeString('en-
 function lzUse(meters){const lb=$('#lzVal');if(lb)lb.textContent=meters.toFixed(3)+' m';
   if(!$('#ann').hidden&&AE.sel){const a=AE.p.ann.find(x=>x.id===AE.sel);if(a&&a.type!=='text'){a.u=a.u==='mm'?'mm':a.u==='cm'?'cm':'m';a.v=+(meters/AU[a.u]).toFixed(a.u==='m'?3:1);syncAnnMeas(a);annDraw();annPanel();savePhoto(AE.p);toast(`<b>${meters.toFixed(3)} m</b> on the photo`);return}}
   const s=cur();if(s&&UI.target){const m=MALL.find(x=>x.k===UI.target);if(m&&m.u!=='%'){s.m[m.k]=toFieldUnit(meters,m.u);(s.msrc||(s.msrc={}))[m.k]='laser';saveSurvey(s);
-    $$(`[data-m="${m.k}"]`).forEach(inp=>inp.value=s.m[m.k]);toast(`<b>${esc(fmtM(m,s.m[m.k]))}</b> → ${esc(m.l)}`);if($('#dimEd')&&!$('#dimEd').hidden){updDerived();setTimeout(()=>$('#dimNext')&&$('#dimNext').click(),700)}else{nextTarget();updDerived()}return}}
+    $$(`[data-m="${m.k}"]`).forEach(inp=>inp.value=dv(m,s.m[m.k]));toast(`<b>${esc(fmtM(m,s.m[m.k]))}</b> → ${esc(m.l)}`);if($('#dimEd')&&!$('#dimEd').hidden){updDerived();setTimeout(()=>$('#dimNext')&&$('#dimNext').click(),700)}else{nextTarget();updDerived()}return}}
   toast(`Laser: <b>${meters.toFixed(3)} m</b> – tap a measurement box to use the next reading`)}
 async function lzTrigger(){if(!LZ.wr||!LZ.trig)return toast('This laser can’t be triggered from the tablet – press its button');try{await(LZ.wr.writeValueWithoutResponse?LZ.wr.writeValueWithoutResponse(new Uint8Array(LZ.trig)):LZ.wr.writeValue(new Uint8Array(LZ.trig)))}catch(e){toast('Trigger failed – press the laser button')}}
 function setTarget(k){UI.target=k;const sv=cur();if(sv&&$('#sketch'))drawSketch(sv);$$('.mrow').forEach(r=>r.classList.toggle('tgt',r.dataset.k===k));const l=$('#lzTgt');if(l){const m=MALL.find(x=>x.k===k);l.textContent=m?m.l:'tap a box'}}
@@ -698,7 +704,7 @@ stop:s=>{const n=s.nap;return sec('NaPTAN record',n?`<div class="napbox">${[['Co
   +sec('Stop on site',`<div class="fgrid">${F.stop.map(f=>fieldHTML(s,f)).join('')}</div>`)},
 site:s=>sec('Site description',`<div class="fgrid">${F.site.map(f=>fieldHTML(s,f)).join('')}</div>`),
 traffic:s=>sec('Traffic & safety',`<div class="fgrid">${F.traffic.map(f=>fieldHTML(s,f)).join('')}</div>`),
-meas:s=>{const ph=phSorted(s);return`<div class="lzbar"><span>Laser:</span><b id="lzVal">${LZ.last?LZ.last.m.toFixed(3)+' m':'—'}</b><span>→ <span id="lzTgt">${UI.target?esc((MALL.find(m=>m.k===UI.target)||{}).l||''):'tap a dimension'}</span></span><span style="margin-left:auto"></span>${LZ.dev?`${LZ.wr&&LZ.trig?'<button class="btn sm" id="lzTrig" type="button">Measure</button>':''}`:'<button class="btn sm" id="lzConn" type="button">Connect laser</button>'}</div>
+meas:s=>{const ph=phSorted(s);return`<div class="lzbar"><span>Laser:</span><b id="lzVal">${LZ.last?LZ.last.m.toFixed(3)+' m':'—'}</b><span>→ <span id="lzTgt">${UI.target?esc((MALL.find(m=>m.k===UI.target)||{}).l||''):'tap a dimension'}</span></span><span class="useg" role="group" aria-label="Units"><button type="button" data-lu="m" aria-pressed="${LU()==='m'}">m</button><button type="button" data-lu="mm" aria-pressed="${LU()==='mm'}">mm</button></span><span style="margin-left:auto"></span>${LZ.dev?`${LZ.wr&&LZ.trig?'<button class="btn sm" id="lzTrig" type="button">Measure</button>':''}`:'<button class="btn sm" id="lzConn" type="button">Connect laser</button>'}</div>
   ${sec('1 · Measure on the photos',`<p class="nm" style="margin-top:0">Open a photo, drag a line across what you measured (footway, kerb, lay-by…), then shoot the laser or type the value. Choose “Also save as measurement” and the value goes into the model below.</p>
    <div class="mph">${ph.map((p,i)=>`<button type="button" class="mphb" data-annp="${p.id}"><img alt="" data-annimg="${p.id}"><span><b>${i+1}. ${esc(ptName(p.tag))}</b>${(p.ann||[]).filter(a=>a.type!=='text').length?`<small>${p.ann.filter(a=>a.type!=='text').map(a=>esc((a.l?a.l+' ':'')+annText(a))).join(' · ')}</small>`:'<small>no dimensions yet – tap to measure</small>'}</span></button>`).join('')}
    <label class="mphb new">📷<span><b>Take a photo to measure</b><small>tagged “${esc(ptName(UI.ptag==='flag'&&ph.some(p=>p.tag==='flag')?'pos':UI.ptag))}”</small></span><input type="file" accept="image/*" capture="environment" id="camM" hidden></label></div>`)}
@@ -706,7 +712,7 @@ meas:s=>{const ph=phSorted(s);return`<div class="lzbar"><span>Laser:</span><b id
    <div id="dimEd" class="dimed" hidden></div>`)}
   <details class="sec" ${s.mc.length?'open':''}><summary style="font:700 19px var(--hf);cursor:pointer;min-height:40px">3 · All measurements (table) and other measurements</summary>
    ${M.filter(g=>!g.show||g.show(s)).map(g=>`<h4 style="margin:14px 0 4px">${g.g}</h4>`+g.items.map(m=>mRow(s,m)).join('')).join('')}
-   <h4 style="margin:14px 0 4px">Other measurements</h4><div id="mcList">${s.mc.map(c=>`<div class="mrow" data-c="${c.id}"><input class="ctl" data-cl="${c.id}" value="${esc(c.l)}" placeholder="What was measured"><div class="mval"><input data-cv="${c.id}" inputmode="decimal" value="${c.v??''}"><span>m</span></div><button class="src" data-cdel="${c.id}" type="button" aria-label="Delete">✕</button></div>`).join('')}</div><button class="btn ghost sm" id="mcAdd" type="button" style="margin-top:8px">+ Add measurement</button></details>`},
+   <h4 style="margin:14px 0 4px">Other measurements</h4><div id="mcList">${s.mc.map(c=>`<div class="mrow" data-c="${c.id}"><input class="ctl" data-cl="${c.id}" value="${esc(c.l)}" placeholder="What was measured"><div class="mval"><input data-cv="${c.id}" inputmode="decimal" value="${cvD(c.v)}"><span>${cvU()}</span></div><button class="src" data-cdel="${c.id}" type="button" aria-label="Delete">✕</button></div>`).join('')}</div><button class="btn ghost sm" id="mcAdd" type="button" style="margin-top:8px">+ Add measurement</button></details>`},
 photos:s=>{const ph=PH[s.id]||[];const RQ=PT.filter(t=>t[2]),got=RQ.filter(t=>ph.some(p=>p.tag===t[0])).length;return sec('Photos',`<div class="chkh"><b>Required photos ${got} / ${RQ.length}</b><span class="nm">tap a tile to take that photo</span></div>
   <div class="chk">${RQ.map(t=>{const n=ph.filter(p=>p.tag===t[0]).length;return`<label class="${n?'ok':''}">${n?'✓ ':'📷 '}${esc(t[1])}<small>${n?n+' photo'+(n>1?'s':'')+' · tap for another':'not taken yet'}</small><input type="file" accept="image/*" capture="environment" data-camtag="${t[0]}"></label>`}).join('')}</div>
   <div class="chkh"><b>Other photos</b><span class="nm">pick a label, then take or add photos</span></div><div class="ptags">${PT.map(t=>{const has=ph.some(p=>p.tag===t[0]);return`<button type="button" class="ptag ${has?'has':t[2]?'need':''}" data-ptag="${t[0]}" aria-pressed="${UI.ptag===t[0]}">${esc(t[1])}</button>`}).join('')}</div>
@@ -730,7 +736,7 @@ sign:s=>{const miss=missing(s);return(miss.length?`<details class="sec"><summary
    <div class="posrow" style="margin-top:14px"><button class="btn dark" id="pdfBtn" type="button">📄 PDF report</button><button class="btn dark" id="xlsBtn" type="button">📊 Excel report</button><button class="btn" id="odBtn" type="button">📤 Save to OneDrive</button><button class="btn" id="phBtn" type="button">📷 Original photos → OneDrive</button><button class="btn ghost" id="zip1" type="button">⬇ This survey (ZIP)</button>${s.status!=='draft'?'<button class="btn ghost" id="reopen" type="button">Reopen</button>':''}<button class="btn ghost" id="delSv" type="button" style="color:var(--red);margin-left:auto">Delete survey</button></div>`)}};
 function posTxt(s){if(!s.gps)return s.plan?`Planned position ${s.plan.lat.toFixed(6)}, ${s.plan.lon.toFixed(6)} <span class="nm">· from the stop list, not checked on site</span>`:'No position yet';return`${s.gps.lat.toFixed(6)}, ${s.gps.lon.toFixed(6)} <span class="nm">· ${esc(s.gps.src)}${s.gps.acc?' ±'+Math.round(s.gps.acc)+' m':''}${s.gps.n?' · '+s.gps.n+' fixes averaged':''}</span>`}
 function mRow(s,m){const v=s.m[m.k],src=(s.msrc||{})[m.k];return`<div class="mrow ${UI.target===m.k?'tgt':''}" data-k="${m.k}"><label for="m_${m.k}">${esc(m.l)}${m.h?`<small>${esc(m.h)}</small>`:''}</label>
-  <div class="mval"><input id="m_${m.k}" data-m="${m.k}" inputmode="decimal" autocomplete="off" value="${v??''}" placeholder="${m.u==='mm'?'0':'0.00'}"><span>${m.u}</span></div>
+  <div class="mval"><input id="m_${m.k}" data-m="${m.k}" inputmode="decimal" autocomplete="off" value="${dv(m,v)}" placeholder="${fu(m)==='mm'?'0':'0.00'}"><span>${fu(m)}</span></div>
   <button class="src ${src==='laser'?'lz':''}" type="button" data-tg="${m.k}" title="${src==='laser'?'From laser':src==='photo'?'From photo':'Use laser for this box'}">${src==='laser'?'LZ':src==='photo'?'📷':'◎'}</button></div>`}
 function tcHTML(s){const c=s.tc.c,el=tcElapsed(s),veh=c.car+c.lgv+c.hgv+c.bus,fin=el>=TC_MS,rate=el>20000?Math.round(veh/(el/3.6e6)):null;
   return`<div class="tctop"><span class="tctime" id="tcTime">${tcClock(Math.max(0,TC_MS-el))}</span><span class="nm">${fin?'count finished':s.tc.run?'left of 3 min':'3-minute count'}</span>
@@ -829,6 +835,7 @@ $('#main').addEventListener('click',async e=>{const t=e.target,s=cur();
   if(t.id==='backBtn'){UI.view='home';render();return}
   const stp=t.closest('[data-step]');if(stp){UI.step=stp.dataset.step;render();const st=$('#steps');scrollTo(0,Math.max(0,(st?st.offsetTop:0)-8));return}
   if(!s)return;
+  const lub=t.closest('[data-lu]');if(lub){SET.lu=lub.dataset.lu;saveSet();const y=scrollY;render();scrollTo(0,y);toast(`Lengths shown and typed in ${SET.lu==='mm'?'millimetres':'metres'}`);return}
   if(t.id==='qTog'){SET.quick=!SET.quick;saveSet();const y=scrollY;render();scrollTo(0,y);return}
   const mc=t.closest('[data-mic]');if(mc)return dictate(mc,s);
   const ch=t.closest('[data-chip]');if(ch){const f=Object.values(F).flat().find(x=>x.k===ch.dataset.chip),v=ch.dataset.v;
@@ -868,9 +875,9 @@ $('#main').addEventListener('click',async e=>{const t=e.target,s=cur();
     for(const p of PH[s.id]||[])await del('photos',p.id);await del('surveys',s.id);SV=SV.filter(x=>x.id!==s.id);UI.view='home';render()}});
 $('#main').addEventListener('input',e=>{const t=e.target,s=cur();if(t.id==='q'){UI.q=t.value;const p=t.selectionStart;renderHome();const q=$('#q');q.focus();q.setSelectionRange(p,p);return}if(!s)return;
   if(t.dataset.f){s.f[t.dataset.f]=t.value;saveSurvey(s);if(t.dataset.f==='newName'){}updDerived();return}
-  if(t.dataset.m){const m=MALL.find(x=>x.k===t.dataset.m),v=parseLen(t.value,m.u);if(v&&m.u==='mm'&&!/[a-z]/i.test(t.value)&&v.val>0&&v.val<2)v.u='m';if(t.value.trim()===''){delete s.m[m.k]}else if(v){let val=v.val;if(v.u!==m.u&&AU[v.u]&&AU[m.u])val=toFieldUnit(v.val*AU[v.u],m.u);else if(v.u!==m.u&&AU[v.u]&&m.u==='mm')val=Math.round(v.val*AU[v.u]*1000);s.m[m.k]=val}(s.msrc||(s.msrc={}))[m.k]='hand';saveSurvey(s);updDerived();return}
+  if(t.dataset.m){const m=MALL.find(x=>x.k===t.dataset.m),v=parseLen(t.value,fu(m));if(v&&fu(m)==='mm'&&!/[a-z]/i.test(t.value)&&v.val>0&&v.val<(m.u==='mm'?2:30))v.u='m';if(t.value.trim()===''){delete s.m[m.k]}else if(v){let val=v.val;if(v.u!==m.u&&AU[v.u]&&AU[m.u])val=toFieldUnit(v.val*AU[v.u],m.u);else if(v.u!==m.u&&AU[v.u]&&m.u==='mm')val=Math.round(v.val*AU[v.u]*1000);s.m[m.k]=val}(s.msrc||(s.msrc={}))[m.k]='hand';saveSurvey(s);updDerived();return}
   if(t.dataset.cl){const c=s.mc.find(x=>x.id===t.dataset.cl);c.l=t.value;saveSurvey(s);return}
-  if(t.dataset.cv){const c=s.mc.find(x=>x.id===t.dataset.cv),v=parseLen(t.value,'m');c.v=v?+(v.val*(AU[v.u]||1)).toFixed(3):null;saveSurvey(s);return}
+  if(t.dataset.cv){const c=s.mc.find(x=>x.id===t.dataset.cv),v=parseLen(t.value,cvU());if(v&&cvU()==='mm'&&!/[a-z]/i.test(t.value)&&v.val>0&&v.val<30)v.u='m';c.v=v?+(v.val*(AU[v.u]||1)).toFixed(3):null;t.value=cvD(c.v);saveSurvey(s);return}
   if(t.dataset.pnote){const p=(PH[s.id]||[]).find(x=>x.id===t.dataset.pnote);p.note=t.value;savePhoto(p);return}
   if(t.id==='by'){s.by=t.value;saveSurvey(s);return}
   if(t.id==='doneAt'){const v=t.value?new Date(t.value).getTime():null;if(v)s.signedAt=v;saveSurvey(s);return}});
@@ -878,13 +885,13 @@ $('#main').addEventListener('change',async e=>{const t=e.target,s=cur();if(t.id=
   if(t.dataset.camtag){const fs=[...t.files];t.value='';UI.ptag=t.dataset.camtag;await addPhotos(fs,t.dataset.camtag);render();return}
   if(t.id==='cam'||t.id==='gal'){const fs=[...t.files];t.value='';await addPhotos(fs,UI.ptag);return}
   if(t.id==='camM'){const fs=[...t.files];t.value='';const tag=UI.ptag==='flag'&&(PH[s.id]||[]).some(p=>p.tag==='flag')?'pos':UI.ptag;await addPhotos(fs,tag);const np=(PH[s.id]||[]).slice(-1)[0];if(np)openAnn(np.id);return}
-  if(t.id==='dimIn'){const m=MALL.find(x=>x.k===UI.target);t.value=s.m[m.k]??'';updDerived();return}
+  if(t.id==='dimIn'){const m=MALL.find(x=>x.k===UI.target);t.value=dv(m,s.m[m.k]);updDerived();return}
   if(t.dataset.ptagset){const p=(PH[s.id]||[]).find(x=>x.id===t.dataset.ptagset);p.tag=t.value;savePhoto(p,true);render();return}
-  if(t.dataset.m){const m=MALL.find(x=>x.k===t.dataset.m);t.value=s.m[m.k]??''}});
+  if(t.dataset.m){const m=MALL.find(x=>x.k===t.dataset.m);t.value=dv(m,s.m[m.k])}});
 $('#main').addEventListener('focusin',e=>{const t=e.target;if(t.dataset&&t.dataset.m)setTarget(t.dataset.m)});
 $('#main').addEventListener('keydown',e=>{const t=e.target;if(e.key==='Enter'&&t.id==='dimIn'){e.preventDefault();t.dispatchEvent(new Event('change',{bubbles:true}));$('#dimNext').click();return}if(e.key==='Enter'&&t.dataset&&t.dataset.m){e.preventDefault();t.dispatchEvent(new Event('change',{bubbles:true}));nextTarget();const n=UI.target&&$(`[data-m="${UI.target}"]`);n&&n.focus()}});
 function openDim(k){const s=cur(),m=MALL.find(x=>x.k===k),ed=$('#dimEd');if(!m||!ed)return;setTarget(k);
-  ed.innerHTML=`<label>${esc(m.l)}${m.h?` <small style="font-weight:500;opacity:.8">· ${esc(m.h)}</small>`:''}<div class="mval"><input id="dimIn" data-m="${m.k}" inputmode="decimal" autocomplete="off" value="${s.m[k]??''}" placeholder="${LZ.dev?'shoot the laser…':m.u==='mm'?'0':'0.00'}"><span>${m.u}</span></div></label><span class="nm" style="color:#d4dade">${LZ.dev?'Laser ready – press its button':'Type the value (1,25 · 125 cm · 1250 mm)'}</span><button class="btn sm" id="dimNext" type="button">Next ›</button><button class="btn ghost sm" id="dimClose" type="button">Done</button>`;
+  ed.innerHTML=`<label>${esc(m.l)}${m.h?` <small style="font-weight:500;opacity:.8">· ${esc(m.h)}</small>`:''}<div class="mval"><input id="dimIn" data-m="${m.k}" inputmode="decimal" autocomplete="off" value="${dv(m,s.m[k])}" placeholder="${LZ.dev?'shoot the laser…':fu(m)==='mm'?'0':'0.00'}"><span>${fu(m)}</span></div></label><span class="nm" style="color:#d4dade">${LZ.dev?'Laser ready – press its button':'Type the value (1,25 · 125 cm · 1250 mm)'}</span><button class="btn sm" id="dimNext" type="button">Next ›</button><button class="btn ghost sm" id="dimClose" type="button">Done</button>`;
   ed.hidden=false;updDerived();const i=$('#dimIn');if(!LZ.dev&&i)i.focus()}
 $('#main').addEventListener('keydown',e=>{const d=e.target.closest&&e.target.closest('[data-dim]');if(d&&(e.key==='Enter'||e.key===' ')){e.preventDefault();openDim(d.dataset.dim)}});
 async function setPosByMap(s,lat,lon){if(!await confirmBox('Set the position here?',`${lat.toFixed(6)}, ${lon.toFixed(6)} – use this when GPS is not available. You can move it again.`,'Set position'))return;s.gps={lat,lon,acc:null,src:'Set on the map',t:Date.now()};saveSurvey(s);const y=scrollY;render();scrollTo(0,y)}
@@ -1478,7 +1485,7 @@ function installHelp(){const ua=navigator.userAgent,ios=/iPad|iPhone|iPod/.test(
    <li>Or <b>Apps › Android › Add › Web link</b> with the same URL (opens in the managed browser).</li>
    <li>Allow these sites in the browser policy: jakubext.github.io, cdnjs.cloudflare.com, fonts.googleapis.com, fonts.gstatic.com, tile.openstreetmap.org, www.google.com; and allow Location and Bluetooth for jakubext.github.io.</li></ol></details>
   <div class="posrow" style="margin:0"><button class="btn ghost sm" type="button" id="copyUrl">Copy the address</button></div>`,async e=>{if(e.target.id==='copyUrl'){try{await navigator.clipboard.writeText(url);toast('Address copied')}catch(err){toast(url,8000)}}})}
-const APP_VER='2026-12-24.1';let SWREG=null,UPD=false;
+const APP_VER='2026-12-24.2';let SWREG=null,UPD=false;
 if(!inArtifact&&'serviceWorker'in navigator&&(location.protocol==='https:'||location.hostname==='localhost')){const had=!!navigator.serviceWorker.controller;
   navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>{SWREG=r}).catch(()=>{});
   navigator.serviceWorker.addEventListener('controllerchange',()=>{if(had&&!UPD){UPD=true;location.reload()}})}
