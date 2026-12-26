@@ -33,6 +33,13 @@ textarea.ctl{min-height:84px;resize:vertical}
 .lnk{background:none;border:0;padding:0;color:var(--blu2);text-decoration:underline;font-weight:600;cursor:pointer}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 .useg{display:inline-flex;border:2px solid currentColor;border-radius:999px;overflow:hidden;margin-left:6px}.useg button{border:0;background:transparent;color:inherit;font:700 14px var(--bf);padding:6px 14px;min-height:38px;min-width:48px;cursor:pointer}.useg button[aria-pressed=true]{background:var(--lime);color:#000}
+.ibtn{display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;margin:0 0 0 7px;padding:0;border:1.5px solid var(--grey);border-radius:50%;background:#fff;color:var(--grey);font:italic 700 13px Georgia,serif;line-height:1;vertical-align:2px;cursor:help;position:relative}
+.ibtn::after{content:'';position:absolute;inset:-11px}.ibtn:hover,.ibtn:focus-visible{background:var(--grey);color:#fff;outline:0}
+#infoTip{position:fixed;z-index:300;background:var(--grey);color:#fff;border-radius:12px;padding:12px 14px 10px;box-shadow:0 10px 30px #0006;font:500 14px/1.4 var(--bf);max-height:70vh;overflow:auto}
+#infoTip[hidden]{display:none}#infoTip b{font:700 15px var(--hf);color:var(--lime);display:block;margin:0 26px 4px 0}#infoTip p{margin:0 0 6px}
+#infoTip dl{margin:6px 0 0;display:grid;grid-template-columns:auto 1fr;gap:4px 10px;font-size:13px;border-top:1px solid #ffffff33;padding-top:8px}#infoTip dt{font-weight:700;white-space:nowrap}#infoTip dd{margin:0;opacity:.92}
+@media(max-width:520px){#infoTip dl{grid-template-columns:1fr}#infoTip dt{white-space:normal}#infoTip dd{margin-bottom:4px}}
+.tipx{position:absolute;top:6px;right:6px;width:32px;height:32px;border:0;border-radius:50%;background:#ffffff22;color:#fff;font-size:16px;cursor:pointer}
 /* computer */
 #lay.split{display:grid;grid-template-columns:300px minmax(0,1fr);gap:0 18px;max-width:1640px;margin:0 auto;padding-left:max(2vw,14px)}
 #lay.split main{margin:0;max-width:none;padding-left:0}#lay.full main{max-width:none}.tbl td:first-child{white-space:nowrap}.tbl td:nth-child(2){min-width:230px}
@@ -680,9 +687,93 @@ function renderHome(){if(UI.home==='map')return renderMapView();if(UI.home==='ro
 function chips(f,v){const many=f.t==='many',arr=many?(v||[]):[v];return`<div class="ops" role="group" aria-label="${esc(f.l)}">${f.o.map((o,i)=>`<button type="button" class="op ${f.c?f.c[i]:''}" data-chip="${f.k}" data-v="${esc(o)}" aria-pressed="${arr.includes(o)}">${esc(o)}</button>`).join('')}</div>`}
 const KEEP=new Set(['jobNo','locNote','siteNote','volume','foot','newName','newBearing','newStreet','newTown']);
 const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+const INFO={
+jobNo:{d:'Externiture job number for this shelter, if one has been issued (e.g. EX26-1310). Used to name photos and files – if left empty the NaPTAN code is used instead.'},
+exists:{d:'Is the bus stop where NaPTAN says it is?',o:{'Yes – as NaPTAN':'Stop is at the NaPTAN position (within about 15 m).','Yes – moved':'Stop exists but has been moved – record the new position with GPS.','Not found':'No stop on site – no pole, flag or markings.','New stop (not in NaPTAN)':'A stop that is not in NaPTAN – fill in name, street and direction.'}},
+layout:{d:'How buses stop here. Decides which measurements are needed (lay-by sizes only show for lay-bys).',o:{'Kerbside':'Bus stops in the running lane, next to the normal kerb line.','Bus lay-by (full depth)':'Recessed bay deep enough for the whole bus to pull out of the traffic lane.','Bus lay-by (half-width)':'Shallow bay – the bus still sticks partly into the traffic lane.','Bus boarder / build-out':'Footway built out into the road so the bus stops in lane with a level approach.','Bus station stance':'A stance inside a bus station or interchange.','Hail & ride – no stop':'Section where buses stop on request – no fixed stop on site.'}},
+bearing:{d:'Direction the bus is travelling when it stops here, as on a compass. Compared with the NaPTAN bearing to catch stops on the wrong side of the road.'},
+pole:{d:'What carries the bus stop flag.',o:{'Pole & flag':'Dedicated bus stop pole with flag.','Flag on lamp column':'Flag fixed to a street lamp column.','Flag on shelter':'Flag mounted on the existing shelter.','Missing':'No flag at all – flag questions are hidden.'}},
+flagName:{d:'Does the stop name printed on the flag match the NaPTAN common name?',o:{'Yes':'Same name.','No':'Different name – write the flag name in the location description.','No flag':'There is no flag to check.'}},
+flagInd:{d:'Stop letter or indicator shown on the flag, e.g. “Stop K”, “opp”, “nr”. Should match the NaPTAN indicator.'},
+smsCode:{d:'The 8-digit NaPTAN / SMS code printed on the flag (used for text-message times).',o:{'Matches':'Code on the flag is the same as NaPTAN.','Different':'Code differs – take a close-up photo of the flag.','Not shown':'No code printed on the flag.'}},
+cage:{d:'Yellow “BUS STOP” road marking (box) that keeps the stop clear of parked cars.',o:{'Good':'Clearly visible.','Worn':'Faded or partly missing – needs repainting.','None':'No marking.'}},
+clearway:{d:'Bus stop clearway sign or time plate on the pole, which makes stopping in the cage an offence.',o:{'Yes':'Sign / plate present.','No':'No sign or plate.'}},
+shelter:{d:'Is there a shelter at the stop now, and what should happen to it?',o:{'None':'No shelter.','Keep':'Existing shelter stays.','Remove / replace':'Existing shelter to be removed or replaced by ours.','Damaged':'Shelter present but damaged – photograph the damage.'}},
+owner:{d:'Who owns the existing shelter – needed before it can be removed or connected to.',o:{'SPT':'Strathclyde Partnership for Transport.','Council':'Local authority shelter.','JCDecaux':'Advertising shelter – JCDecaux.','Clear Channel':'Advertising shelter – Clear Channel.','Other':'Another owner – note who.','Unknown':'No marking to show the owner.'}},
+rti:{d:'Real-time bus information display at the stop.',o:{'None':'No display.','On pole':'Display fixed to the stop pole.','On shelter':'Display built into the shelter.','Other':'Free-standing or other mounting.'}},
+locNote:{d:'Short description that helps the install crew find the exact spot, e.g. “outside No. 23, by the post box, 10 m past the junction”.'},
+landuse:{d:'What is around the stop – affects shelter type, lighting and how busy the stop is. Choose all that apply.',o:{'Residential':'Houses / flats.','Shops / town centre':'High street or shopping area.','School':'School or college nearby.','Hospital / health':'Hospital, health centre or surgery.','Industrial':'Industrial estate or business park.','Rural':'Countryside, no buildings close by.','Park / open space':'Park, green or open land.','Transport hub':'Station or interchange.'}},
+surface:{d:'Material of the footway where the shelter would stand – decides the fixing and reinstatement method.',o:{'Asphalt':'Bituminous (tarmac) surface.','Concrete flags':'Precast concrete paving slabs.','Block paving':'Small concrete or clay blocks.','Concrete':'In-situ poured concrete.','Caithness slabs':'Natural stone slabs – special reinstatement needed.','Granite setts':'Natural stone setts.','Grass / verge':'Soft verge – hardstanding needed.','Gravel / unmade':'Loose or unmade surface.'}},
+surfCond:{d:'State of the footway surface.',o:{'Good':'Sound, no defects.','Fair':'Some cracks or uneven areas.','Poor':'Broken, loose or trip hazards.'}},
+kerb:{d:'Type of kerb at the boarding point.',o:{'Standard':'Normal kerb (about 100–125 mm).','Raised':'Raised bus boarding kerb.','Kassel-type':'Profiled kerb that guides the bus close – best for level boarding.','Dropped / flush':'Kerb dropped level with the road.','Damaged':'Broken or displaced kerb.','No kerb':'No kerb – edge of road or verge.'}},
+boundary:{d:'What is behind the footway – limits how deep the shelter can be and where the back can go.',o:{'Building line':'Building front at the back of the footway.','Wall':'Boundary wall.','Fence / railings':'Fence or railings.','Hedge':'Hedge – may need cutting back.','Open / grass verge':'Open ground or verge.','Car park / forecourt':'Private car park or forecourt.'}},
+verge:{d:'Grass verge at the stop.',o:{'None':'No verge.','Kerb side':'Verge between the kerb and the footway.','Back of footway':'Verge behind the footway.'}},
+level:{d:'How level the ground is where the shelter would stand.',o:{'Level':'Flat.','Slight slope':'Gentle fall – standard legs can take it.','Steep slope':'Steep – leg extensions or groundworks needed.','Steps / level change':'Steps or a level change at the site.'}},
+drain:{d:'How water drains at the stop.',o:{'Good':'Drains well.','Ponding':'Water collects on the footway.','Gully at stop':'Road gully where the bus stops or the shelter goes.','Flood risk':'Known flooding at the location.'}},
+light:{d:'Street lighting at the stop – affects safety and whether shelter lighting is needed.',o:{'Lamp at stop':'Lamp column right at the stop.','Lamp nearby':'Lamp within about 20 m.','No lighting':'Stop is unlit at night.'}},
+power:{d:'Where an electricity supply for shelter lighting or a display could come from. Choose all you can see.',o:{'Lamp column within 10 m':'Street lamp close enough to take a supply from.','Feeder pillar nearby':'Street-lighting feeder pillar nearby.','Existing supply at shelter':'The existing shelter already has power.','None visible':'No obvious source of power.'}},
+obs:{d:'Anything in the way of the shelter or its foundations. Choose all that apply and measure the nearest one.',o:{'Trees / roots':'Trees whose roots or branches affect the position.','Lamp column':'Street lamp column.','Telegraph pole':'Telegraph or electricity pole.','Openreach / BT chamber':'Telecom chamber cover.','Utility covers / valves':'Gas, water or other covers and valves.','Street cabinet':'Telecom or electrical cabinet.','Fire hydrant':'Hydrant cover or marker post.','Traffic signal equipment':'Signal heads, poles or controller.','Signs / bollards':'Signs, bollards or posts.','Bench / bin':'Seat or litter bin.','Post box':'Post box.','Overhead cables':'Cables overhead – check clearance.'}},
+access:{d:'Features that affect access for wheelchairs, prams and people with poor sight.',o:{'Dropped kerb within 10 m':'Dropped crossing point close to the stop.','Driveway at the stop':'Vehicle access crossing the stop area.','Tactile paving':'Blister or corduroy paving present.','Steps / ramp':'Steps or a ramp on the route to the stop.'}},
+land:{d:'Who the ground belongs to. Shelters normally go on adopted highway; private land needs the owner’s consent.',o:{'Adopted highway':'Public road/footway maintained by the council.','Private land':'Belongs to someone else – consent needed.','Unknown':'Not clear on site.'}},
+siteNote:{d:'Anything else about the site that matters for design or installation.'},
+volume:{d:'Traffic level from the 3-minute count. Start the timer and tap a button for every car, van, lorry, bus, cyclist and pedestrian passing, in both directions. The level is set automatically when the count ends.',o:{'Low':'Light traffic.','Medium':'Steady traffic.','High':'Busy road.','Very high':'Very busy – gaps in traffic are rare.'}},
+foot:{d:'How many people walk past – set from the pedestrian count.',o:{'Low':'Few pedestrians.','Medium':'Regular pedestrians.','High':'Busy footway.'}},
+road:{d:'Classification of the road at the stop.',o:{'A road':'Main road (A-class).','B road':'B-class road.','C / unclassified':'Minor road.','Residential street':'Street in a housing area.','Bus station / private':'Inside a bus station or on private land.'}},
+speed:{d:'Posted speed limit at the stop, in mph. Affects traffic management needed for the install.'},
+lanes:{d:'Layout of the carriageway at the stop.',o:{'Single lane each way':'One lane in each direction.','2+ lanes each way':'Two or more lanes in each direction.','One-way':'One-way street.','Dual carriageway':'Central reservation between directions.'}},
+hgv:{d:'How many buses and heavy lorries pass.',o:{'Few':'Occasional.','Some':'Regular.','Many':'Constant heavy vehicles.'}},
+peak:{d:'When the stop and road are busiest – helps plan working hours. Choose all that apply.'},
+cycle:{d:'Cycling provision at the stop – a shelter must not block it.',o:{'None':'No cycle facility.','Cycle lane on road':'Painted lane on the carriageway.','Shared footway':'Footway shared by cyclists and pedestrians.','Track behind stop':'Segregated track running behind the stop.'}},
+parking:{d:'Parking or loading at the stop.',o:{'None at stop':'Stop is kept clear.','Parking / loading at stop':'Bays or loading next to the stop.','Parked cars block buses':'Parked cars stop buses reaching the kerb.'}},
+crossing:{d:'Nearest pedestrian crossing to the stop.',o:{'None within 50 m':'No crossing close by.','Zebra':'Zebra crossing.','Signal crossing':'Pelican, puffin, toucan or signalled junction.','Refuge island':'Central island only.'}},
+vis:{d:'Can drivers and pedestrians see each other and the stop clearly?',o:{'Good':'Clear view both ways.','Bend or crest':'Stop on or near a bend or hill crest.','Parked cars / vegetation':'View blocked by parked cars or plants.'}},
+hazards:{d:'Risks for the install crew and the public. Choose all that apply and add details in the safety notes.'},
+tm:{d:'Temporary traffic management needed to install safely (Safety at Street Works – “Chapter 8”).',o:{'None – footway only':'Work stays on the footway, no road signing.','Standard Chapter 8':'Signs and cones to the standard layout.','Lane closure / convoy':'A traffic lane must be closed or a convoy used.','Footway closure + diversion':'Footway closed and pedestrians diverted.','Road closure / TTRO':'Road closed – needs a Temporary Traffic Regulation Order.','Permit required':'Council street-works permit needed.'}},
+tmTime:{d:'When the installation can be done.',o:{'Any time':'No restriction.','Off-peak only':'Outside peak traffic hours.','Night / weekend only':'Only at night or at weekends.'}},
+risk:{d:'Your overall judgement of how risky the site is to work on.',o:{'Low':'Normal precautions.','Medium':'Extra controls needed.','High':'Special method statement / review before work.'}},
+safeNote:{d:'Details of hazards and the controls needed.'},
+orient:{d:'Where the shelter would sit on the footway.',o:{'Back of footway':'Open side faces the road, back at the rear of the footway.','Kerbside (reversed)':'Back towards the road, near the kerb – leaves the footway clear behind.','Cantilever':'Roof on posts at one side only – for narrow footways.'}},
+ends:{d:'Side (end) panels on the shelter.',o:{'None':'Open at both ends.','One end':'One end panel – usually the windward or traffic side.','Both ends':'End panels at both ends.'}},
+fix:{d:'How the shelter would be fixed to the ground.',o:{'Root-fixed':'Legs set in concrete in the ground.','Base plate on existing':'Bolted to the existing hard surface.','New foundation pads':'New concrete pads needed.'}},
+works:{d:'Civil and other works needed before or during installation. Choose all that apply.'},
+rec:{d:'Your overall conclusion for this location.',o:{'Suitable':'Shelter can go in as planned.','Suitable with works':'Possible once the listed works are done.','Alternative position needed':'Not at this spot – suggest a better position in the notes.','Not suitable':'Shelter should not be installed here.'}},
+recNote:{d:'What needs doing to make the site work, or why it does not.'},
+fw:{d:'Footway width from the kerb face to the back of the footway (wall, fence or verge edge), measured at the shelter position.'},
+len:{d:'Length along the kerb that is clear of obstructions and free for the shelter plus clearances.'},
+pinch:{d:'The narrowest footway width near the stop – the pinch point people must pass the shelter through.'},
+kerbH:{d:'Height of the kerb face above the road channel, in millimetres.'},
+lbLen:{d:'Full lay-by length including the entry and exit tapers.'},
+lbBay:{d:'Length of the straight part of the lay-by where the bus stands (without tapers).'},
+lbDep:{d:'Depth of the lay-by from its kerb line out to the edge of the main traffic lane.'},
+dPole:{d:'Distance from the bus stop pole (or flag) to the proposed shelter position.'},
+dObs:{d:'Distance to the nearest obstruction (tree, lamp column, cabinet…) from the shelter position.'},
+dDrive:{d:'Distance to the nearest driveway or dropped kerb – a shelter must not block it.'},
+dCross:{d:'Distance to the nearest pedestrian crossing.'},
+dJunc:{d:'Distance to the nearest road junction.'},
+dPower:{d:'Distance to the nearest possible power source (lamp column, feeder pillar).'},
+cw:{d:'Width of the road (carriageway) from kerb to kerb.'},
+gx:{d:'Cross-fall: how much the footway slopes across its width, towards the road, in %.'},
+gl:{d:'Long-fall: how much the footway slopes along its length, in %.'},
+exL:{d:'Length of the existing shelter.'},
+exD:{d:'Depth of the existing shelter (front to back).'}};
+
+const iBtn=k=>INFO[k]?`<button type="button" class="ibtn" data-info="${k}" aria-label="What does this mean?">i</button>`:'';
+function infoHTML(k){const x=INFO[k];if(!x)return'';const f=Object.values(F).flat().find(y=>y.k===k)||MALL.find(y=>y.k===k)||{};
+  return`<b>${esc(f.l||'')}</b><p>${esc(x.d)}</p>${x.o?`<dl>${Object.entries(x.o).map(([o,t])=>`<dt>${esc(o)}</dt><dd>${esc(t)}</dd>`).join('')}</dl>`:''}`}
+const TIP={el:null,k:null,pin:false};
+function tipShow(btn,pin){let el=TIP.el;if(!el){el=TIP.el=document.createElement('div');el.id='infoTip';el.setAttribute('role','tooltip');document.body.appendChild(el)}
+  TIP.k=btn.dataset.info;TIP.pin=pin;el.innerHTML=infoHTML(TIP.k)+(pin?'<button type="button" class="tipx" aria-label="Close">✕</button>':'');el.hidden=false;
+  const r=btn.getBoundingClientRect(),w=Math.min(360,innerWidth-20);el.style.width=w+'px';let x=Math.min(Math.max(10,r.left+r.width/2-w/2),innerWidth-w-10);el.style.left=x+'px';
+  const h=el.offsetHeight;let y=r.bottom+8;if(y+h>innerHeight-10&&r.top-h-8>10)y=r.top-h-8;el.style.top=Math.max(10,Math.min(y,innerHeight-h-10))+'px'}
+function tipHide(){if(TIP.el)TIP.el.hidden=true;TIP.k=null;TIP.pin=false}
+document.addEventListener('mouseover',e=>{const b=e.target.closest&&e.target.closest('[data-info]');if(b&&matchMedia('(hover:hover)').matches&&!TIP.pin)tipShow(b,false)});
+document.addEventListener('mouseout',e=>{const b=e.target.closest&&e.target.closest('[data-info]');if(b&&!TIP.pin&&!(e.relatedTarget&&e.relatedTarget.closest&&e.relatedTarget.closest('#infoTip')))tipHide()});
+document.addEventListener('click',e=>{const b=e.target.closest('[data-info]');if(b){e.preventDefault();e.stopPropagation();if(TIP.pin&&TIP.k===b.dataset.info)return tipHide();return tipShow(b,true)}
+  if(!TIP.k)return;if(e.target.closest('.tipx')||!e.target.closest('#infoTip'))tipHide()},true);
+document.addEventListener('keydown',e=>{if(e.key==='Escape')tipHide()});addEventListener('scroll',()=>{if(TIP.k&&!TIP.pin)tipHide()},{passive:true});
 function fieldHTML(s,f){if(f.show&&!f.show(s))return'';const v=s.f[f.k];if(SET.quick&&!f.req&&!KEEP.has(f.k)&&!(v!==''&&v!=null&&!(Array.isArray(v)&&!v.length)))return'';let inner;
   if(f.t==='one'||f.t==='many')inner=chips(f,v);else if(f.t==='area')inner=`<div class="areaw"><textarea class="ctl" data-f="${f.k}" id="f_${f.k}" placeholder="${esc(f.ph||'')}">${esc(v||'')}</textarea>${SR?`<button type="button" class="mic" data-mic="${f.k}" title="Dictate" aria-label="Dictate ${esc(f.l)}">🎤</button>`:''}</div>`;else inner=`<input class="ctl" data-f="${f.k}" id="f_${f.k}" value="${esc(v||'')}" placeholder="${esc(f.ph||'')}">`;
-  return`<div class="fld ${f.req?'req':''} ${f.wide?'wide':''}"><span class="lb">${esc(f.l)}${f.hint?` <span class="hint">· ${esc(f.hint)}</span>`:''}</span>${inner}${f.k==='bearing'?'<div id="brgFlag"></div>':''}${f.k==='volume'?`<div class="tcwrap">${tcHTML(s)}</div>`:''}</div>`}
+  return`<div class="fld ${f.req?'req':''} ${f.wide?'wide':''}"><span class="lb">${esc(f.l)}${iBtn(f.k)}${f.hint?` <span class="hint">· ${esc(f.hint)}</span>`:''}</span>${inner}${f.k==='bearing'?'<div id="brgFlag"></div>':''}${f.k==='volume'?`<div class="tcwrap">${tcHTML(s)}</div>`:''}</div>`}
 function renderSurvey(){const s=cur();if(!s){UI.view='home';return renderHome()}const st=STATUS[s.status];
   $('#main').innerHTML=`<button class="back" id="backBtn" type="button">← All surveys</button>
   <div class="sv-head"><div>${s.project?`<div class="nm" style="color:var(--lime);font-weight:700;text-transform:uppercase;letter-spacing:.04em">${esc(s.project)}</div>`:''}<h2 style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><span class="no">${esc(noOf(s))}</span>${esc(stopTitle(s))}</h2><div class="ids">${s.nap?`<span>ATCO <b>${esc(s.nap.atco)}</b></span><span>NaPTAN <b>${esc(s.nap.code||'—')}</b></span><span>${esc([s.nap.street,s.nap.loc].filter(Boolean).join(', '))}</span>`:'<span>Stop not in NaPTAN</span>'}</div></div>
@@ -735,7 +826,7 @@ sign:s=>{const miss=missing(s);return(miss.length?`<details class="sec"><summary
    <div id="issueBox" ${s.status==='issue'||s.issueOpen?'':'hidden'} style="margin-top:12px"><div class="fld"><label for="issueNote">What is the issue? (optional – a photo tagged “Issue” helps)</label><textarea class="ctl" id="issueNote">${esc(s.issue||'')}</textarea></div><button class="btn warn" id="issueSave" type="button" style="margin-top:8px">Save as issue</button></div>
    <div class="posrow" style="margin-top:14px"><button class="btn dark" id="pdfBtn" type="button">📄 PDF report</button><button class="btn dark" id="xlsBtn" type="button">📊 Excel report</button><button class="btn" id="odBtn" type="button">📤 Save to OneDrive</button><button class="btn" id="phBtn" type="button">📷 Original photos → OneDrive</button><button class="btn ghost" id="zip1" type="button">⬇ This survey (ZIP)</button>${s.status!=='draft'?'<button class="btn ghost" id="reopen" type="button">Reopen</button>':''}<button class="btn ghost" id="delSv" type="button" style="color:var(--red);margin-left:auto">Delete survey</button></div>`)}};
 function posTxt(s){if(!s.gps)return s.plan?`Planned position ${s.plan.lat.toFixed(6)}, ${s.plan.lon.toFixed(6)} <span class="nm">· from the stop list, not checked on site</span>`:'No position yet';return`${s.gps.lat.toFixed(6)}, ${s.gps.lon.toFixed(6)} <span class="nm">· ${esc(s.gps.src)}${s.gps.acc?' ±'+Math.round(s.gps.acc)+' m':''}${s.gps.n?' · '+s.gps.n+' fixes averaged':''}</span>`}
-function mRow(s,m){const v=s.m[m.k],src=(s.msrc||{})[m.k];return`<div class="mrow ${UI.target===m.k?'tgt':''}" data-k="${m.k}"><label for="m_${m.k}">${esc(m.l)}${m.h?`<small>${esc(m.h)}</small>`:''}</label>
+function mRow(s,m){const v=s.m[m.k],src=(s.msrc||{})[m.k];return`<div class="mrow ${UI.target===m.k?'tgt':''}" data-k="${m.k}"><label for="m_${m.k}">${esc(m.l)}${iBtn(m.k)}${m.h?`<small>${esc(m.h)}</small>`:''}</label>
   <div class="mval"><input id="m_${m.k}" data-m="${m.k}" inputmode="decimal" autocomplete="off" value="${dv(m,v)}" placeholder="${fu(m)==='mm'?'0':'0.00'}"><span>${fu(m)}</span></div>
   <button class="src ${src==='laser'?'lz':''}" type="button" data-tg="${m.k}" title="${src==='laser'?'From laser':src==='photo'?'From photo':'Use laser for this box'}">${src==='laser'?'LZ':src==='photo'?'📷':'◎'}</button></div>`}
 function tcHTML(s){const c=s.tc.c,el=tcElapsed(s),veh=c.car+c.lgv+c.hgv+c.bus,fin=el>=TC_MS,rate=el>20000?Math.round(veh/(el/3.6e6)):null;
@@ -1501,7 +1592,7 @@ function installHelp(){const ua=navigator.userAgent,ios=/iPad|iPhone|iPod/.test(
    <li>Or <b>Apps › Android › Add › Web link</b> with the same URL (opens in the managed browser).</li>
    <li>Allow these sites in the browser policy: jakubext.github.io, cdnjs.cloudflare.com, fonts.googleapis.com, fonts.gstatic.com, tile.openstreetmap.org, www.google.com; and allow Location and Bluetooth for jakubext.github.io.</li></ol></details>
   <div class="posrow" style="margin:0"><button class="btn ghost sm" type="button" id="copyUrl">Copy the address</button></div>`,async e=>{if(e.target.id==='copyUrl'){try{await navigator.clipboard.writeText(url);toast('Address copied')}catch(err){toast(url,8000)}}})}
-const APP_VER='2026-12-24.3';let SWREG=null,UPD=false;
+const APP_VER='2026-12-26.1';let SWREG=null,UPD=false;
 if(!inArtifact&&'serviceWorker'in navigator&&(location.protocol==='https:'||location.hostname==='localhost')){const had=!!navigator.serviceWorker.controller;
   navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>{SWREG=r}).catch(()=>{});
   navigator.serviceWorker.addEventListener('controllerchange',()=>{if(had&&!UPD){UPD=true;location.reload()}})}
