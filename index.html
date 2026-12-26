@@ -311,6 +311,7 @@ site:[
  {k:'surface',l:'Footway surface',t:'one',o:['Asphalt','Concrete flags','Block paving','Concrete','Caithness slabs','Granite setts','Grass / verge','Gravel / unmade'],req:1},
  {k:'surfCond',l:'Surface condition',t:'one',o:['Good','Fair','Poor'],c:['g','a','r']},
  {k:'baseSurf',l:'Shelter base surface',t:'one',o:['Same as footway','Asphalt','Concrete flags','Block paving','Concrete','Caithness slabs','Granite setts','Grass / verge','Gravel / unmade','Soil / planting bed']},
+ {k:'baseCond',l:'Shelter base surface condition',t:'one',o:['Good','Fair','Poor'],c:['g','a','r'],show:s=>s.f.baseSurf&&s.f.baseSurf!=='Same as footway'},
  {k:'kerb',l:'Kerb',t:'one',o:['Standard','Raised / Kassel-type','Dropped / flush','Damaged','No kerb']},
  {k:'boundary',l:'Back of footway',t:'one',o:['Building line','Wall','Fence / railings','Hedge','Open / grass verge','Car park / forecourt']},
  {k:'verge',l:'Verge',t:'one',o:['None','Kerb side','Back of footway']},
@@ -648,6 +649,7 @@ function fitSuggest(s){const r=fitCheck(s);if(r.v==='q')return null;const rows=r
   if(bad('Driveway'))works.add('Kerb works');
   if(bad('Cross-fall')||bad('Long-fall')||/Grass|Gravel|Soil/.test(s.f.baseSurf&&s.f.baseSurf!=='Same as footway'?s.f.baseSurf:(s.f.surface||'')))works.add('New hardstanding');
   if(s.f.kerb==='Damaged')works.add('Kerb works');
+  if((s.f.baseSurf&&s.f.baseSurf!=='Same as footway'?s.f.baseCond:s.f.surfCond)==='Poor')works.add('Break out & reinstate');
   if(s.m.dPole!=null&&r.mod&&s.m.dPole<r.mod.L/2)works.add('Move stop pole');
   if(rec==='Suitable'&&!works.size)works.add('No civils');
   const why=rows.filter(x=>x[0]==='n'||x[0]==='w').map(x=>x[1]+(x[2]?' ('+x[2]+')':''));
@@ -727,6 +729,7 @@ rti:{d:'Real-time bus information display at the stop.',o:{'None':'No display.',
 locNote:{d:'Short description that helps the install crew find the exact spot, e.g. “outside No. 23, by the post box, 10 m past the junction”.'},
 landuse:{d:'What is around the stop – affects shelter type, lighting and how busy the stop is. Choose all that apply.',o:{'Residential':'Houses / flats.','Shops / town centre':'High street or shopping area.','School':'School or college nearby.','Hospital / health':'Hospital, health centre or surgery.','Industrial':'Industrial estate or business park.','Rural':'Countryside, no buildings close by.','Park / open space':'Park, green or open land.','Transport hub':'Station or interchange.'}},
 surface:{d:'Material of the footway where the shelter would stand – decides the fixing and reinstatement method.',o:{'Asphalt':'Bituminous (tarmac) surface.','Concrete flags':'Precast concrete paving slabs.','Block paving':'Small concrete or clay blocks.','Concrete':'In-situ poured concrete.','Caithness slabs':'Natural stone slabs – special reinstatement needed.','Granite setts':'Natural stone setts.','Grass / verge':'Soft verge – hardstanding needed.','Gravel / unmade':'Loose or unmade surface.'}},
+baseCond:{d:'State of the surface where the shelter base will stand. Shown when the base surface is different from the footway – otherwise “Surface condition” above applies.',o:{'Good':'Sound and level – fixings can go straight in.','Fair':'Some cracks, settlement or uneven areas – local repair around the base.','Poor':'Broken, loose or sunken – break out and reinstate, or new hardstanding.'}},
 baseSurf:{d:'Surface exactly where the shelter base / legs will stand – it can differ from the footway (e.g. the shelter sits on a verge behind the footway). Decides the fixing method and whether new hardstanding is needed.',o:{'Same as footway':'Same material as the footway surface above.','Asphalt':'Bituminous (tarmac) surface.','Concrete flags':'Precast concrete paving slabs – lift and relay around the legs.','Block paving':'Small concrete or clay blocks – lift and relay.','Concrete':'In-situ concrete – core or break out for root fixing.','Caithness slabs':'Natural stone slabs – careful lifting, special reinstatement.','Granite setts':'Natural stone setts – lift and relay.','Grass / verge':'Soft verge – new hardstanding or pads needed.','Gravel / unmade':'Loose surface – new hardstanding needed.','Soil / planting bed':'Planted area – new base and agreement with the landowner.'}},
 surfCond:{d:'State of the footway surface.',o:{'Good':'Sound, no defects.','Fair':'Some cracks or uneven areas.','Poor':'Broken, loose or trip hazards.'}},
 kerb:{d:'Type of kerb at the boarding point.',o:{'Standard':'Normal kerb (about 100–125 mm).','Raised':'Raised bus boarding kerb.','Kassel-type':'Profiled kerb that guides the bus close – best for level boarding.','Dropped / flush':'Kerb dropped level with the road.','Damaged':'Broken or displaced kerb.','No kerb':'No kerb – edge of road or verge.'}},
@@ -961,7 +964,7 @@ $('#main').addEventListener('click',async e=>{const t=e.target,s=cur();
   const ch=t.closest('[data-chip]');if(ch){const f=Object.values(F).flat().find(x=>x.k===ch.dataset.chip),v=ch.dataset.v;if(f.k==='rec')s.recAuto=false;if(f.k==='works')s.worksAuto=false;
     if(f.t==='many'){const a=s.f[f.k]||[];s.f[f.k]=a.includes(v)?a.filter(x=>x!==v):[...a,v];ch.setAttribute('aria-pressed',s.f[f.k].includes(v))}
     else{s.f[f.k]=s.f[f.k]===v?'':v;ch.parentElement.querySelectorAll('.op').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===s.f[f.k]))}
-    saveSurvey(s);if(['shelter','layout','exists','pole'].includes(f.k)){const y=scrollY;render();scrollTo(0,y)}else updDerived();return}
+    saveSurvey(s);if(['shelter','layout','exists','pole','baseSurf'].includes(f.k)){const y=scrollY;render();scrollTo(0,y)}else updDerived();return}
   const md=t.closest('[data-model]');if(md){s.model=s.model===md.dataset.model?'':md.dataset.model;$$('[data-model]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.model===s.model));saveSurvey(s);updDerived();return}
   const tg=t.closest('[data-tg]');if(tg){setTarget(tg.dataset.tg);const i=$(`[data-m="${tg.dataset.tg}"]`);if(!LZ.dev&&i)i.focus();return}
   if(t.id==='lzConn')return lzConnect();if(t.id==='lzTrig')return lzTrigger();
@@ -1636,7 +1639,7 @@ function installHelp(){const ua=navigator.userAgent,ios=/iPad|iPhone|iPod/.test(
    <li>Or <b>Apps › Android › Add › Web link</b> with the same URL (opens in the managed browser).</li>
    <li>Allow these sites in the browser policy: jakubext.github.io, cdnjs.cloudflare.com, fonts.googleapis.com, fonts.gstatic.com, tile.openstreetmap.org, www.google.com; and allow Location and Bluetooth for jakubext.github.io.</li></ol></details>
   <div class="posrow" style="margin:0"><button class="btn ghost sm" type="button" id="copyUrl">Copy the address</button></div>`,async e=>{if(e.target.id==='copyUrl'){try{await navigator.clipboard.writeText(url);toast('Address copied')}catch(err){toast(url,8000)}}})}
-const APP_VER='2026-12-26.3';let SWREG=null,UPD=false;
+const APP_VER='2026-12-26.4';let SWREG=null,UPD=false;
 if(!inArtifact&&'serviceWorker'in navigator&&(location.protocol==='https:'||location.hostname==='localhost')){const had=!!navigator.serviceWorker.controller;
   navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>{SWREG=r}).catch(()=>{});
   navigator.serviceWorker.addEventListener('controllerchange',()=>{if(had&&!UPD){UPD=true;location.reload()}})}
