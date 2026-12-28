@@ -89,7 +89,7 @@ body.hc{--mute:#1d2427;--page:#fff}body.hc .op,body.hc .ctl,body.hc .card,body.h
 .qcb{position:absolute;left:6px;top:6px;z-index:2;background:#c42b30;color:#fff;font-size:12px;font-weight:700;padding:3px 8px;border-radius:999px}.ph{position:relative}
 .misslist{display:grid;gap:8px;margin-top:10px}.misslist .btn{justify-content:flex-start;text-align:left}
 .crew{margin:10px 0 4px;padding:10px 14px;border:1px solid var(--line);border-radius:12px;background:#fff;display:grid;gap:6px}.crw{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.crw .dot{width:10px;height:10px;border-radius:50%;background:#4e7a00}
-#lay.pv{display:grid;grid-template-columns:minmax(0,1fr) 400px;gap:0 18px;max-width:1880px;margin:0 auto;padding:0 14px}#lay.pv #side{display:none}#lay.pv.split:not(.pvt){grid-template-columns:280px minmax(0,1fr) 420px}#lay.pv.split:not(.pvt) #side{display:block}#pv{position:sticky;top:0;align-self:start;max-height:100vh;overflow:auto;padding:16px 0 40px}#pv[hidden]{display:none}.pvh{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px}.pvtabs{display:flex;gap:6px}.pvb{background:#fff;border:1px solid var(--line);border-radius:12px;padding:8px;min-height:200px}</style>
+#lay.pv{display:grid;grid-template-columns:minmax(0,1fr) 400px;gap:0 18px;max-width:1880px;margin:0 auto;padding:0 14px}#lay.pv #side{display:none}#lay.pv.split:not(.pvt){grid-template-columns:280px minmax(0,1fr) 420px}#lay.pv.split:not(.pvt) #side{display:block}#pv{position:sticky;top:0;align-self:start;max-height:100vh;overflow:auto;padding:16px 0 40px}#pv[hidden]{display:none}.pvh{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px}.pvtabs{display:flex;gap:6px}.pvb{background:#fff;border:1px solid var(--line);border-radius:12px;padding:8px;min-height:200px}.gnbar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:6px}.gpadd{display:flex;gap:8px;margin:8px 0}.gpadd .ctl{flex:1}.gpchips{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px}.chipb{border:1px solid var(--line);background:#fff;border-radius:999px;padding:6px 12px;font:inherit;font-size:13px;cursor:pointer}.gpbar{height:10px;border-radius:5px;background:#e3e7e9;overflow:hidden;margin:6px 0}.gpbar i{display:block;height:100%;background:#caff01}.gptbl td,.gptbl th{font-size:13px}.gptbl tr.sel{background:#f4ffd0}.gpres{margin:10px 0;padding:10px 14px;border-left:6px solid #2191ff;background:#fff;border-radius:10px;display:flex;flex-wrap:wrap;gap:6px 16px;align-items:center}.gpres b{font-size:20px}</style>
 </head>
 <body>
 <style>
@@ -569,6 +569,72 @@ let pvT=0;function pvSoon(){clearTimeout(pvT);pvT=setTimeout(()=>{if(pvOn())pvBo
 const WIDE2=matchMedia('(min-width:1560px) and (pointer:fine)');
 document.addEventListener('click',e=>{if(e.target.closest('#gcGo'))return gcOpen();if(e.target.closest('#lzSer'))return lzSeriesStart();const b=e.target.closest('[data-pvt]');if(b){UI.pvTab=b.dataset.pvt;pvRender()}});
 PVM.addEventListener('change',()=>pvRender());
+
+/* ===== GPS measuring points: record points from the device GPS or an external GNSS receiver (Bluetooth LE / USB), average them, compute distances ===== */
+const GN={last:null,dev:null,port:null,reader:null,buf:'',conn:false,err:''};
+const NUS_S='6e400001-b5a3-f393-e0a9-e50e24dcca9e',NUS_TX='6e400003-b5a3-f393-e0a9-e50e24dcca9e';
+const FIXQ={0:'no fix',1:'GPS',2:'DGPS',3:'PPS',4:'RTK fixed',5:'RTK float',6:'estimated'};
+function nmeaLat(v,h){if(!v)return null;const d=parseInt(v.slice(0,2)),m=parseFloat(v.slice(2));const r=d+m/60;return h==='S'?-r:r}
+function nmeaLon(v,h){if(!v)return null;const d=parseInt(v.slice(0,3)),m=parseFloat(v.slice(3));const r=d+m/60;return h==='W'?-r:r}
+function nmeaLine(l){l=l.trim();if(!/^\$G[A-Z]{4},/.test(l))return;const star=l.indexOf('*');const body=star>0?l.slice(1,star):l.slice(1);const f=body.split(',');const ty=f[0].slice(2);
+  if(ty==='GGA'){const q=+f[6]||0;if(!q){GN.last={...(GN.last||{}),fixq:0,t:Date.now()};gnChip();return}const hd=+f[8]||null;const lat=nmeaLat(f[2],f[3]),lon=nmeaLon(f[4],f[5]);if(lat==null||lon==null)return;
+    const est=q===4?0.02:q===5?0.3:q===2?(hd||1)*0.8:(hd||2)*2.5;GN.last={lat,lon,alt:+f[9]||null,fixq:q,sats:+f[7]||0,hdop:hd,acc:GN.gst&&Date.now()-GN.gst.t<3000?GN.gst.acc:est,t:Date.now(),src:'gnss'};gnFeed(GN.last)}
+  else if(ty==='GST'){const a=+f[6],b=+f[7];if(a&&b)GN.gst={acc:Math.hypot(a,b),t:Date.now()}}}
+function gnSim(l){GN.conn=true;nmeaChunk(l)}
+function nmeaChunk(txt){GN.buf+=txt;let i;while((i=GN.buf.indexOf('\n'))>=0){const l=GN.buf.slice(0,i);GN.buf=GN.buf.slice(i+1);try{nmeaLine(l)}catch(e){}}if(GN.buf.length>4000)GN.buf=''}
+const GNL=new Set();function gnFeed(fx){gnChip();GNL.forEach(f=>{try{f(fx)}catch(e){}})}
+function gnChip(){const el=$('#gnChip');if(!el)return;const L=GN.last,src=SET.gnSrc||'device';if(src==='device'){el.textContent=POS?`Device GPS ±${POS.acc} m`:'Device GPS – waiting';return}
+  el.textContent=GN.conn?(L&&L.fixq?`${FIXQ[L.fixq]||'fix'} · ±${L.acc<1?L.acc.toFixed(2):L.acc.toFixed(1)} m · ${L.sats} sats`:'Receiver connected – no fix yet'):'Receiver not connected'}
+async function gnConnect(){const src=SET.gnSrc||'device';GN.err='';
+  try{if(src==='ble'){if(!navigator.bluetooth)throw new Error('Bluetooth is not available in this browser – use Chrome on Android or a computer');
+      GN.dev=await navigator.bluetooth.requestDevice({acceptAllDevices:true,optionalServices:[NUS_S]});const g=await GN.dev.gatt.connect();const sv=await g.getPrimaryService(NUS_S);const ch=await sv.getCharacteristic(NUS_TX);await ch.startNotifications();const dec=new TextDecoder();
+      ch.addEventListener('characteristicvaluechanged',e=>nmeaChunk(dec.decode(e.target.value)));GN.dev.addEventListener('gattserverdisconnected',()=>{GN.conn=false;gnChip();toast('GNSS receiver disconnected')});GN.conn=true;toast('GNSS receiver connected: '+esc(GN.dev.name||'Bluetooth'))}
+    else if(src==='usb'){if(!navigator.serial)throw new Error('USB / serial is available in Chrome or Edge on a computer');GN.port=await navigator.serial.requestPort();await GN.port.open({baudRate:+SET.gnBaud||9600});GN.conn=true;toast('GNSS receiver connected (USB)');
+      const dec=new TextDecoderStream();GN.port.readable.pipeTo(dec.writable).catch(()=>{});GN.reader=dec.readable.getReader();(async()=>{try{for(;;){const{value,done}=await GN.reader.read();if(done)break;nmeaChunk(value)}}catch(e){}GN.conn=false;gnChip()})()}
+    else{watchStart();toast('Using the device GPS (an external receiver set as the phone’s location source works here too)')}}catch(e){GN.err=e.message||String(e);toast('GNSS: '+esc(GN.err))}gnChip();render()}
+async function gnDisconnect(){try{if(GN.dev&&GN.dev.gatt.connected)GN.dev.gatt.disconnect()}catch(e){}try{if(GN.reader){await GN.reader.cancel();GN.reader=null}if(GN.port){await GN.port.close();GN.port=null}}catch(e){}GN.conn=false;gnChip();render()}
+/* average positions over N seconds from the chosen source */
+function gnAverage(sec,prog){const src=SET.gnSrc||'device';return new Promise((res,rej)=>{const pts=[],t0=Date.now();let wid=null;
+  const add=fx=>{if(fx&&fx.lat!=null&&(fx.fixq==null||fx.fixq>0))pts.push(fx)};
+  if(src==='device'){if(!navigator.geolocation)return rej(new Error('No GPS on this device'));const onP=p=>{const c=p.coords;add({lat:c.latitude,lon:c.longitude,alt:c.altitude,acc:c.accuracy,src:'device'})};wid=navigator.geolocation.watchPosition(onP,e=>{},{enableHighAccuracy:true,maximumAge:0,timeout:sec*1000+5000});const pl=setInterval(()=>{if((Date.now()-t0)/1000>=sec)return clearInterval(pl);navigator.geolocation.getCurrentPosition(onP,()=>{},{enableHighAccuracy:true,maximumAge:1000,timeout:4000})},1500)}
+  else{if(!GN.conn)return rej(new Error('Connect the GNSS receiver first'));GNL.add(add)}
+  const tick=setInterval(()=>{const el=(Date.now()-t0)/1000;prog&&prog(Math.min(1,el/sec),pts.length);if(el>=sec){clearInterval(tick);if(wid!=null)navigator.geolocation.clearWatch(wid);GNL.delete(add);
+    if(!pts.length)return rej(new Error('No position received – check the sky view or the receiver'));const best=pts.filter(p=>p.acc<=Math.min(...pts.map(q=>q.acc))*2);
+    const lat=best.reduce((a,p)=>a+p.lat,0)/best.length,lon=best.reduce((a,p)=>a+p.lon,0)/best.length;const sd=Math.sqrt(best.reduce((a,p)=>a+dist2(lat,lon,p.lat,p.lon)**2,0)/best.length);const acc=Math.max(Math.min(...best.map(p=>p.acc))/Math.sqrt(best.length),sd,0.01);
+    const fq=best.map(p=>p.fixq).filter(Boolean);res({lat:+lat.toFixed(8),lon:+lon.toFixed(8),alt:best[0].alt!=null?+best[0].alt.toFixed(2):null,acc:+acc.toFixed(acc<1?3:2),n:best.length,fixq:fq.length?Math.min(...fq):null,src:src==='device'?'Device GPS':src==='ble'?'GNSS (Bluetooth)':'GNSS (USB)'})}},250)})}
+/* geodesy: local metres (east/north) around a point – exact enough within a few km */
+function enu(lat0,lon0,lat,lon){const R=6378137,k=Math.PI/180;return[(lon-lon0)*k*R*Math.cos(lat0*k),(lat-lat0)*k*R]}
+function dist2(a,b,c,d){const R=6371008.8,k=Math.PI/180,dl=(c-a)*k,dn=(d-b)*k,h=Math.sin(dl/2)**2+Math.cos(a*k)*Math.cos(c*k)*Math.sin(dn/2)**2;return 2*R*Math.asin(Math.sqrt(h))}
+function brg(a,b,c,d){const k=Math.PI/180,y=Math.sin((d-b)*k)*Math.cos(c*k),x=Math.cos(a*k)*Math.sin(c*k)-Math.sin(a*k)*Math.cos(c*k)*Math.cos((d-b)*k);return(Math.atan2(y,x)/k+360)%360}
+const GPL=['Kerb – start of stop','Kerb – end of stop','Bus stop pole','Back of footway','Shelter corner','Lamp column','Tree','Drop kerb','Driveway','Cabinet','Drainage gully','Proposed shelter leg'];
+function gpHTML(s){const P=s.gp||[],src=SET.gnSrc||'device',sel=UI.gpSel||[];const a=P.find(p=>p.id===sel[0]),b=P.find(p=>p.id===sel[1]);
+  let plan='';if(P.length){const o=P[0],xy=P.map(p=>enu(o.lat,o.lon,p.lat,p.lon));const xs=xy.map(q=>q[0]),ys=xy.map(q=>q[1]);const mnx=Math.min(...xs),mxx=Math.max(...xs),mny=Math.min(...ys),mxy=Math.max(...ys);const span=Math.max(4,mxx-mnx,mxy-mny),W=520,H=300,k=Math.min((W-80)/span,(H-60)/span);
+    const X=x=>40+(x-mnx)*k+((W-80)-(mxx-mnx)*k)/2,Y=y=>H-30-(y-mny)*k-((H-60)-(mxy-mny)*k)/2;let g='';
+    if(a&&b){const A=xy[P.indexOf(a)],B=xy[P.indexOf(b)];g+=`<line x1="${X(A[0])}" y1="${Y(A[1])}" x2="${X(B[0])}" y2="${Y(B[1])}" stroke="#2191ff" stroke-width="3"/>`}
+    for(let i=1;i<P.length;i++)g+=`<line x1="${X(xy[i-1][0])}" y1="${Y(xy[i-1][1])}" x2="${X(xy[i][0])}" y2="${Y(xy[i][1])}" stroke="#c3cacd" stroke-width="1.5" stroke-dasharray="4 4"/>`;
+    P.forEach((p,i)=>{const on=sel.includes(p.id);g+=`<g data-gpk="${p.id}" style="cursor:pointer"><circle cx="${X(xy[i][0])}" cy="${Y(xy[i][1])}" r="${on?10:8}" fill="${on?'#caff01':'#313a3f'}" stroke="#000" stroke-width="1.5"/><text x="${X(xy[i][0])}" y="${Y(xy[i][1])+4}" text-anchor="middle" font-size="10" font-weight="700" fill="${on?'#000':'#fff'}">${i+1}</text><text x="${X(xy[i][0])+13}" y="${Y(xy[i][1])-8}" font-size="11" fill="#313a3f">${esc(p.l)}</text></g>`});
+    const sb=Math.pow(10,Math.floor(Math.log10(span/3)));g+=`<line x1="20" y1="${H-10}" x2="${20+sb*k}" y2="${H-10}" stroke="#000" stroke-width="3"/><text x="${24+sb*k}" y="${H-6}" font-size="11">${sb} m</text><text x="${W-24}" y="22" text-anchor="middle" font-weight="800" fill="#c42b30">N↑</text>`;
+    plan=`<svg viewBox="0 0 ${W} ${H}" style="width:100%;max-width:640px;background:#f4f6f6;border:1px solid var(--line);border-radius:10px">${g}</svg>`}
+  const dAB=a&&b?dist2(a.lat,a.lon,b.lat,b.lon):null,accAB=a&&b?Math.hypot(a.acc||0,b.acc||0):null;
+  const useOpts=MALL.filter(m=>m.u!=='%').map(m=>`<option value="${m.k}">${esc(m.l)}</option>`).join('');
+  return sec('GPS measuring points',`<div class="gnbar"><label class="nm">Source <select class="ctl" id="gnSrc" style="width:auto">${[['device','Phone / tablet GPS'],['ble','GNSS receiver – Bluetooth'],['usb','GNSS receiver – USB']].map(([k,l])=>`<option value="${k}" ${src===k?'selected':''}>${l}</option>`).join('')}</select></label>
+     ${src!=='device'?`<button type="button" class="btn sm ${GN.conn?'ghost':''}" id="${GN.conn?'gnOff':'gnOn'}">${GN.conn?'Disconnect':'Connect receiver'}</button>`:''}<span class="chip" id="gnChip"></span>
+     <label class="nm">Average <select class="ctl" id="gnAvg" style="width:auto">${[5,10,20,30,60].map(v=>`<option ${(+SET.gnAvg||10)===v?'selected':''}>${v}</option>`).join('')}</select> s</label></div>
+   <p class="nm">${src==='device'?'Phone GPS is usually ±3–10 m: fine for locating a stop, not for measuring. For measuring, use an RTK / GNSS receiver – or set it as the phone’s location source (Android: mock location app), then this option uses it.':'The receiver must send NMEA (GGA, optionally GST). Bluetooth: receivers with a BLE UART service (Chrome on Android / computer). USB: Chrome or Edge on a computer.'}</p>
+   <div class="gpadd"><input class="ctl" id="gpL" list="gpLL" placeholder="What is this point? e.g. Bus stop pole"><datalist id="gpLL">${GPL.map(l=>`<option value="${esc(l)}">`).join('')}</datalist><button type="button" class="btn" id="gpRec">📍 Record point</button></div><div class="gpchips">${GPL.slice(0,8).map(l=>`<button type="button" class="chipb" data-gpl="${esc(l)}">${esc(l)}</button>`).join('')}</div><div id="gpProg" class="nm"></div>
+   ${P.length?`<div style="overflow-x:auto"><table class="tbl gptbl"><thead><tr><th>#</th><th>Point</th><th>Position</th><th>±</th><th>Source</th><th>From 1</th><th></th></tr></thead><tbody>${P.map((p,i)=>`<tr class="${sel.includes(p.id)?'sel':''}"><td><button type="button" class="chipb" data-gpk="${p.id}">${i+1}</button></td><td>${esc(p.l)}</td><td><a target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&query=${p.lat},${p.lon}">${p.lat.toFixed(6)}, ${p.lon.toFixed(6)}</a></td><td>${p.acc<1?(p.acc*100).toFixed(1)+' cm':p.acc.toFixed(1)+' m'}</td><td>${esc(p.src)}${p.fixq?' · '+(FIXQ[p.fixq]||''):''} · ${p.n} fixes</td><td>${i?dist2(P[0].lat,P[0].lon,p.lat,p.lon).toFixed(2)+' m':'–'}</td><td><button type="button" class="src" data-gpdel="${p.id}" aria-label="Delete">✕</button></td></tr>`).join('')}</tbody></table></div>
+   <p class="nm">Tap two points (number or dot) to measure between them.</p>${plan}
+   ${dAB!=null?`<div class="gpres"><b>${a.l} → ${b.l}: ${dAB.toFixed(2)} m</b><span>bearing ${Math.round(brg(a.lat,a.lon,b.lat,b.lon))}° · uncertainty about ±${accAB<1?(accAB*100).toFixed(0)+' cm':accAB.toFixed(1)+' m'}</span><label class="nm">Use as <select class="ctl" id="gpUse" style="width:auto"><option value="">— measurement —</option>${useOpts}</select></label></div>`:''}`:'<p class="nm">No points yet.</p>'}`)}
+async function gpRecord(){const s=cur();if(!s)return;const l=($('#gpL')&&$('#gpL').value.trim())||`Point ${(s.gp||[]).length+1}`;const sec=+SET.gnAvg||10;const pr=$('#gpProg');
+  try{const r=await gnAverage(sec,(f,n)=>{if(pr)pr.innerHTML=`<div class="gpbar"><i style="width:${Math.round(f*100)}%"></i></div>Averaging… ${n} fixes`});
+    s.gp=[...(s.gp||[]),{id:uid(),l,...r,t:Date.now()}];if(!s.gps&&r.acc<15){s.gps={lat:r.lat,lon:r.lon,acc:Math.round(r.acc),src:'GPS point',t:Date.now()}}saveSurvey(s);try{navigator.vibrate&&navigator.vibrate(60)}catch(e){}beep(1046,.1);render();toast(`📍 <b>${esc(l)}</b> recorded ±${r.acc<1?(r.acc*100).toFixed(1)+' cm':r.acc.toFixed(1)+' m'}`)}
+  catch(e){if(pr)pr.textContent='';toast(esc(e.message))}}
+document.addEventListener('click',e=>{const t=e.target;if(t.id==='gpRec')return gpRecord();if(t.id==='gnOn')return gnConnect();if(t.id==='gnOff')return gnDisconnect();
+  const c=t.closest('[data-gpl]');if(c){$('#gpL').value=c.dataset.gpl;return}
+  const k=t.closest('[data-gpk]');if(k){const id=k.dataset.gpk;let sel=(UI.gpSel||[]).filter(x=>x!==id);if(sel.length===(UI.gpSel||[]).length)sel=[...sel,id].slice(-2);UI.gpSel=sel;render();return}
+  const d=t.closest('[data-gpdel]');if(d){const s=cur();s.gp=(s.gp||[]).filter(p=>p.id!==d.dataset.gpdel);saveSurvey(s);render()}});
+document.addEventListener('change',e=>{const t=e.target;if(t.id==='gnSrc'){if(GN.conn)gnDisconnect();SET.gnSrc=t.value;saveSet();render();setTimeout(gnChip,50)}if(t.id==='gnAvg'){SET.gnAvg=+t.value;saveSet()}
+  if(t.id==='gpUse'&&t.value){const s=cur(),sel=UI.gpSel||[],P=s.gp||[],a=P.find(p=>p.id===sel[0]),b=P.find(p=>p.id===sel[1]);if(!a||!b)return;const m=MALL.find(x=>x.k===t.value);const d=dist2(a.lat,a.lon,b.lat,b.lon);s.m[m.k]=toFieldUnit(d,m.u);(s.msrc||(s.msrc={}))[m.k]='GPS';saveSurvey(s);render();toast(`<b>${esc(fmtM(m,s.m[m.k]))}</b> → ${esc(m.l)} (from GPS points)`)}});
 
 async function addPhotos(files,tag,opt){const s=cur();if(!s)return;let n=0,geo=null;
   for(const f of files){try{const buf=await f.arrayBuffer();const g=exifGPS(buf);const {blob,w,h}=await compress(f);const qc=await photoQC(blob,opt&&opt.tilt!=null?opt.tilt:null);
@@ -1474,7 +1540,7 @@ function stepDone(s,st){if(st==='rams')return!!(s.rams&&s.rams.items&&s.rams.ite
 const pct0=s=>{const tot=missing(newSurvey(s.nap)).length+0.0001;return Math.round(100*(1-missing(s).length/Math.max(tot,missing(s).length)))};
 
 /* ---------- views ---------- */
-function render(){if(UI.view==='home')renderHome();else renderSurvey();updBot();try{renderSide()}catch(e){}try{pvRender()}catch(e){}wlUpdate();try{lzPrompt()}catch(e){}$('#lay').classList.toggle('full',UI.view==='home'&&UI.home==='table')}
+function render(){if(UI.view==='home')renderHome();else renderSurvey();updBot();try{renderSide()}catch(e){}try{gnChip()}catch(e){}try{pvRender()}catch(e){}wlUpdate();try{lzPrompt()}catch(e){}$('#lay').classList.toggle('full',UI.view==='home'&&UI.home==='table')}
 function updBot(){const k=UI.view==='home'?(UI.home||'list'):'cur';document.querySelectorAll('[data-bn]').forEach(b=>{b.setAttribute('aria-pressed',b.dataset.bn===k);if(b.dataset.bn==='route')b.hidden=!Object.keys(ROUTES).length})}
 document.addEventListener('click',async e=>{const b=e.target.closest('[data-bn]');if(!b)return;const k=b.dataset.bn;
   if(k==='sync')return openSync();
@@ -1597,7 +1663,7 @@ function renderSurvey(){const s=cur();if(!s){UI.view='home';return renderHome()}
   ${s.review&&s.review.st==='chg'?`<div class="flag bad" style="margin:0 0 12px;font-size:15px">↩ <b>Office asked for changes</b> (${esc(s.review.by)}, ${fmtDT(s.review.at)}): ${esc(s.review.note)}</div>`:reviewed(s)?`<div class="flag ok" style="margin:0 0 12px">✓ Approved by the office – ${esc(s.review.by)}, ${fmtDT(s.review.at)}</div>`:''}
   <nav class="steps" id="steps">${STEPS.map(([k,l],i)=>`<button type="button" class="step ${stepDone(s,k)?'done':''}" data-step="${k}" aria-current="${UI.step===k}"><b>${stepDone(s,k)?'✓':i+1}</b>${l}</button>`).join('')}</nav>
   ${['stop','site','traffic','fit'].includes(UI.step)?`<div class="qbar"><button type="button" class="btn ghost sm" id="qTog">${SET.quick?'⚡ Key fields only · show all':'Show key fields only'}</button></div>`:''}
-  <div id="stepBody">${STEP_HTML[UI.step](s)}</div>
+  <div id="stepBody">${STEP_HTML[UI.step](s)}${UI.step==='meas'?gpHTML(s):''}</div>
   <div class="navrow">${prevNext()}</div>`;
   afterStep(s)}
 function prevNext(){const i=STEPS.findIndex(x=>x[0]===UI.step);return`${i>0?`<button class="btn ghost" data-step="${STEPS[i-1][0]}" type="button">← ${STEPS[i-1][1]}</button>`:'<span></span>'}${i<STEPS.length-1?`<button class="btn" data-step="${STEPS[i+1][0]}" type="button">${STEPS[i+1][1]} →</button>`:''}`}
@@ -2512,7 +2578,7 @@ function installHelp(){const ua=navigator.userAgent,ios=/iPad|iPhone|iPod/.test(
    <li>Or <b>Apps › Android › Add › Web link</b> with the same URL (opens in the managed browser).</li>
    <li>Allow these sites in the browser policy: jakubext.github.io, cdnjs.cloudflare.com, fonts.googleapis.com, fonts.gstatic.com, tile.openstreetmap.org, www.google.com; and allow Location and Bluetooth for jakubext.github.io.</li></ol></details>
   <div class="posrow" style="margin:0"><button class="btn ghost sm" type="button" id="copyUrl">Copy the address</button></div>`,async e=>{if(e.target.id==='copyUrl'){try{await navigator.clipboard.writeText(url);toast('Address copied')}catch(err){toast(url,8000)}}})}
-const APP_VER='2026-12-28.17';let SWREG=null,UPD=false;
+const APP_VER='2026-12-28.18';let SWREG=null,UPD=false;
 if(!inArtifact&&'serviceWorker'in navigator&&(location.protocol==='https:'||location.hostname==='localhost')){const had=!!navigator.serviceWorker.controller;
   navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>{SWREG=r}).catch(()=>{});
   navigator.serviceWorker.addEventListener('controllerchange',()=>{if(had&&!UPD){UPD=true;location.reload()}})}
