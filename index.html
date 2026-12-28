@@ -681,7 +681,7 @@ Reply with JSON only: {"hazards":[{"hazard":"short name","who":"who is at risk",
 /* ---- visualisation of the new shelter on a photo ---- */
 const COLOURS=[['RAL 7016 Anthracite grey','#383e42'],['RAL 9005 Jet black','#0e0e10'],['RAL 9006 White aluminium','#a5a8a6'],['RAL 9010 Pure white','#f1ece1'],['RAL 6005 Moss green','#0f4336'],['RAL 5010 Gentian blue','#0e4c92'],['RAL 3020 Traffic red','#c1121c'],['RAL 1023 Traffic yellow','#f7b500']];
 const VZ={};
-function vizStart(s,pid){const ph=phSorted(s).filter(p=>p.tag!=='viz'&&p.tag!=='map');if(!ph.length)return toast('Take a photo of the shelter position first');const def=(ph.find(p=>p.tag==='pos')||ph.find(p=>p.tag==='road')||ph[0]).id;
+function vizStart(s,pid){const ph=phSorted(s).filter(p=>p.tag!=='viz');if(!ph.length)return toast('Take a photo of the shelter position first');const def=(ph.find(p=>p.tag==='pos')||ph.find(p=>p.tag==='road')||ph[0]).id;
   modal(`<div class="boxh"><h3>🎨 Visualise the new shelter</h3><button class="btn ghost sm" data-close>Cancel</button></div>
    <p style="margin:0"><b>What colour should the shelter frame be?</b> <span class="nm">– powder-coated, any RAL or BS colour</span></p>
    <div class="swatches">${COLOURS.map((c,i)=>`<button type="button" class="sw" data-col="${i}" aria-pressed="${i===0}"><i style="background:${c[1]}"></i>${esc(c[0])}</button>`).join('')}<label class="sw"><i style="background:linear-gradient(135deg,#f00,#ff0,#0f0,#0ff,#00f,#f0f)"></i>Other colour <input type="color" id="colX" value="#383e42"></label></div>
@@ -696,28 +696,31 @@ function vizStart(s,pid){const ph=phSorted(s).filter(p=>p.tag!=='viz'&&p.tag!=='
   $('#colX').addEventListener('input',e=>{$$('[data-col]').forEach(x=>x.setAttribute('aria-pressed',false));$('#colN').value='Custom '+e.target.value});
   ph.forEach(p=>thumbURL(p).then(u=>{const i=$(`[data-vzthumb="${p.id}"]`);if(i)i.src=u}))}
 async function vizOpen(s,pid,col,prev){const p=(PH[s.id]||[]).find(x=>x.id===pid);if(!p)return;ramsEnsure(s);const pr=s.prop;const img=await createImageBitmap(p.blob);
-  const iw=img.width,ih=img.height;const g=prev||{A:[iw*0.3,ih*0.78],B:[iw*0.72,ih*0.8],h:null,dv:null};
+  const iw=img.width,ih=img.height;let g=prev||{A:[iw*0.3,ih*0.78],B:[iw*0.72,ih*0.8],h:null,dv:null};
+  if(!prev&&p.tag==='map'&&p.mpp>0){const ld0=propLD(pr),Lp=ld0.L/p.mpp,Dp=ld0.D/p.mpp,cx=iw/2,cy=ih/2;g={A:[cx-Lp/2,cy+Dp/2],B:[cx+Lp/2,cy+Dp/2],h:Math.max(24,0.35*ld0.H/p.mpp),dv:[0,-Dp]}}
   if(!g.h){const ld=propLD(pr),ab=Math.hypot(g.B[0]-g.A[0],g.B[1]-g.A[1]);g.h=ab*ld.H/ld.L;g.dv=[ab*0.16,-ab*0.16]}
-  Object.assign(VZ,{s,p,img,iw,ih,g,col,cfg:{bays:pr.bays,roof:pr.roof,format:pr.format,panels:pr.panels,seat:pr.seat,family:pr.family},drag:null,orig:prev?p:null});
+  Object.assign(VZ,{s,p,img,iw,ih,g,col,cfg:{bays:pr.bays,roof:pr.roof,format:pr.format,panels:pr.panels,seat:pr.seat,family:pr.family,real:!RLX.fail,sun:40,light:'Sunny'},stats:null,drag:null,orig:prev?p:null});
   let el=$('#viz');if(!el){el=document.createElement('div');el.id='viz';document.body.appendChild(el)}el.hidden=false;
-  el.innerHTML=`<div class="at"><b>Visualisation – ${esc(propName(pr))}</b><span class="nm" style="color:#ddd">${esc(col.name)}</span><button class="btn ghost sm" id="vzCol" type="button">Colour</button><button class="btn ghost sm" id="vzCancel" type="button">Cancel</button><button class="btn sm" id="vzSave" type="button">Save visualisation</button></div>
+  el.innerHTML=`<div class="at"><b>Visualisation – ${esc(propName(pr))}</b><span class="nm" style="color:#ddd">${esc(col.name)}</span><button class="btn ghost sm" id="vzReal" type="button" aria-pressed="${VZ.cfg.real?'true':'false'}">Photoreal</button><button class="btn ghost sm" id="vzCol" type="button">Colour</button><button class="btn ghost sm" id="vzCancel" type="button">Cancel</button><button class="btn sm" id="vzSave" type="button">Save visualisation</button></div>
    <canvas id="vcv"></canvas>
    <div class="ap"><div class="nm" style="grid-column:1/-1">Drag the <b style="color:#caff01">● handles</b>: the two at the bottom are the <b>front legs</b> on the ground (bus side), <b>▲</b> sets the <b>height</b>, <b>◆</b> the <b>depth</b> (towards the back of the footway). Bays, roof and panels below.</div>
    <label>Bays<select class="ctl" id="vzB">${MONO.bays.map(n=>`<option ${VZ.cfg.bays==n?'selected':''}>${n}</option>`).join('')}</select></label>
    <label>Roof<select class="ctl" id="vzR">${MONO.roof.map(n=>`<option ${VZ.cfg.roof===n?'selected':''}>${n}</option>`).join('')}</select></label>
    <label>Format<select class="ctl" id="vzF">${MONO.format.map(n=>`<option ${VZ.cfg.format===n?'selected':''}>${n}</option>`).join('')}</select></label>
-   <label>Panels<select class="ctl" id="vzP">${MONO.panels.map(n=>`<option ${VZ.cfg.panels===n?'selected':''}>${n}</option>`).join('')}</select></label></div>`;
+   <label>Panels<select class="ctl" id="vzP">${MONO.panels.map(n=>`<option ${VZ.cfg.panels===n?'selected':''}>${n}</option>`).join('')}</select></label><label>Sun direction<input type="range" class="ctl" id="vzSun" min="0" max="355" step="5" value="${VZ.cfg.sun}"></label><label>Light<select class="ctl" id="vzL">${['Sunny','Overcast'].map(n=>`<option ${VZ.cfg.light===n?'selected':''}>${n}</option>`).join('')}</select></label></div>`;
   vizLayout();
   const cv=$('#vcv');const pt=e=>{const r=cv.getBoundingClientRect(),d=cv.width/r.width;return[((e.clientX-r.left)*d-VZ.ox)/VZ.k,((e.clientY-r.top)*d-VZ.oy)/VZ.k]};
   cv.onpointerdown=e=>{e.preventDefault();cv.setPointerCapture(e.pointerId);const q=pt(e),H=vizHandles(),tol=30/VZ.k*(devicePixelRatio||1);let best=null,bd=tol;for(const[k,x,y]of H){const d=Math.hypot(x-q[0],y-q[1]);if(d<bd){bd=d;best=k}}VZ.drag=best?{k:best,q}:{k:'all',q,A:[...VZ.g.A],B:[...VZ.g.B]}};
   cv.onpointermove=e=>{const D=VZ.drag;if(!D)return;const q=pt(e),g=VZ.g;if(D.k==='A')g.A=q;else if(D.k==='B')g.B=q;else if(D.k==='H')g.h=Math.max(20,g.A[1]-q[1]);else if(D.k==='D')g.dv=[q[0]-g.A[0],q[1]-g.A[1]];else{const dx=q[0]-D.q[0],dy=q[1]-D.q[1];g.A=[D.A[0]+dx,D.A[1]+dy];g.B=[D.B[0]+dx,D.B[1]+dy]}vizDraw()};
-  cv.onpointerup=()=>{VZ.drag=null};
-  el.onchange=e=>{const t=e.target;if(t.id==='vzB')VZ.cfg.bays=+t.value;if(t.id==='vzR')VZ.cfg.roof=t.value;if(t.id==='vzF')VZ.cfg.format=t.value;if(t.id==='vzP')VZ.cfg.panels=t.value;vizDraw()};
-  el.onclick=async e=>{const t=e.target;if(t.id==='vzCancel'){el.hidden=true;return}if(t.id==='vzCol'){el.hidden=true;vizStart(s,pid);return}if(t.id==='vzSave')return vizSave()}}
+  cv.onpointerup=()=>{VZ.drag=null;vizDraw()};
+  el.onchange=e=>{const t=e.target;if(t.id==='vzB')VZ.cfg.bays=+t.value;if(t.id==='vzR')VZ.cfg.roof=t.value;if(t.id==='vzF')VZ.cfg.format=t.value;if(t.id==='vzP')VZ.cfg.panels=t.value;if(t.id==='vzSun')VZ.cfg.sun=+t.value;if(t.id==='vzL')VZ.cfg.light=t.value;vizDraw()};
+  el.oninput=e=>{if(e.target.id==='vzSun'){VZ.cfg.sun=+e.target.value;vizDraw()}};
+  el.onclick=async e=>{const t=e.target;if(t.id==='vzCancel'){el.hidden=true;return}if(t.id==='vzCol'){el.hidden=true;vizStart(s,pid);return}if(t.id==='vzSave')return vizSave();if(t.id==='vzReal'){VZ.cfg.real=!VZ.cfg.real;RLX.fail=false;t.setAttribute('aria-pressed',String(VZ.cfg.real));vizDraw()}}}
 function vizLayout(){const c=$('#vcv'),r=c.getBoundingClientRect(),d=devicePixelRatio||1;c.width=r.width*d;c.height=r.height*d;VZ.k=Math.min(c.width/VZ.iw,c.height/VZ.ih);VZ.ox=(c.width-VZ.iw*VZ.k)/2;VZ.oy=(c.height-VZ.ih*VZ.k)/2;vizDraw()}
 addEventListener('resize',()=>{const e=$('#viz');if(e&&!e.hidden)vizLayout()});
 function vizHandles(){const g=VZ.g;return[['A',...g.A],['B',...g.B],['H',g.A[0],g.A[1]-g.h],['D',g.A[0]+g.dv[0],g.A[1]+g.dv[1]]]}
-function vizDraw(){const c=$('#vcv'),x=c.getContext('2d');x.fillStyle='#111';x.fillRect(0,0,c.width,c.height);x.save();x.translate(VZ.ox,VZ.oy);x.scale(VZ.k,VZ.k);x.drawImage(VZ.img,0,0);drawShelter(x,VZ.g,VZ.cfg,VZ.col,VZ.iw);
+function vizDraw(){const c=$('#vcv'),x=c.getContext('2d');x.fillStyle='#111';x.fillRect(0,0,c.width,c.height);x.save();x.translate(VZ.ox,VZ.oy);x.scale(VZ.k,VZ.k);x.drawImage(VZ.img,0,0);
+  if(VZ.cfg.real&&!VZ.drag&&RLX.out&&RLX.key===realKey())x.drawImage(RLX.out,0,0,VZ.iw,VZ.ih);else{if(VZ.cfg.real){x.globalAlpha=.55;drawShelter(x,VZ.g,VZ.cfg,VZ.col,VZ.iw);x.globalAlpha=1;if(!VZ.drag)realQueue()}else drawShelter(x,VZ.g,VZ.cfg,VZ.col,VZ.iw)}
   const r=10/VZ.k*(devicePixelRatio||1);for(const[k,hx,hy]of vizHandles()){x.beginPath();if(k==='H'){x.moveTo(hx,hy-r*1.3);x.lineTo(hx+r*1.1,hy+r*0.8);x.lineTo(hx-r*1.1,hy+r*0.8);x.closePath()}else if(k==='D'){x.moveTo(hx,hy-r*1.2);x.lineTo(hx+r*1.2,hy);x.lineTo(hx,hy+r*1.2);x.lineTo(hx-r*1.2,hy);x.closePath()}else x.arc(hx,hy,r,0,7);x.fillStyle='#caff01';x.fill();x.lineWidth=r*0.3;x.strokeStyle='#000';x.stroke()}x.restore()}
 /* simple 2.5D model: front edge A→B on the ground, back edge offset by dv, posts every bay, height scaled a little smaller at the back */
 function drawShelter(x,g,cfg,col,iw){const n=cfg.bays,A=g.A,B=g.B,dv=g.dv,kb=0.9,H=g.h;const L=(a,b,t)=>[a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t];
@@ -753,8 +756,87 @@ function drawShelter(x,g,cfg,col,iw){const n=cfg.bays,A=g.A,B=g.B,dv=g.dv,kb=0.9
   // front legs (none for cantilever)
   if(!cant)for(let i=0;i<=n;i++){const a=fr(i);x.strokeStyle=leg;x.lineWidth=lw*1.4;x.beginPath();x.moveTo(...a);x.lineTo(...up(a));x.stroke();x.strokeStyle='rgba(255,255,255,.25)';x.lineWidth=lw*0.4;x.beginPath();x.moveTo(a[0]-lw*0.3,a[1]);x.lineTo(a[0]-lw*0.3,a[1]-H);x.stroke()}
   x.restore()}
-async function vizSave(){const{s,p,img,iw,ih,g,cfg,col}=VZ;const c=document.createElement('canvas');c.width=iw;c.height=ih;const x=c.getContext('2d');x.drawImage(img,0,0);drawShelter(x,g,cfg,col,iw);
-  const fs=Math.max(16,iw/55),txt=`Proposed: ${cfg.family} ${cfg.bays}-bay · ${cfg.roof} roof · ${cfg.panels} · ${col.name}${col.ss?' · stainless legs':''} – visualisation, not to scale`;x.font=`600 ${fs}px Montserrat,Arial`;const w=x.measureText(txt).width+fs*1.2;x.fillStyle='rgba(49,58,63,.88)';x.fillRect(0,ih-fs*2,Math.min(iw,w),fs*2);x.fillStyle='#caff01';x.fillRect(0,ih-fs*2,fs*0.35,fs*2);x.fillStyle='#fff';x.textBaseline='middle';x.fillText(txt,fs*0.8,ih-fs);
+/* ===== Photoreal visualisation: a three.js model of the Mono shelter, drawn with a camera matched to the four handles, lit with the photo's own light ===== */
+const RLX={r:null,out:null,key:'',timer:0,fail:false};
+const THREE_URL='https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js';
+function realStats(img){const c=document.createElement('canvas');c.width=128;c.height=Math.max(8,Math.round(128*img.height/img.width));const x=c.getContext('2d');x.drawImage(img,0,0,c.width,c.height);const d=x.getImageData(0,0,c.width,c.height).data;let s=0;for(let i=0;i<d.length;i+=4)s+=0.2126*d[i]+0.7152*d[i+1]+0.0722*d[i+2];return{lum:s/(d.length/4)/255,small:c}}
+function realTex(T,w,h,fn){const c=document.createElement('canvas');c.width=w;c.height=h;fn(c.getContext('2d'),w,h);const t=new T.CanvasTexture(c);t.encoding=T.sRGBEncoding;return t}
+async function realRender(o){const T=await loadLib(THREE_URL,'THREE');
+  const cap=2048,sc=Math.min(1,cap/Math.max(o.iw,o.ih)),W=Math.max(2,Math.round(o.iw*sc)),Hp=Math.max(2,Math.round(o.ih*sc));
+  if(!RLX.r){RLX.r=new T.WebGLRenderer({antialias:true,alpha:true,preserveDrawingBuffer:true});RLX.r.outputEncoding=T.sRGBEncoding;RLX.r.toneMapping=T.ACESFilmicToneMapping;RLX.r.shadowMap.enabled=true;RLX.r.shadowMap.type=T.PCFSoftShadowMap}
+  const R=RLX.r;R.setPixelRatio(1);R.setSize(W,Hp,false);R.setClearColor(0x000000,0);
+  const st=o.stats;R.toneMappingExposure=Math.max(.5,Math.min(1.1,.5+st.lum*.6));
+  const cfg=o.cfg,pr=o.pr,n=+cfg.bays||2,L=monoLen(n,pr.pitch||'1175'),D=monoDep(),H=monoH(pr.height),g=o.g;
+  const scene=new T.Scene();
+  const etex=new T.CanvasTexture(st.small);etex.mapping=T.EquirectangularReflectionMapping;etex.encoding=T.sRGBEncoding;
+  const pm=new T.PMREMGenerator(R);const env=pm.fromEquirectangular(etex).texture;scene.environment=env;
+  // camera: world x along the kerb (A→B), y up, z towards the back of the footway
+  const ex=[(g.B[0]-g.A[0])/L,(g.B[1]-g.A[1])/L],ey=[0,-g.h/H],ez=[g.dv[0]/D,g.dv[1]/D];
+  const r1=new T.Vector3(ex[0],ey[0],ez[0]),r2=new T.Vector3(ex[1],ey[1],ez[1]);
+  const dn=new T.Vector3().crossVectors(r1,r2).normalize();if(dn.z<0)dn.negate();
+  const zc=dn.clone().negate(),xc=r1.clone().sub(zc.clone().multiplyScalar(r1.dot(zc))).normalize(),yc=new T.Vector3().crossVectors(zc,xc);
+  const c0=new T.Vector3(L/2,H/2,D/2).add(zc.clone().multiplyScalar(30));
+  const cam=new T.OrthographicCamera();cam.matrixAutoUpdate=false;cam.matrix.makeBasis(xc,yc,zc).setPosition(c0);cam.updateMatrixWorld(true);
+  const kx=2*sc/W,ky=2*sc/Hp,M=new T.Matrix4().set(
+    kx*r1.x,kx*r1.y,kx*r1.z,kx*g.A[0]-1,
+    -ky*r2.x,-ky*r2.y,-ky*r2.z,1-ky*g.A[1],
+    dn.x/20,dn.y/20,dn.z/20,(-c0.dot(dn)-30)/20,
+    0,0,0,1);
+  cam.projectionMatrix.multiplyMatrices(M,cam.matrixWorld);cam.projectionMatrixInverse.copy(cam.projectionMatrix).invert();
+  // light
+  const over=cfg.light==='Overcast',az=(+cfg.sun||40)*Math.PI/180,el=(over?60:34)*Math.PI/180;
+  scene.add(new T.HemisphereLight(0xe4ecff,0x5d5a52,over?.8:.35));
+  const sun=new T.DirectionalLight(0xfff1dc,over?.55:2.4);sun.position.set(L/2+Math.cos(az)*Math.cos(el)*20,Math.sin(el)*20,D/2+Math.sin(az)*Math.cos(el)*20);sun.target.position.set(L/2,0,D/2);
+  sun.castShadow=true;const sc2=Math.max(L,D)+6;Object.assign(sun.shadow.camera,{left:-sc2,right:sc2,top:sc2,bottom:-sc2,near:1,far:60});sun.shadow.mapSize.set(2048,2048);sun.shadow.bias=-.0004;sun.shadow.normalBias=.02;sun.shadow.radius=over?8:2;scene.add(sun,sun.target);
+  // ground: only shadows and a soft contact shade
+  const gnd=new T.Mesh(new T.PlaneGeometry(40,40),new T.ShadowMaterial({opacity:over?.16:.42,side:T.DoubleSide}));gnd.rotation.x=-Math.PI/2;gnd.position.set(L/2,.002,D/2);gnd.receiveShadow=true;scene.add(gnd);
+  const ao=realTex(T,256,256,(x,w,h)=>{const gr=x.createRadialGradient(w/2,h/2,10,w/2,h/2,w/2);gr.addColorStop(0,'rgba(0,0,0,.55)');gr.addColorStop(1,'rgba(0,0,0,0)');x.fillStyle=gr;x.fillRect(0,0,w,h)});
+  const aom=new T.Mesh(new T.PlaneGeometry(L+.8,D+.8),new T.MeshBasicMaterial({map:ao,transparent:true,depthWrite:false,opacity:over?.75:.45,side:T.DoubleSide}));aom.rotation.x=-Math.PI/2;aom.position.set(L/2,.004,D/2);scene.add(aom);
+  // materials
+  const fc=new T.Color(o.col.col||'#313a3f').convertSRGBToLinear();
+  const mF=new T.MeshStandardMaterial({color:fc,metalness:.12,roughness:.5,envMapIntensity:.55});
+  const mLeg=o.col.ss?new T.MeshStandardMaterial({color:new T.Color('#c9cdd0').convertSRGBToLinear(),metalness:1,roughness:.22,envMapIntensity:1.4}):mF;
+  const glassP=/glass/i.test(cfg.panels),polyP=/Polycarb/.test(cfg.panels),aluP=/Aluminium/.test(cfg.panels),perf=/perforated/.test(cfg.panels);
+  const mGlass=new T.MeshPhysicalMaterial({color:new T.Color(polyP?'#eef3f4':'#dcecf1').convertSRGBToLinear(),metalness:0,roughness:polyP?.32:.03,transparent:true,opacity:polyP?.42:.17,envMapIntensity:polyP?1:2.4,clearcoat:1,clearcoatRoughness:.05,side:T.DoubleSide,depthWrite:false});
+  const perfMap=perf?realTex(T,128,128,(x,w,h)=>{x.fillStyle='#fff';x.fillRect(0,0,w,h);x.fillStyle='#000';for(let i=8;i<w;i+=16)for(let j=8;j<h;j+=16){x.beginPath();x.arc(i,j,4,0,7);x.fill()}}):null;
+  if(perfMap){perfMap.wrapS=perfMap.wrapT=T.RepeatWrapping;perfMap.repeat.set(10,14)}
+  const mAlu=new T.MeshStandardMaterial({color:fc.clone().lerp(new T.Color(1,1,1),.15),metalness:.55,roughness:.38,alphaMap:perfMap,transparent:!!perfMap,alphaTest:perfMap?.5:0,side:T.DoubleSide});
+  const mPanel=aluP?mAlu:mGlass;
+  const mLime=new T.MeshStandardMaterial({color:new T.Color('#caff01').convertSRGBToLinear(),roughness:.45,metalness:.1});
+  const mSeat=new T.MeshStandardMaterial({color:fc,metalness:.4,roughness:.35});
+  const box=(w,h,d,m,x,y,z,shadow=true)=>{const b=new T.Mesh(new T.BoxGeometry(w,h,d),m);b.position.set(x,y,z);b.castShadow=shadow;b.receiveShadow=true;b.frustumCulled=false;scene.add(b);return b};
+  const leg=.08,xs=i=>.04+(L-.08)*i/n,bayW=(L-.08)/n,top=H,base=.12,ef=/Quarter/.test(cfg.format)?460/1248:/Half/.test(cfg.format)?660/1248:/Full/.test(cfg.format)?1:0;
+  for(let i=0;i<=n;i++){box(leg,top,leg,mLeg,xs(i),top/2,.04);box(leg,top,leg,mLeg,xs(i),top/2,D-.04);box(.16,.012,.16,mLeg,xs(i),.006,.04);box(.16,.012,.16,mLeg,xs(i),.006,D-.04)}
+  // rails
+  box(L,.06,.06,mF,L/2,top-.2,D-.04);box(L,.05,.05,mF,L/2,base,D-.04);
+  // back panels and the lime mid-rail
+  for(let i=0;i<n;i++){const cx=xs(i)+bayW/2,ph=top-.2-base-.06;box(bayW-.08,ph,.012,mPanel,cx,base+.03+ph/2,D-.04,aluP);box(bayW-.08,.05,.03,mLime,cx,1.0,D-.065)}
+  // end panels
+  if(ef)[0,L].forEach(x0=>{const w=(D-.08)*ef,ph=top-.2-base-.06;box(.012,ph,w,mPanel,x0<1?xs(0):xs(n),base+.03+ph/2,D-.04-w/2,aluP);box(.03,.05,w,mLime,x0<1?xs(0)+.02:xs(n)-.02,1.0,D-.04-w/2)});
+  if(/front panels/.test(cfg.format))for(let i=0;i<n;i++){const ph=top-.2-base-.06;box(bayW*.84,ph,.012,mPanel,xs(i)+bayW/2,base+.03+ph/2,.04,aluP)}
+  // seat
+  if(cfg.seat&&cfg.seat!=='None'){const sw=Math.min(bayW*1.2,1.8),sh=/Perch/.test(cfg.seat)?.75:.45;box(sw,.04,/Perch/.test(cfg.seat)?.14:.34,mSeat,xs(0)+bayW*.55,sh,D-.27);box(.04,.3,.04,mSeat,xs(0)+bayW*.55-sw/2+.1,sh-.15,D-.12);box(.04,.3,.04,mSeat,xs(0)+bayW*.55+sw/2-.1,sh-.15,D-.12)}
+  // roof
+  const ov=.07,rw=L+ov*2,rd=D+.16,rz=D/2-.04;
+  if(/Barrel/.test(cfg.roof)){const cyl=new T.Mesh(new T.CylinderGeometry(rd*.75,rd*.75,rw,40,1,true,-0.75,1.5),new T.MeshPhysicalMaterial({color:0xe8f0f2,roughness:.25,transparent:true,opacity:.5,side:T.DoubleSide,clearcoat:1,depthWrite:false}));cyl.rotation.z=Math.PI/2;cyl.rotation.y=0;cyl.position.set(L/2,top-rd*.75*Math.cos(.75)+.02,rz);cyl.castShadow=true;scene.add(cyl);box(rw,.08,.08,mF,L/2,top,-.06);box(rw,.08,.08,mF,L/2,top,D-.02)}
+  else if(/Pitched/.test(cfg.roof)){const lift=.35,half=rd/2,ang=Math.atan2(lift,half),len=Math.hypot(lift,half);const m=new T.MeshStandardMaterial({color:0x9aa9b0,metalness:.4,roughness:.45,side:T.DoubleSide});[-1,1].forEach(s=>{const p=new T.Mesh(new T.BoxGeometry(rw,.04,len),m);p.position.set(L/2,top+lift/2,rz+s*half/2);p.rotation.x=s*ang;p.castShadow=true;p.receiveShadow=true;scene.add(p)})}
+  else{const green=/green/i.test(cfg.roof)||/Haven/.test(cfg.family);const mR=green?new T.MeshStandardMaterial({map:realTex(T,256,256,(x,w,h)=>{x.fillStyle='#4f7d26';x.fillRect(0,0,w,h);const r=(s=>()=>(s=(s*9301+49297)%233280)/233280)(7);for(let i=0;i<2400;i++){x.fillStyle=`hsl(${80+r()*40},${40+r()*30}%,${20+r()*30}%)`;x.fillRect(r()*w,r()*h,3,3)}}),roughness:1}):new T.MeshStandardMaterial({color:0xaebcc2,metalness:.35,roughness:.4});box(rw,.07,rd,mR,L/2,top+.035,rz)}
+  // fascia (deep on the Hub roof, with BUS STOP)
+  const hub=/Hub/.test(cfg.roof),fh=hub?.42:.16;box(rw,fh,.05,mF,L/2,top+.07-fh/2+.035,rz-rd/2-.02);
+  if(hub){const tt=realTex(T,1024,128,(x,w,h)=>{x.fillStyle='rgba(0,0,0,0)';x.clearRect(0,0,w,h);x.fillStyle=o.col.col==='#f1ece1'?'#313a3f':'#ffffff';x.font='700 84px Montserrat,Arial';x.textBaseline='middle';x.fillText('BUS STOP',40,h/2)});const tp=new T.Mesh(new T.PlaneGeometry(fh*8,fh),new T.MeshBasicMaterial({map:tt,transparent:true,depthWrite:false}));tp.position.set(fh*4+.1,top+.07-fh/2+.035,rz-rd/2-.05);tp.rotation.y=Math.PI;tp.scale.x=-1;scene.add(tp)}
+  R.render(scene,cam);
+  // grain matched to a photo, only where the shelter is
+  const out=document.createElement('canvas');out.width=W;out.height=Hp;const ox=out.getContext('2d');ox.drawImage(R.domElement,0,0);
+  ox.globalCompositeOperation='source-atop';const nz=document.createElement('canvas');nz.width=nz.height=128;const nx=nz.getContext('2d'),id=nx.createImageData(128,128);for(let i=0;i<id.data.length;i+=4){const v=Math.random()*255;id.data[i]=id.data[i+1]=id.data[i+2]=v;id.data[i+3]=255}nx.putImageData(id,0,0);ox.globalAlpha=.05;ox.fillStyle=ox.createPattern(nz,'repeat');ox.fillRect(0,0,W,Hp);ox.globalAlpha=1;ox.globalCompositeOperation='source-over';
+  pm.dispose();env.dispose();etex.dispose();scene.traverse(m=>{if(m.geometry)m.geometry.dispose();if(m.material){(Array.isArray(m.material)?m.material:[m.material]).forEach(mm=>{if(mm.map)mm.map.dispose();mm.dispose()})}});
+  return out}
+function realKey(){return JSON.stringify([VZ.g,VZ.cfg,VZ.col,VZ.iw])}
+function realQueue(){clearTimeout(RLX.timer);RLX.timer=setTimeout(async()=>{const k=realKey();if(RLX.key===k&&RLX.out)return;try{VZ.stats=VZ.stats||realStats(VZ.img);const out=await realRender({img:VZ.img,iw:VZ.iw,ih:VZ.ih,g:VZ.g,cfg:VZ.cfg,col:VZ.col,pr:VZ.s.prop,stats:VZ.stats});if(realKey()===k){RLX.out=out;RLX.key=k;vizDraw()}}catch(e){RLX.fail=true;VZ.cfg.real=false;const b=$('#vzReal');if(b)b.setAttribute('aria-pressed','false');toast('Photoreal view needs WebGL and an internet connection the first time – showing the simple drawing');vizDraw()}},140)}
+
+async function vizSave(){const{s,p,img,iw,ih,g,cfg,col}=VZ;const c=document.createElement('canvas');c.width=iw;c.height=ih;const x=c.getContext('2d');x.drawImage(img,0,0);let realOk=false;
+  if(cfg.real){try{VZ.stats=VZ.stats||realStats(img);const o=(RLX.out&&RLX.key===realKey())?RLX.out:await realRender({img,iw,ih,g,cfg,col,pr:s.prop,stats:VZ.stats});x.drawImage(o,0,0,iw,ih);realOk=true}catch(e){}}
+  if(!realOk)drawShelter(x,g,cfg,col,iw);
+  const fs=Math.max(16,iw/55),txt=`Proposed: ${cfg.family} ${cfg.bays}-bay · ${cfg.roof} roof · ${cfg.panels} · ${col.name}${col.ss?' · stainless legs':''} – ${realOk?'photoreal ':''}visualisation, not to scale`;x.font=`600 ${fs}px Montserrat,Arial`;const w=x.measureText(txt).width+fs*1.2;x.fillStyle='rgba(49,58,63,.88)';x.fillRect(0,ih-fs*2,Math.min(iw,w),fs*2);x.fillStyle='#caff01';x.fillRect(0,ih-fs*2,fs*0.35,fs*2);x.fillStyle='#fff';x.textBaseline='middle';x.fillText(txt,fs*0.8,ih-fs);
   const blob=await new Promise(r=>c.toBlob(r,'image/jpeg',0.9));const note=`${cfg.family} ${cfg.bays}-bay · ${col.name}`;
   if(VZ.orig&&VZ.orig.tag==='viz'){const o=VZ.orig;o.blob=blob;o.viz={src:o.viz.src,g,cfg,col};o.note=note;await put('photos',o)}
   else{const ph={id:uid(),sid:s.id,blob,orig:null,origType:'image/jpeg',w:iw,h:ih,tag:'viz',note,t:Date.now(),lat:p.lat,lon:p.lon,exif:false,ann:[],viz:{src:p.id,g,cfg,col},upO:'not sent – visualisation'};await put('photos',ph);(PH[s.id]||(PH[s.id]=[])).push(ph)}
@@ -1801,7 +1883,7 @@ addEventListener('online',()=>msSoon(1500));try{navigator.connection&&navigator.
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')msSoon(1500)});setInterval(()=>msRun(),180000);
 
 /* ---------- offline use: keep the libraries and the map tiles around the surveyed stops on the device ---------- */
-const LIBS=['https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js','https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js','https://cdnjs.cloudflare.com/ajax/libs/exceljs/4.4.0/exceljs.min.js','https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js'];
+const LIBS=['https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js','https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js','https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js','https://cdnjs.cloudflare.com/ajax/libs/exceljs/4.4.0/exceljs.min.js','https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js'];
 const OFF={busy:false};
 function offTiles(){const T=new Set(),pts=[];for(const s of SV){const g=s.gps||s.nap||s.plan;if(g&&g.lat)pts.push([+g.lat,+g.lon])}if(POS)pts.push([POS.lat,POS.lon]);
   const tx=(lo,z)=>Math.floor((lo+180)/360*2**z),ty=(la,z)=>{const r=la*Math.PI/180;return Math.floor((1-Math.log(Math.tan(r)+1/Math.cos(r))/Math.PI)/2*2**z)};
@@ -2256,7 +2338,7 @@ function installHelp(){const ua=navigator.userAgent,ios=/iPad|iPhone|iPod/.test(
    <li>Or <b>Apps › Android › Add › Web link</b> with the same URL (opens in the managed browser).</li>
    <li>Allow these sites in the browser policy: jakubext.github.io, cdnjs.cloudflare.com, fonts.googleapis.com, fonts.gstatic.com, tile.openstreetmap.org, www.google.com; and allow Location and Bluetooth for jakubext.github.io.</li></ol></details>
   <div class="posrow" style="margin:0"><button class="btn ghost sm" type="button" id="copyUrl">Copy the address</button></div>`,async e=>{if(e.target.id==='copyUrl'){try{await navigator.clipboard.writeText(url);toast('Address copied')}catch(err){toast(url,8000)}}})}
-const APP_VER='2026-12-28.10';let SWREG=null,UPD=false;
+const APP_VER='2026-12-28.11';let SWREG=null,UPD=false;
 if(!inArtifact&&'serviceWorker'in navigator&&(location.protocol==='https:'||location.hostname==='localhost')){const had=!!navigator.serviceWorker.controller;
   navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>{SWREG=r}).catch(()=>{});
   navigator.serviceWorker.addEventListener('controllerchange',()=>{if(had&&!UPD){UPD=true;location.reload()}})}
