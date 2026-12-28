@@ -44,6 +44,7 @@ textarea.ctl{min-height:84px;resize:vertical}
 .sug b{font:700 16px var(--hf)}.sug small{color:var(--mute)}.sug em{font-style:normal;font-size:13px;color:var(--mute)}.sug .btn{justify-self:start}
 .rvb{display:inline-block;color:#fff;border-radius:999px;padding:2px 9px;font:700 11px var(--bf);white-space:nowrap}
 .fitc{display:inline-block;border-radius:999px;padding:2px 9px;font:700 11px var(--bf);white-space:nowrap;background:#eef1f2}.fitc.y{background:#dff5d2;color:#24601b}.fitc.w{background:#fff0c2;color:#7a5a00}.fitc.n{background:#fbdada;color:#9b1c1f}
+.asug{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:8px;align-items:center;background:#fff7d6;border:2px solid #e0a000;border-radius:10px;padding:8px 10px;color:#000}.asug span{flex:1 1 240px}.asug small{color:#555}
 /* computer */
 #lay.split{display:grid;grid-template-columns:300px minmax(0,1fr);gap:0 18px;max-width:1640px;margin:0 auto;padding-left:max(2vw,14px)}
 #lay.split main{margin:0;max-width:none;padding-left:0}#lay.full main{max-width:none}.tbl td:first-child{white-space:nowrap}.tbl td:nth-child(2){min-width:230px}
@@ -260,6 +261,7 @@ pre.log{background:#111;color:#caff01;border-radius:8px;padding:8px;font-size:12
     <button class="tool" data-tool="dim" aria-pressed="true" type="button">↔ Dimension</button>
     <button class="tool" data-tool="text" aria-pressed="false" type="button">T Label</button>
     <button class="tool" data-tool="move" aria-pressed="false" type="button">✋ Select</button>
+    <button class="tool" id="annPlace" type="button" title="Put the survey measurements on this photo or map – you confirm first">✨ Place measurements</button>
     <button class="btn ghost sm" id="annUndo" type="button">Undo</button>
     <button class="btn sm" id="annDone" type="button">Done</button></div>
   <canvas id="acv"></canvas>
@@ -372,7 +374,7 @@ const M=[
   {k:'exL',l:'Existing shelter length',u:'m'},
   {k:'exD',l:'Existing shelter depth',u:'m'}]}];
 const MALL=M.flatMap(g=>g.items);
-const PT=[['flag','Flag / pole (start)',1],['up','Looking upstream',1],['down','Looking downstream',1],['road','From across the road',1],['footway','Footway & kerb',1],['pos','Shelter position',1],['obs','Obstructions & services',0],['power','Power source',0],['exist','Existing shelter',0],['layby','Lay-by',0],['issue','Issue',0],['other','Other',0]];
+const PT=[['flag','Flag / pole (start)',1],['up','Looking upstream',1],['down','Looking downstream',1],['road','From across the road',1],['footway','Footway & kerb',1],['pos','Shelter position',1],['obs','Obstructions & services',0],['power','Power source',0],['exist','Existing shelter',0],['layby','Lay-by',0],['issue','Issue',0],['map','Map view (to scale)',0],['other','Other',0]];
 const DEF={by:'',kerbOff:0.5,clear:1.5,endGap:0.3,maxX:2.5,maxL:5,moveWarn:15,keepOrig:true,photoFolder:'Shared libraries › Externiture › Documents › Planner – Site surveys › Moray survay',thr:[300,800,1500],pthr:[60,300],odFolder:'Shared libraries › Externiture › Documents › Planner – Site surveys › Moray survay',
  models:'Standard 2-bay; 2.7; 1.4\nStandard 3-bay; 4.0; 1.4\nStandard 4-bay; 5.3; 1.4\nNarrow 2-bay (cantilever); 2.7; 1.0\nNarrow 3-bay (cantilever); 4.0; 1.0'};
 
@@ -501,74 +503,136 @@ function thumbURL(p){const k=p.id+':'+JSON.stringify(p.ann||[]);if(URLS.has(p.id
   return renderPhoto(p,520,false).then(c=>new Promise(r=>c.toBlob(b=>{const o=URLS.get(p.id);if(o)URL.revokeObjectURL(o.u);const u=URL.createObjectURL(b);URLS.set(p.id,{k,u});r(u)},'image/jpeg',0.8)))}
 async function renderPhoto(p,maxW,stamp){const bmp=await createImageBitmap(p.blob);const k=Math.min(1,(maxW||p.w)/bmp.width);const w=Math.round(bmp.width*k),h=Math.round(bmp.height*k);
   const c=document.createElement('canvas');c.width=w;c.height=h+(stamp?Math.round(w*0.045):0);const x=c.getContext('2d');x.drawImage(bmp,0,0,w,h);bmp.close&&bmp.close();
-  drawAnn(x,p.ann||[],w,h,null);if(stamp){const s=SV.find(v=>v.id===p.sid);const sh=c.height-h;x.fillStyle='#313a3f';x.fillRect(0,h,w,sh);x.fillStyle='#caff01';x.fillRect(0,h,w,Math.max(2,sh*0.08));
+  drawAnn(x,p.ann||[],w,h,null,p.mpp?0.62:1);if(stamp){const s=SV.find(v=>v.id===p.sid);const sh=c.height-h;x.fillStyle='#313a3f';x.fillRect(0,h,w,sh);x.fillStyle='#caff01';x.fillRect(0,h,w,Math.max(2,sh*0.08));
     x.fillStyle='#fff';x.font=`600 ${Math.round(sh*0.42)}px Montserrat,Arial,sans-serif`;x.textBaseline='middle';
     const tg=(PT.find(t=>t[0]===p.tag)||[,''])[1];x.fillText([s?noOf(s):'',s&&s.f.jobNo?'Job '+s.f.jobNo:'',s?stopTitle(s):'',s&&s.nap?s.nap.atco:'',fmtDT(p.t),p.lat!=null?p.lat.toFixed(5)+', '+p.lon.toFixed(5):'',tg].filter(Boolean).join('  ·  '),sh*0.4,h+sh*0.56,w-sh*0.8)}
   return c}
 
 /* ---------- annotation drawing ---------- */
 const AU={m:1,cm:.01,mm:.001};
-function annText(a){const v=a.v!==''&&a.v!=null&&!isNaN(a.v)?(a.u==='mm'?Math.round(a.v)+' mm':a.u==='cm'?(+a.v).toFixed(1)+' cm':(+a.v).toFixed(2)+' m'):'';return v}
-function drawAnn(x,list,W,H,sel){const lw=Math.max(3,W/360),fs=Math.max(15,W/38);x.save();x.lineCap='round';x.lineJoin='round';
+function annText(a){if(a.type==='box')return a.l||'';const v0=a.v!==''&&a.v!=null&&!isNaN(a.v)?(a.u==='mm'?Math.round(a.v)+' mm':a.u==='cm'?(+a.v).toFixed(1)+' cm':(+a.v).toFixed(2)+' m'):'';return v0&&a.est?'≈ '+v0:v0}
+function drawAnn(x,list,W,H,sel,fk){fk=fk||1;const lw=Math.max(2,W/360*fk),fs=Math.max(12,W/38*fk);x.save();x.lineCap='round';x.lineJoin='round';
   for(const a of list){const x1=a.x1*W,y1=a.y1*H,x2=a.x2*W,y2=a.y2*H,on=sel===a.id;
     if(a.type==='text'){lbl(x,x1,y1,a.l||'Label','',fs,on);continue}
+    if(a.type==='box'){const P=a.pts.map(q=>[q[0]*W,q[1]*H]);x.beginPath();P.forEach((q,i)=>i?x.lineTo(...q):x.moveTo(...q));x.closePath();x.fillStyle=a.prev?'rgba(33,145,255,.25)':'rgba(33,145,255,.45)';x.fill();x.lineWidth=lw*1.4;x.strokeStyle=on?'#2191ff':'#000';if(a.prev)x.setLineDash([lw*4,lw*3]);x.stroke();x.setLineDash([]);
+      const cx=P.reduce((t,q)=>t+q[0],0)/P.length,cy=P.reduce((t,q)=>t+q[1],0)/P.length;lbl(x,cx,cy,a.l||'Shelter',a.sub||'',fs*0.8,on);continue}
+    if(a.prev)x.globalAlpha=.6;
     const dx=x2-x1,dy=y2-y1,L=Math.hypot(dx,dy)||1,nx=-dy/L,ny=dx/L,tk=fs*0.6,ah=Math.min(fs*0.8,L/3);
     const path=()=>{x.beginPath();x.moveTo(x1,y1);x.lineTo(x2,y2);x.moveTo(x1+nx*tk,y1+ny*tk);x.lineTo(x1-nx*tk,y1-ny*tk);x.moveTo(x2+nx*tk,y2+ny*tk);x.lineTo(x2-nx*tk,y2-ny*tk);
       const ux=dx/L,uy=dy/L;[[x1,y1,1],[x2,y2,-1]].forEach(([px,py,s])=>{x.moveTo(px+(ux*ah+nx*ah*0.45)*s,py+(uy*ah+ny*ah*0.45)*s);x.lineTo(px,py);x.lineTo(px+(ux*ah-nx*ah*0.45)*s,py+(uy*ah-ny*ah*0.45)*s)})};
     path();x.strokeStyle='#000';x.lineWidth=lw*2.4;x.stroke();path();x.strokeStyle=on?'#2191ff':'#caff01';x.lineWidth=lw;x.stroke();
-    lbl(x,(x1+x2)/2,(y1+y2)/2,annText(a)||'?',a.l||'',fs,on);
-    if(on){[[x1,y1],[x2,y2]].forEach(([px,py])=>{x.beginPath();x.arc(px,py,fs*0.55,0,7);x.fillStyle='rgba(33,145,255,.35)';x.fill();x.lineWidth=2;x.strokeStyle='#fff';x.stroke()})}}
+    lbl(x,(x1+x2)/2,(y1+y2)/2,annText(a)||(a.arrow?'bus →':'?'),a.l||'',fs,on);
+    if(on){[[x1,y1],[x2,y2]].forEach(([px,py])=>{x.beginPath();x.arc(px,py,fs*0.55,0,7);x.fillStyle='rgba(33,145,255,.35)';x.fill();x.lineWidth=2;x.strokeStyle='#fff';x.stroke()})}x.globalAlpha=1}
   x.restore()}
 function lbl(x,cx,cy,main,sub,fs,on){x.font=`700 ${fs}px Ubuntu,Arial,sans-serif`;const w1=x.measureText(main).width;x.font=`600 ${fs*0.62}px Montserrat,Arial,sans-serif`;const w2=sub?x.measureText(sub).width:0;
   const w=Math.max(w1,w2)+fs*0.8,h=fs*1.35+(sub?fs*0.75:0),bx=cx-w/2,by=cy-h/2;x.fillStyle=on?'#0a5fb4':'rgba(0,0,0,.82)';rr(x,bx,by,w,h,fs*0.3);x.fill();x.strokeStyle='#caff01';x.lineWidth=Math.max(1.5,fs/12);x.stroke();
   x.textAlign='center';x.textBaseline='middle';if(sub){x.fillStyle='#e8eaeb';x.fillText(sub,cx,by+fs*0.55)}x.font=`700 ${fs}px Ubuntu,Arial,sans-serif`;x.fillStyle='#caff01';x.fillText(main,cx,by+h-fs*0.68);x.textAlign='start'}
 function rr(x,a,b,w,h,r){x.beginPath();x.moveTo(a+r,b);x.arcTo(a+w,b,a+w,b+h,r);x.arcTo(a+w,b+h,a,b+h,r);x.arcTo(a,b+h,a,b,r);x.arcTo(a,b,a+w,b,r);x.closePath()}
 
+/* ---------- map view to scale: a picture of the map around the stop with known metres per pixel ---------- */
+const MERC={x:(lon,z)=>(lon+180)/360*256*2**z,y:(lat,z)=>{const r=lat*Math.PI/180;return(1-Math.log(Math.tan(r)+1/Math.cos(r))/Math.PI)/2*256*2**z}};
+async function osmView(lat,lon){const z=19,F=3,W=1280,H=960,cx=MERC.x(lon,z)*F,cy=MERC.y(lat,z)*F,T=256*F,c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d');x.fillStyle='#e8e4dc';x.fillRect(0,0,W,H);
+  x.imageSmoothingQuality='high';const tx0=Math.floor((cx-W/2)/T),tx1=Math.floor((cx+W/2)/T),ty0=Math.floor((cy-H/2)/T),ty1=Math.floor((cy+H/2)/T);let ok=0,n=0;const jobs=[];
+  for(let tx=tx0;tx<=tx1;tx++)for(let ty=ty0;ty<=ty1;ty++){n++;jobs.push(fetch(`https://tile.openstreetmap.org/${z}/${tx}/${ty}.png`,{mode:'cors',credentials:'omit'}).then(r=>{if(!r.ok)throw 0;return r.blob()}).then(createImageBitmap).then(b=>{x.drawImage(b,Math.round(tx*T-(cx-W/2)),Math.round(ty*T-(cy-H/2)),T,T);ok++}).catch(()=>{}))}
+  await Promise.all(jobs);if(!ok)throw new Error(navigator.onLine?'The map could not be loaded':'No connection and this area is not saved for offline use');
+  x.fillStyle='rgba(255,255,255,.85)';x.fillRect(W-250,H-24,250,24);x.fillStyle='#333';x.font='600 14px Arial';x.fillText('© OpenStreetMap contributors',W-240,H-7);
+  return{c,mpp:156543.03392*Math.cos(lat*Math.PI/180)/2**z/F,z,scale:F,part:ok<n}}
+async function googleView(lat,lon){if(!SET.gKey)throw new Error('Add your Google Maps key in Settings');const z=20,sc=2;
+  const r=await fetch(`https://maps.googleapis.com/maps/api/staticmap?center=${lat},${lon}&zoom=${z}&size=640x480&scale=${sc}&maptype=satellite&key=${encodeURIComponent(SET.gKey)}`,{mode:'cors',credentials:'omit'}).catch(()=>null);
+  if(!r||!r.ok)throw new Error('Google satellite image not available – the key needs “Maps Static API” enabled (and no connection means no image)');const b=await createImageBitmap(await r.blob());const c=document.createElement('canvas');c.width=b.width;c.height=b.height;c.getContext('2d').drawImage(b,0,0);
+  return{c,mpp:156543.03392*Math.cos(lat*Math.PI/180)/2**z/sc,z,scale:sc}}
+function mapViewDlg(s){const g=s.gps||s.nap||s.plan;if(!g)return toast('No position yet – get GPS or pick the stop first');
+  modal(`<div class="boxh"><h3>🗺 Map view to scale</h3><button class="btn ghost sm" data-close>Cancel</button></div><p style="margin:0">Makes a picture of the map around the stop, to scale. Lines you draw on it get their length automatically (you confirm each one), and <b>✨ Place measurements</b> puts the footway, usable length and shelter outline on it from your measurements.</p>
+   <div class="posrow" style="margin:0;flex-wrap:wrap">${SET.gKey?'<button class="btn" type="button" data-mv="g">🛰 Google satellite</button>':''}<button class="btn ${SET.gKey?'ghost':''}" type="button" data-mv="o">🗺 Street map (OpenStreetMap)</button></div>
+   <p class="nm" style="margin:0">${SET.gKey?'Satellite needs a connection and the “Maps Static API” on your Google key.':'For satellite, add a Google Maps key in Settings.'} The street map also works offline in areas saved for offline use. Scale is exact on the map; buildings on satellite lean slightly.</p>`,
+   async e=>{const b=e.target.closest('[data-mv]');if(!b)return;b.disabled=true;b.textContent='Loading…';
+     try{const lat=+g.lat,lon=+g.lon,r=b.dataset.mv==='g'?await googleView(lat,lon):await osmView(lat,lon);const blob=await new Promise(res=>r.c.toBlob(res,'image/jpeg',0.9));
+       closeModal();const f=new File([blob],'map.jpg',{type:'image/jpeg'});const keep=SET.keepOrig;SET.keepOrig=false;await addPhotos([f],'map');SET.keepOrig=keep;
+       const p=(PH[s.id]||[]).filter(x=>x.tag==='map').sort((a,b)=>b.t-a.t)[0];if(p){p.mpp=r.mpp;p.mppW=r.c.width;p.mz=r.z;p.mscale=r.scale;p.mlat=lat;p.mlon=lon;p.lat=lat;p.lon=lon;p.note=b.dataset.mv==='g'?'Google satellite':'OpenStreetMap';await put('photos',p);
+         if(r.part)toast('Some map tiles were missing (offline?) – the scale is still right',5000);UI.step='photos';render();openAnn(p.id)}}
+     catch(err){b.disabled=false;b.textContent='Try again';toast(esc(err.message),7000)}})}
 /* ---------- annotation editor ---------- */
 const AE={p:null,img:null,sel:null,tool:'dim',drag:null,hist:[],k:1,ox:0,oy:0};
-async function openAnn(pid){const s=cur();const p=(PH[s.id]||[]).find(x=>x.id===pid);if(!p)return;AE.p=p;AE.sel=null;AE.hist=[];AE.img=await createImageBitmap(p.blob);
-  $('#annT').textContent='Measurements on photo – '+((PT.find(t=>t[0]===p.tag)||[,'Photo'])[1]);$('#ann').hidden=false;annTool('dim');annLayout();annPanel()}
+async function openAnn(pid){const s=cur();const p=(PH[s.id]||[]).find(x=>x.id===pid);if(!p)return;AE.p=p;AE.sel=null;AE.hist=[];AE.prop=null;AE.img=await createImageBitmap(p.blob);
+  $('#annT').textContent=(p.mpp?'Measurements on map (to scale) – ':'Measurements on photo – ')+((PT.find(t=>t[0]===p.tag)||[,'Photo'])[1]);$('#ann').hidden=false;annTool('dim');annLayout();annPanel()}
 function annLayout(){const c=$('#acv'),r=c.getBoundingClientRect(),d=devicePixelRatio||1;c.width=r.width*d;c.height=r.height*d;const i=AE.img;AE.k=Math.min(c.width/i.width,c.height/i.height);AE.ox=(c.width-i.width*AE.k)/2;AE.oy=(c.height-i.height*AE.k)/2;annDraw()}
 function annDraw(){const c=$('#acv'),x=c.getContext('2d'),i=AE.img;x.fillStyle='#111';x.fillRect(0,0,c.width,c.height);const w=i.width*AE.k,h=i.height*AE.k;x.drawImage(i,AE.ox,AE.oy,w,h);x.save();x.translate(AE.ox,AE.oy);
-  const fsW=Math.max(w,700);drawAnn(x,AE.p.ann,w,h,AE.sel);x.restore()}
+  const fsW=Math.max(w,700);drawAnn(x,AE.p.ann,w,h,AE.sel,AE.p.mpp?0.62:1);x.restore()}
 function annPt(e){const c=$('#acv'),r=c.getBoundingClientRect(),d=c.width/r.width;const w=AE.img.width*AE.k,h=AE.img.height*AE.k;return{x:Math.min(1,Math.max(0,((e.clientX-r.left)*d-AE.ox)/w)),y:Math.min(1,Math.max(0,((e.clientY-r.top)*d-AE.oy)/h))}}
 function annHit(pt){const w=AE.img.width*AE.k,h=AE.img.height*AE.k,tol=26*(devicePixelRatio||1);let best=null,bd=tol;
-  for(const a of AE.p.ann){const P=[[a.x1,a.y1,'1'],[a.x2,a.y2,'2']];if(a.type!=='text')for(const[px,py,end]of P){const d=Math.hypot((px-pt.x)*w,(py-pt.y)*h);if(d<bd){bd=d;best={a,end}}}
+  for(const a of AE.p.ann){const P=[[a.x1,a.y1,'1'],[a.x2,a.y2,'2']];if(a.type!=='text')if(a.type!=='box')for(const[px,py,end]of P){const d=Math.hypot((px-pt.x)*w,(py-pt.y)*h);if(d<bd){bd=d;best={a,end}}}
+    if(a.type==='box'){const cx=a.pts.reduce((t,q)=>t+q[0],0)/4,cy=a.pts.reduce((t,q)=>t+q[1],0)/4,dm=Math.hypot((cx-pt.x)*w,(cy-pt.y)*h);if(dm<bd*2.2){bd=dm/2.2;best={a,end:'m'}}continue}
     const mx=a.type==='text'?a.x1:(a.x1+a.x2)/2,my=a.type==='text'?a.y1:(a.y1+a.y2)/2,dm=Math.hypot((mx-pt.x)*w,(my-pt.y)*h);if(dm<bd*1.6){bd=dm/1.6;best={a,end:'m'}}}
   return best}
 function annTool(t){AE.tool=t;$$('#ann .tool').forEach(b=>b.setAttribute('aria-pressed',b.dataset.tool===t))}
 const annSnap=()=>{AE.hist.push(JSON.stringify(AE.p.ann));if(AE.hist.length>40)AE.hist.shift()};
 $('#acv').addEventListener('pointerdown',e=>{e.preventDefault();$('#acv').setPointerCapture(e.pointerId);const pt=annPt(e),hit=annHit(pt);
-  if(hit&&(AE.tool==='move'||hit.end!=='m'||AE.sel===hit.a.id)){annSnap();AE.sel=hit.a.id;AE.drag={a:hit.a,end:hit.end,pt,o:{...hit.a}};annDraw();annPanel();return}
+  if(hit&&(AE.tool==='move'||hit.end!=='m'||AE.sel===hit.a.id)){annSnap();AE.sel=hit.a.id;AE.drag={a:hit.a,end:hit.end,pt,o:{...hit.a,pts:hit.a.pts&&hit.a.pts.map(q=>[...q])}};annDraw();annPanel();return}
   if(hit&&AE.tool!=='move'){AE.sel=hit.a.id;annDraw();annPanel();return}
   if(AE.tool==='text'){annSnap();const a={id:uid(),type:'text',x1:pt.x,y1:pt.y,x2:pt.x,y2:pt.y,l:'',v:'',u:LU()};AE.p.ann.push(a);AE.sel=a.id;annDraw();annPanel(true);return}
   if(AE.tool==='dim'){annSnap();const a={id:uid(),type:'dim',x1:pt.x,y1:pt.y,x2:pt.x,y2:pt.y,l:'',v:'',u:LU(),mk:''};AE.p.ann.push(a);AE.sel=a.id;AE.drag={a,end:'2',pt,o:{...a},fresh:true};annDraw()}
   else{AE.sel=null;annDraw();annPanel()}});
 $('#acv').addEventListener('pointermove',e=>{const D=AE.drag;if(!D)return;const pt=annPt(e);
-  if(D.end==='1'){D.a.x1=pt.x;D.a.y1=pt.y}else if(D.end==='2'){D.a.x2=pt.x;D.a.y2=pt.y}else{const dx=pt.x-D.pt.x,dy=pt.y-D.pt.y;D.a.x1=D.o.x1+dx;D.a.y1=D.o.y1+dy;D.a.x2=D.o.x2+dx;D.a.y2=D.o.y2+dy}annDraw()});
-$('#acv').addEventListener('pointerup',()=>{const D=AE.drag;AE.drag=null;if(!D)return;if(D.fresh){const w=AE.img.width*AE.k,h=AE.img.height*AE.k;if(Math.hypot((D.a.x2-D.a.x1)*w,(D.a.y2-D.a.y1)*h)<20*(devicePixelRatio||1)){AE.p.ann=AE.p.ann.filter(x=>x!==D.a);AE.hist.pop();AE.sel=null;annDraw();annPanel();return}annPanel(true)}else annPanel();savePhoto(AE.p)});
-function annPanel(focus){const a=AE.p.ann.find(x=>x.id===AE.sel),P=$('#annP');
-  if(!a){P.innerHTML=`<div class="nm" style="grid-column:1/-1">${AE.p.ann.length?'Tap a line or label to change it. ':''}<b>↔ Dimension:</b> drag from one end of the thing you measured to the other, then type the value or shoot it with the laser. <b>T Label:</b> tap to place a note.</div>`;return}
+  if(D.end==='1'){D.a.x1=pt.x;D.a.y1=pt.y}else if(D.end==='2'){D.a.x2=pt.x;D.a.y2=pt.y}else{const dx=pt.x-D.pt.x,dy=pt.y-D.pt.y;if(D.a.pts)D.a.pts=D.o.pts.map(q=>[q[0]+dx,q[1]+dy]);D.a.x1=D.o.x1+dx;D.a.y1=D.o.y1+dy;D.a.x2=D.o.x2+dx;D.a.y2=D.o.y2+dy}annDraw()});
+$('#acv').addEventListener('pointerup',()=>{const D=AE.drag;AE.drag=null;if(!D)return;if(D.fresh){const w=AE.img.width*AE.k,h=AE.img.height*AE.k;if(Math.hypot((D.a.x2-D.a.x1)*w,(D.a.y2-D.a.y1)*h)<20*(devicePixelRatio||1)){AE.p.ann=AE.p.ann.filter(x=>x!==D.a);AE.hist.pop();AE.sel=null;annDraw();annPanel();return}annPanel(!annScale(D.a))}else annPanel();savePhoto(AE.p)});
+/* ---- scale: from the map (known metres per pixel) or from lines already measured on this photo ---- */
+function annScale(skip){const p=AE.p,iw=AE.img.width,ih=AE.img.height;if(p.mpp)return{mpp:p.mpp*(p.mppW||iw)/iw,src:'map'};
+  const r=p.ann.filter(a=>a.type==='dim'&&a!==skip&&!a.est&&a.v!==''&&a.v!=null&&!isNaN(a.v)).map(a=>{const px=Math.hypot((a.x2-a.x1)*iw,(a.y2-a.y1)*ih);return px>5?a.v*AU[a.u]/px:null}).filter(Boolean);
+  if(!r.length)return null;return{mpp:r.reduce((t,v)=>t+v,0)/r.length,src:'photo',n:r.length}}
+function annLenM(a,sc){const iw=AE.img.width,ih=AE.img.height;return Math.hypot((a.x2-a.x1)*iw,(a.y2-a.y1)*ih)*sc.mpp}
+const toU=(m,u)=>u==='mm'?Math.round(m*1000):u==='cm'?+(m*100).toFixed(1):+m.toFixed(2);
+function sugHTML(a){if(a.type!=='dim')return'';const sc=annScale(a);if(!sc)return'';const mtr=annLenM(a,sc),v=toU(mtr,a.u||LU());
+  if(a.v!==''&&a.v!=null){if(!a.auto||Math.abs(a.v*AU[a.u]-mtr)<0.01)return'';return`<div class="asug"><span>Line moved – from the ${sc.src==='map'?'map scale':'photo scale'} it is now <b>${a.est?'≈ ':''}${v} ${a.u}</b>.</span><button type="button" class="btn sm" id="sgYes">Update</button></div>`}
+  return`<div class="asug"><span>${sc.src==='map'?`📏 From the map scale this line is <b>${v} ${a.u||LU()}</b>.`:`📏 Estimated from ${sc.n} measured line${sc.n>1?'s':''} on this photo: <b>≈ ${v} ${a.u||LU()}</b> <small>(only reliable on the same surface and distance – photos have perspective)</small>`} Insert it?</span><button type="button" class="btn sm" id="sgYes">Insert</button><button type="button" class="btn ghost sm" id="sgNo">I’ll type it</button></div>`}
+/* ---- automatic placing: proposals are drawn dashed until you confirm ---- */
+const brgDeg=b=>{const i=BEARINGS.indexOf(String(b||'').toUpperCase());return i<0?null:i*45};
+function placeProposals(){const s=cur(),p=AE.p,iw=AE.img.width,ih=AE.img.height,m=s.m,mod=models().find(x=>x.n===s.model),out=[],have=new Set(p.ann.map(a=>a.mk).filter(Boolean));
+  const mkDim=(k,ax,ay,bx,by,lab)=>{const d=MALL.find(x=>x.k===k);const u=fu(d)==='mm'?'mm':'m';out.push({id:uid(),type:'dim',x1:ax/iw,y1:ay/ih,x2:bx/iw,y2:by/ih,l:lab||d.l,v:toU(m[k]*(d.u==='mm'?0.001:1),u),u,mk:k,prev:true})};
+  if(p.mpp){const brg=brgDeg(s.f.bearing||(s.nap&&s.nap.bearing));if(brg==null)return{err:'Set the direction the bus travels (Stop & location › Bus direction) – it decides which side the footway is on.'};
+    const mpp=p.mpp*(p.mppW||iw)/iw,th=brg*Math.PI/180,d=[Math.sin(th),-Math.cos(th)],lf=[d[1],-d[0]];/* UK: footway is on the bus's left */
+    let c=[iw/2,ih/2];const g=s.gps||s.nap||s.plan;if(g&&p.mlat!=null){const f=256*2**p.mz*(p.mscale||1)*iw/(p.mppW||iw);c=[iw/2+(MERC.x(+g.lon,0)-MERC.x(p.mlon,0))/256*f,ih/2+(MERC.y(+g.lat,0)-MERC.y(p.mlat,0))/256*f]}
+    const P=(base,along,side)=>[base[0]+(d[0]*along+lf[0]*side)/mpp,base[1]+(d[1]*along+lf[1]*side)/mpp];
+    const len=m.len??(mod?mod.L+2*SET.endGap:null),fw=m.fw;
+    {const q=P(c,1.2,(fw||3)+1.8);out.push({id:uid(),type:'text',x1:q[0]/iw,y1:q[1]/ih,x2:q[0]/iw,y2:q[1]/ih,l:'Bus stop pole ↓',v:'',u:'m',prev:true})}
+    const ar=P(c,-(len||8)-3,-5.5),ar2=P(c,3,-5.5);out.push({id:uid(),type:'dim',x1:ar[0]/iw,y1:ar[1]/ih,x2:ar2[0]/iw,y2:ar2[1]/ih,l:'Bus direction (keeps left)',v:'',u:'m',prev:true,arrow:1});
+    if(len!=null&&m.len!=null&&!have.has('len')){const a=P(c,-len,-1.6),b=P(c,0,-1.6);mkDim('len',...a,...b)}
+    if(fw!=null&&!have.has('fw')){const a=P(c,-(len||8)-1,0),b=P(c,-(len||8)-1,fw);mkDim('fw',...a,...b)}
+    if(m.lbDep!=null&&LAYBY(s)&&!have.has('lbDep')){const a=P(c,1.5,0),b=P(c,1.5,-m.lbDep);mkDim('lbDep',...a,...b)}
+    if(mod){const rev=/Kerbside/.test(s.f.orient||''),off=rev?SET.kerbOff:(fw!=null?Math.max(SET.kerbOff,fw-mod.D-0.05):SET.kerbOff+SET.clear),st=-(m.dPole??1)-mod.L;
+      const pts=[P(c,st,off),P(c,st+mod.L,off),P(c,st+mod.L,off+mod.D),P(c,st,off+mod.D)].map(q=>[q[0]/iw,q[1]/ih]);out.push({id:uid(),type:'box',pts,x1:pts[0][0],y1:pts[0][1],x2:pts[2][0],y2:pts[2][1],l:mod.n,sub:mod.L+' × '+mod.D+' m',v:'',u:'m',prev:true})}
+    return{list:out,how:`Placed from the stop position and the bus direction ${esc(s.f.bearing||s.nap.bearing)} – UK traffic keeps left, so the footway is drawn on the bus’s left. Measurements you have not taken yet are left out.`}}
+  const sc=annScale();const keys=MALL.filter(d=>d.u!=='%'&&m[d.k]!=null&&!have.has(d.k));if(!keys.length)return{err:'Every survey measurement is already on this photo (or none has been taken yet).'};
+  keys.forEach((d,i)=>{const mtr=m[d.k]*(d.u==='mm'?0.001:1);const L=Math.min(iw*0.7,Math.max(iw*0.12,sc?mtr/sc.mpp:iw*0.3));const y=ih*(0.12+0.76*(i+0.5)/keys.length),x=iw/2;mkDim(d.k,x-L/2,y,x+L/2,y)});
+  return{list:out,how:`${keys.length} measurement${keys.length>1?'s':''} from the survey, stacked in the middle${sc?' and sized to the photo scale':''}. After inserting, drag each line to where it was measured (✋ Select, then drag the label or the ends).`}}
+function placeStart(){const r=placeProposals();if(r.err)return toast(r.err,6000);AE.prop=r.list;AE.p.ann.push(...r.list);AE.sel=null;annDraw();
+  $('#annP').innerHTML=`<div class="asug" style="grid-column:1/-1"><span><b>Insert ${r.list.filter(a=>a.type!=='text'&&!a.arrow).length} measurement${r.list.length>1?'s':''} shown dashed?</b><br><small>${r.how}</small></span><button type="button" class="btn sm" id="plYes">Insert</button><button type="button" class="btn ghost sm" id="plNo">Cancel</button></div>`}
+function placeEnd(ok){const L=AE.prop||[];AE.prop=null;if(ok){annSnap();L.forEach(a=>delete a.prev)}else AE.p.ann=AE.p.ann.filter(a=>!L.includes(a));annDraw();annPanel();if(ok){savePhoto(AE.p);toast('Inserted – drag them into place if needed')}}
+function annPanel(focus){if(AE.prop)return;const a=AE.p.ann.find(x=>x.id===AE.sel),P=$('#annP');
+  if(!a){const sc=annScale();P.innerHTML=`<div class="nm" style="grid-column:1/-1">${sc?`<b>Scale: ${sc.src==='map'?'from the map – new lines get their length automatically (you confirm each one)':'from '+sc.n+' measured line'+(sc.n>1?'s':'')+' – new lines get an estimate'}.</b> `:'Measure one line with the laser or tape and the app can estimate the others. '}${AE.p.ann.length?'Tap a line or label to change it. ':''}<b>↔ Dimension:</b> drag from one end of the thing you measured to the other, then type the value or shoot it with the laser. <b>T Label:</b> tap to place a note.</div>`;return}
   const s=cur(),mk=a.mk||'';
-  P.innerHTML=`<label>Label<input class="ctl" id="aL" value="${esc(a.l)}" placeholder="e.g. Footway width"></label>
+  if(a.type==='box'){P.innerHTML=`<div class="nm" style="grid-column:1/-1"><b>${esc(a.l)}</b> ${esc(a.sub||'')} – drag it to move. </div><button class="btn warn sm" id="aDel" type="button">Delete</button>`;return}
+  P.innerHTML=sugHTML(a)+`<label>Label<input class="ctl" id="aL" value="${esc(a.l)}" placeholder="e.g. Footway width"></label>
    ${a.type==='text'?'<div></div>':`<label>Value<div style="display:flex;gap:4px"><input class="ctl" id="aV" inputmode="decimal" value="${a.v===''||a.v==null?'':esc(a.v)}" placeholder="${LZ.dev?'shoot laser…':'0.00'}" style="font-weight:700;font-size:18px"><select class="ctl" id="aU" style="width:74px">${['m','cm','mm'].map(u=>`<option ${a.u===u?'selected':''}>${u}</option>`).join('')}</select></div></label>
    <label>Also save as measurement<select class="ctl" id="aM"><option value="">— no —</option>${MALL.filter(m=>m.u!=='%').map(m=>`<option value="${m.k}" ${mk===m.k?'selected':''}>${esc(m.l)}${s.m[m.k]!=null?' ('+fmtM(m,s.m[m.k])+')':''}</option>`).join('')}</select></label>`}
    <button class="btn warn sm" id="aDel" type="button">Delete</button>
    <div class="qk">${(a.type==='text'?['Kerb','Back of footway','Tree','Lamp column','Cabinet','Chamber','Driveway','Proposed shelter','Gully','Bus stop pole']:['Footway width','Usable length','Kerb height','To obstruction','To driveway','Lay-by depth','Lay-by length','Shelter position','Clear width']).map(t=>`<button type="button" data-q="${esc(t)}">${esc(t)}</button>`).join('')}</div>`;
   if(focus){const f=a.type==='text'?$('#aL'):$('#aV');setTimeout(()=>f&&f.focus(),30)}}
 $('#annP').addEventListener('input',e=>{const a=AE.p.ann.find(x=>x.id===AE.sel);if(!a)return;const t=e.target;
-  if(t.id==='aL')a.l=t.value;if(t.id==='aV'){const v=parseLen(t.value,a.u);a.v=v==null?'':v.val;if(v&&v.u)a.u=v.u}annDraw();savePhoto(AE.p)});
+  if(t.id==='aL')a.l=t.value;if(t.id==='aV'){const v=parseLen(t.value,a.u);a.v=v==null?'':v.val;if(v&&v.u)a.u=v.u;a.est=false;a.auto=null}annDraw();savePhoto(AE.p)});
 $('#annP').addEventListener('change',e=>{const a=AE.p.ann.find(x=>x.id===AE.sel);if(!a)return;const t=e.target;
   if(t.id==='aU'){a.u=t.value;annDraw()}if(t.id==='aM'){a.mk=t.value;const m=MALL.find(x=>x.k===a.mk);if(m&&!a.l)a.l=m.l;annPanel()}
   if(t.id==='aV'){const v=parseLen(t.value,a.u);if(v){a.v=v.val;a.u=v.u||a.u;t.value=a.v}}
   syncAnnMeas(a);annDraw();savePhoto(AE.p)});
-$('#annP').addEventListener('click',e=>{const a=AE.p.ann.find(x=>x.id===AE.sel);if(!a)return;
+$('#annP').addEventListener('click',e=>{if(e.target.id==='plYes')return placeEnd(true);if(e.target.id==='plNo')return placeEnd(false);const a=AE.p.ann.find(x=>x.id===AE.sel);if(!a)return;
+  if(e.target.id==='sgYes'){const sc=annScale(a);if(sc){annSnap();a.u=a.u||LU();a.v=toU(annLenM(a,sc),a.u);a.est=sc.src==='photo';a.auto=sc.src;syncAnnMeas(a);annDraw();annPanel();savePhoto(AE.p)}return}
+  if(e.target.id==='sgNo'){const f=$('#aV');$('.asug')&&$('.asug').remove();f&&f.focus();return}
   if(e.target.id==='aDel'){annSnap();AE.p.ann=AE.p.ann.filter(x=>x!==a);AE.sel=null;annDraw();annPanel();savePhoto(AE.p)}
   const q=e.target.closest('[data-q]');if(q){a.l=q.dataset.q;const m=MALL.find(x=>x.l.toLowerCase().startsWith(q.dataset.q.toLowerCase().slice(0,8)));if(m&&a.type!=='text'&&!a.mk)a.mk=m.k;annPanel();annDraw();syncAnnMeas(a);savePhoto(AE.p)}});
 function syncAnnMeas(a){if(!a.mk||a.v===''||a.v==null)return;const s=cur(),m=MALL.find(x=>x.k===a.mk);if(!m)return;const meters=a.v*AU[a.u];s.m[m.k]=m.u==='mm'?Math.round(meters*1000):+meters.toFixed(3);(s.msrc||(s.msrc={}))[m.k]='photo';saveSurvey(s)}
 $$('#ann .tool').forEach(b=>b.addEventListener('click',()=>annTool(b.dataset.tool)));
-$('#annUndo').addEventListener('click',()=>{if(!AE.hist.length)return;AE.p.ann=JSON.parse(AE.hist.pop());AE.sel=null;annDraw();annPanel();savePhoto(AE.p)});
-$('#annDone').addEventListener('click',()=>{$('#ann').hidden=true;AE.img&&AE.img.close&&AE.img.close();savePhoto(AE.p,true);render()});
+$('#annPlace').addEventListener('click',()=>{if(AE.prop)return;placeStart()});
+$('#annUndo').addEventListener('click',()=>{if(AE.prop)placeEnd(false);if(!AE.hist.length)return;AE.p.ann=JSON.parse(AE.hist.pop());AE.sel=null;annDraw();annPanel();savePhoto(AE.p)});
+$('#annDone').addEventListener('click',()=>{if(AE.prop)placeEnd(false);$('#ann').hidden=true;AE.img&&AE.img.close&&AE.img.close();savePhoto(AE.p,true);render()});
 addEventListener('resize',()=>{if(!$('#ann').hidden)annLayout()});
 const phT={};function savePhoto(p,now){clearTimeout(phT[p.id]);const sv=SV.find(x=>x.id===p.sid);if(sv){sv.upd=Date.now();put('surveys',sv)}msSoon();const go=()=>put('photos',p);if(now)return go();phT[p.id]=setTimeout(go,300)}
 
@@ -835,7 +899,7 @@ meas:s=>{const ph=phSorted(s);return`<div class="lzbar"><span>Laser:</span><b id
 photos:s=>{const ph=PH[s.id]||[];const RQ=PT.filter(t=>t[2]),got=RQ.filter(t=>ph.some(p=>p.tag===t[0])).length;return sec('Photos',`<div class="chkh"><b>Required photos ${got} / ${RQ.length}</b><span class="nm">tap a tile to take that photo</span></div>
   <div class="chk">${RQ.map(t=>{const n=ph.filter(p=>p.tag===t[0]).length;return`<label class="${n?'ok':''}">${n?'✓ ':'📷 '}${esc(t[1])}<small>${n?n+' photo'+(n>1?'s':'')+' · tap for another':'not taken yet'}</small><input type="file" accept="image/*" capture="environment" data-camtag="${t[0]}"></label>`}).join('')}</div>
   <div class="chkh"><b>Other photos</b><span class="nm">pick a label, then take or add photos</span></div><div class="ptags">${PT.map(t=>{const has=ph.some(p=>p.tag===t[0]);return`<button type="button" class="ptag ${has?'has':t[2]?'need':''}" data-ptag="${t[0]}" aria-pressed="${UI.ptag===t[0]}">${esc(t[1])}</button>`}).join('')}</div>
-  <div class="shoot"><label class="shootb">📷 Take photo<small>${esc((PT.find(t=>t[0]===UI.ptag)||[,''])[1])}</small><input type="file" accept="image/*" capture="environment" id="cam"></label><label class="shootb alt">🖼 From gallery<small>several at once</small><input type="file" accept="image/*" multiple id="gal"></label></div>
+  <div class="shoot"><label class="shootb">📷 Take photo<small>${esc((PT.find(t=>t[0]===UI.ptag)||[,''])[1])}</small><input type="file" accept="image/*" capture="environment" id="cam"></label><label class="shootb alt">🖼 From gallery<small>several at once</small><input type="file" accept="image/*" multiple id="gal"></label><button type="button" class="shootb alt" id="mapView">🗺 Map view to scale<small>measure on the map</small></button></div>
   ${!ph.some(p=>p.tag==='flag')?'<p class="nm">Tip: start with a photo of the bus stop flag – it records the start time.</p>':''}
   <div class="gal">${ph.sort((a,b)=>a.t-b.t).map(p=>`<div class="ph" data-pid="${p.id}"><img alt="${esc((PT.find(t=>t[0]===p.tag)||[,''])[1])}" data-annp="${p.id}"><div class="pb">
    <select class="ctl" data-ptagset="${p.id}">${PT.map(t=>`<option value="${t[0]}" ${p.tag===t[0]?'selected':''}>${esc(t[1])}</option>`).join('')}</select>
@@ -905,6 +969,10 @@ function drawSketch(s,forExport){const svg=forExport||$('#sketch');if(!svg)retur
   if(lay){const bx=(W-lbL*sc)/2;g+=`<rect x="${bx}" y="${yK}" width="${lbL*sc}" height="${lbD*sc}" fill="#6c777c"/><line x1="${bx}" y1="${yR}" x2="${bx+lbL*sc}" y2="${yR}" stroke="#fff" stroke-width="2" stroke-dasharray="4 4"/><text x="${bx+8}" y="${yK+16}" fill="#fff" font-size="11" font-family="Montserrat">bus lay-by</text>`;
     dimL(bx,yR+14,bx+lbL*sc,yR+14,'lbBay');lab('lbBay',bx+lbL*sc/2,yR+14);dimL(bx+lbL*sc+14,yK,bx+lbL*sc+14,yR,'lbDep');lab('lbDep',bx+lbL*sc+20,(yK+yR)/2,'start');if(m.lbLen!=null||live){lab('lbLen',bx-10,yK+lbD*sc/2,'end')}}
   const yC=yR+(H-yR)/2;g+=`<line x1="0" y1="${yC}" x2="${W}" y2="${yC}" stroke="#fff" stroke-width="2" stroke-dasharray="18 14"/>`;
+  /* UK: traffic keeps left – the lane next to our kerb runs left → right, the far lane right → left */
+  const arr=(xa,y,dir)=>{const L=60;g+=`<g opacity=".75"><line x1="${xa}" y1="${y}" x2="${xa+dir*L}" y2="${y}" stroke="#fff" stroke-width="3"/><path d="M${xa+dir*L} ${y} l${-dir*12} -7 v14 z" fill="#fff"/></g>`};
+  const yN=(yR+yC)/2,yF=(yC+H)/2;arr(W*0.22,yN,1);arr(W*0.62,yN,1);arr(W*0.42,yF,-1);arr(W*0.82,yF,-1);
+  g+=`<text x="70" y="${yN-10}" fill="#fff" font-size="11" font-family="Montserrat">approach ›</text><text x="${W-110}" y="${yN-10}" fill="#fff" font-size="11" text-anchor="end" font-family="Montserrat">› departure</text>`;
   // crossing (left) + junction (right)
   g+=`<g opacity=".9">${[0,1,2,3,4].map(i=>`<rect x="${14+i*9}" y="${yR+6}" width="5" height="${H-yR-12}" fill="#fff"/>`).join('')}</g>`;lab('dCross',40,yR+(H-yR)*0.3);
   g+=`<text x="${W-10}" y="${yR+18}" fill="#fff" font-size="11" text-anchor="end" font-family="Montserrat">junction ›</text>`;lab('dJunc',W-40,yR+38);
@@ -915,23 +983,24 @@ function drawSketch(s,forExport){const svg=forExport||$('#sketch');if(!svg)retur
   g+=`<line x1="0" y1="${yK}" x2="${W}" y2="${yK}" stroke="#000" stroke-width="5"/><text x="8" y="${yK-6}" font-size="11" font-family="Montserrat" fill="#313a3f">kerb</text><text x="${x0}" y="${top-34}" font-size="11" font-family="Montserrat" fill="#313a3f">${esc(s.f.boundary||'back of footway')}</text>`;
   lab('kerbH',x1+14,yK-14,'start');
   // shelter + clear path
-  let sx=x0+len*sc*0.35,sw=(mod?mod.L:3)*sc,sd=(mod?mod.D:1.4)*sc,rev=/Kerbside/.test(s.f.orient||''),sy=rev?yK-(SET.kerbOff+(mod?mod.D:1.4))*sc:top+0.05*sc;sx=Math.min(sx,x1-sw-6);
+  let sx=x0+len*sc*0.22,sw=(mod?mod.L:3)*sc,sd=(mod?mod.D:1.4)*sc,rev=/Kerbside/.test(s.f.orient||''),sy=rev?yK-(SET.kerbOff+(mod?mod.D:1.4))*sc:top+0.05*sc;sx=Math.min(sx,x1-sw-6);
   if(mod){const ok=fitCheck(s).v;g+=`<rect x="${sx}" y="${sy}" width="${sw}" height="${sd}" fill="${ok==='n'?'#c42b30':'#2191ff'}" fill-opacity=".85" stroke="#000" stroke-width="1.5"/><text x="${sx+sw/2}" y="${sy+sd/2+4}" fill="#fff" font-size="11" font-weight="700" text-anchor="middle" font-family="Montserrat">${esc(sw>mod.n.length*6.8?mod.n:mod.L+' × '+mod.D+' m')}</text>`;
     const cy1=rev?top:sy+sd,cy2=rev?sy:yK;if(cy2-cy1>14)g+=`<rect x="${sx}" y="${cy1}" width="${sw}" height="${cy2-cy1}" fill="#caff01" fill-opacity=".45"/><text x="${sx+sw/2}" y="${(cy1+cy2)/2+4}" font-size="10" text-anchor="middle" font-family="Montserrat">clear ${((cy2-cy1)/sc).toFixed(2)} m</text>`}
   else g+=`<rect x="${sx}" y="${sy}" width="${sw}" height="${sd}" fill="none" stroke="#2191ff" stroke-width="2" stroke-dasharray="6 4"/><text x="${sx+sw/2}" y="${sy+sd/2+4}" fill="#0a5fb4" font-size="11" text-anchor="middle" font-family="Montserrat">shelter?</text>`;
   // stop pole + distance to shelter
-  const px=Math.max(x0+10,sx-Math.max(30,(m.dPole??1.5)*sc)),py=yK-12;g+=`<circle cx="${px}" cy="${py}" r="7" fill="#fff" stroke="#000" stroke-width="2"/><text x="${px}" y="${py+4}" font-size="9" font-weight="700" text-anchor="middle" font-family="Montserrat">P</text>`;
-  dimL(px,py-16,sx,py-16,'dPole');lab('dPole',(px+sx)/2,py-30);
+  /* UK practice: the flag marks where the bus front door stops (downstream end), the shelter sits behind it */
+  const px=Math.min(x1-10,sx+sw+Math.max(30,(m.dPole??1.5)*sc)),py=yK-12;g+=`<circle cx="${px}" cy="${py}" r="7" fill="#fff" stroke="#000" stroke-width="2"/><text x="${px}" y="${py+4}" font-size="9" font-weight="700" text-anchor="middle" font-family="Montserrat">P</text>`;
+  dimL(sx+sw,py-16,px,py-16,'dPole');lab('dPole',(px+sx+sw)/2,py-30);
   // obstruction (tree) right of shelter
-  const ox=Math.min(x1+40,sx+sw+Math.max(34,(m.dObs??1)*sc)),oy=top+fw*sc*0.45;g+=`<circle cx="${ox}" cy="${oy}" r="11" fill="#6f9a00" stroke="#000" stroke-width="1.5"/><text x="${ox}" y="${oy+22}" font-size="10" text-anchor="middle" font-family="Montserrat">obstruction</text>`;
-  dimL(sx+sw,oy,ox-11,oy,'dObs');lab('dObs',(sx+sw+ox)/2,oy-16);
+  const ox=Math.max(x0-40,sx-Math.max(34,(m.dObs??1)*sc)),oy=top+fw*sc*0.45;g+=`<circle cx="${ox}" cy="${oy}" r="11" fill="#6f9a00" stroke="#000" stroke-width="1.5"/><text x="${ox}" y="${oy+22}" font-size="10" text-anchor="middle" font-family="Montserrat">obstruction</text>`;
+  dimL(ox+11,oy,sx,oy,'dObs');lab('dObs',(sx+ox)/2,oy-16);
   // driveway on kerb, left end
   g+=`<rect x="${x0-58}" y="${yK-4}" width="40" height="8" fill="#e0a100" stroke="#000"/><text x="${x0-38}" y="${yK-10}" font-size="10" text-anchor="middle" font-family="Montserrat">driveway</text>`;lab('dDrive',x0-38,yK+22);
   // dims of footway
   dimL(x0,top-18,x1,top-18,'len');lab('len',(x0+x1)/2,top-18);dimL(x0-14,top,x0-14,yK,'fw');lab('fw',x0-20,(top+yK)/2,'end');
   if(m.pinch!=null||live){lab('pinch',x1+14,top+14,'start');0}
   lab('gx',x0+8,top+20,'start');lab('gl',x0+8,top+54,'start');
-  const b=s.f.bearing||(s.nap&&s.nap.bearing)||'';g+=`<text x="${W/2}" y="${H-8}" fill="#caff01" font-size="13" font-weight="700" text-anchor="middle" font-family="Montserrat">bus → ${esc(b)}</text>`;
+  const b=s.f.bearing||(s.nap&&s.nap.bearing)||'';g+=`<text x="${W/2}" y="${H-8}" fill="#caff01" font-size="13" font-weight="700" text-anchor="middle" font-family="Montserrat">bus → ${esc(b)} · UK: traffic keeps left, footway on the bus’s left</text>`;
   svg.setAttribute('viewBox',`0 0 ${W} ${H}`);svg.innerHTML=g+L;return svg}
 
 /* signature */
@@ -959,6 +1028,7 @@ $('#main').addEventListener('click',async e=>{const t=e.target,s=cur();
   const lub=t.closest('[data-lu]');if(lub){SET.lu=lub.dataset.lu;saveSet();const y=scrollY;render();scrollTo(0,y);toast(`Lengths shown and typed in ${SET.lu==='mm'?'millimetres':'metres'}`);return}
   if(t.id==='qTog'){SET.quick=!SET.quick;saveSet();const y=scrollY;render();scrollTo(0,y);return}
   const mc=t.closest('[data-mic]');if(mc)return dictate(mc,s);
+  if(t.id==='mapView')return mapViewDlg(s);
   if(t.id==='rvOk')return setReview(s,'ok');if(t.id==='rvChg')return setReview(s,'chg');if(t.id==='rvClr'){delete s.review;await saveSurvey(s,true);const y=scrollY;render();scrollTo(0,y);return}
   if(t.id==='sugUse'){applySuggest(s,true);saveSurvey(s);const y=scrollY;render();scrollTo(0,y);return}
   const ch=t.closest('[data-chip]');if(ch){const f=Object.values(F).flat().find(x=>x.k===ch.dataset.chip),v=ch.dataset.v;if(f.k==='rec')s.recAuto=false;if(f.k==='works')s.worksAuto=false;
@@ -1209,9 +1279,9 @@ function offTiles(){const T=new Set(),pts=[];for(const s of SV){const g=s.gps||s
   if(pts.length){const la=pts.map(p=>p[0]),lo=pts.map(p=>p[1]);for(let z=6;z<=11;z++){const x0=tx(Math.min(...lo),z),x1=tx(Math.max(...lo),z),y0=ty(Math.max(...la),z),y1=ty(Math.min(...la),z);if((x1-x0+1)*(y1-y0+1)>60)continue;for(let x=x0;x<=x1;x++)for(let y=y0;y<=y1;y++)T.add(`${z}/${x}/${y}`)}}
   return[...T]}
 async function offlinePack(manual){if(OFF.busy||!navigator.onLine||!('serviceWorker' in navigator)||!navigator.serviceWorker.controller){if(manual)toast(navigator.onLine?'Offline mode needs the installed app from the GitHub address':'No connection right now',5000);return}
-  const T=offTiles(),sig=T.length+':'+T.slice(0,3).join();if(!manual&&(await kvGet('offSig'))===sig)return;OFF.busy=true;let ok=0,n=0;
+  const T=offTiles(),sig='v2:'+T.length+':'+T.slice(0,3).join();if(!manual&&(await kvGet('offSig'))===sig)return;OFF.busy=true;let ok=0,n=0;
   try{for(const u of LIBS)await fetch(u).catch(()=>{});
-    const q=T.slice();const worker=async()=>{while(q.length){const t=q.shift();try{await fetch(`https://tile.openstreetmap.org/${t}.png`,{mode:'no-cors'});ok++}catch(e){}n++;if(manual&&n%40===0)toast(`Saving maps for offline use… ${n}/${T.length}`,4000)}};
+    const q=T.slice();const worker=async()=>{while(q.length){const t=q.shift();try{await fetch(`https://tile.openstreetmap.org/${t}.png`,{mode:'cors',credentials:'omit'});ok++}catch(e){}n++;if(manual&&n%40===0)toast(`Saving maps for offline use… ${n}/${T.length}`,4000)}};
     await Promise.all([worker(),worker()]);await kvSet('offSig',sig);await kvSet('offAt',Date.now());if(manual)toast(`Ready for offline use – ${ok} map tiles and the report tools are saved on this device`,6000)}
   finally{OFF.busy=false}}
 function tabsHTML(k){const T=[['list','☰ Surveys'],['map','🗺 Map & NaPTAN'],['table','▦ Table']];if(Object.keys(ROUTES).length)T.push(['route','🧭 Route plan']);return`<div class="hometabs">${T.map(([v,l])=>`<button type="button" class="htab" data-home="${v}" aria-pressed="${v===k}">${l}</button>`).join('')}</div>`}
@@ -1639,7 +1709,7 @@ function installHelp(){const ua=navigator.userAgent,ios=/iPad|iPhone|iPod/.test(
    <li>Or <b>Apps › Android › Add › Web link</b> with the same URL (opens in the managed browser).</li>
    <li>Allow these sites in the browser policy: jakubext.github.io, cdnjs.cloudflare.com, fonts.googleapis.com, fonts.gstatic.com, tile.openstreetmap.org, www.google.com; and allow Location and Bluetooth for jakubext.github.io.</li></ol></details>
   <div class="posrow" style="margin:0"><button class="btn ghost sm" type="button" id="copyUrl">Copy the address</button></div>`,async e=>{if(e.target.id==='copyUrl'){try{await navigator.clipboard.writeText(url);toast('Address copied')}catch(err){toast(url,8000)}}})}
-const APP_VER='2026-12-26.4';let SWREG=null,UPD=false;
+const APP_VER='2026-12-28.1';let SWREG=null,UPD=false;
 if(!inArtifact&&'serviceWorker'in navigator&&(location.protocol==='https:'||location.hostname==='localhost')){const had=!!navigator.serviceWorker.controller;
   navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>{SWREG=r}).catch(()=>{});
   navigator.serviceWorker.addEventListener('controllerchange',()=>{if(had&&!UPD){UPD=true;location.reload()}})}
