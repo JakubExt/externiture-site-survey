@@ -45,6 +45,12 @@ textarea.ctl{min-height:84px;resize:vertical}
 .rvb{display:inline-block;color:#fff;border-radius:999px;padding:2px 9px;font:700 11px var(--bf);white-space:nowrap}
 .fitc{display:inline-block;border-radius:999px;padding:2px 9px;font:700 11px var(--bf);white-space:nowrap;background:#eef1f2}.fitc.y{background:#dff5d2;color:#24601b}.fitc.w{background:#fff0c2;color:#7a5a00}.fitc.n{background:#fbdada;color:#9b1c1f}
 .asug{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:8px;align-items:center;background:#fff7d6;border:2px solid #e0a000;border-radius:10px;padding:8px 10px;color:#000}.asug span{flex:1 1 240px}.asug small{color:#555}
+.prophead{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:6px}.prophead>div{flex:1 1 260px}
+.tbl.rams{min-width:900px}.tbl.rams tr.off td{opacity:.4}.tbl.rams select{font:inherit;padding:3px}.rk{display:inline-block;color:#fff;border-radius:999px;padding:2px 8px;font:700 11px var(--bf);white-space:nowrap}
+#viz{position:fixed;inset:0;z-index:72;background:#111;display:grid;grid-template-rows:auto minmax(0,1fr) auto;color:#fff}#viz[hidden]{display:none}#viz .at{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:8px 10px;background:var(--grey)}#viz .at b{flex:1 1 200px}
+#vcv{width:100%;height:100%;display:block;touch-action:none;cursor:grab}#viz .ap{background:#fff;color:#000;padding:10px 12px;display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;align-items:end}
+.swatches{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:6px}.sw{display:flex;gap:8px;align-items:center;border:2px solid var(--line);border-radius:10px;background:#fff;padding:6px 8px;font:600 13px var(--bf);cursor:pointer;text-align:left}.sw[aria-pressed=true]{border-color:#000;box-shadow:0 0 0 2px var(--lime)}.sw i{width:26px;height:26px;border-radius:6px;border:1px solid #0004;flex:0 0 auto}.sw input{width:34px;height:26px;border:0;padding:0;background:none}
+.vzpick{display:flex;gap:8px;overflow-x:auto;padding-bottom:4px}.vzpick button{flex:0 0 auto;border:3px solid transparent;border-radius:10px;background:#eee;padding:2px;cursor:pointer;display:grid;gap:2px;width:150px}.vzpick button[aria-pressed=true]{border-color:var(--lime);box-shadow:0 0 0 1px #000}.vzpick img{width:100%;height:90px;object-fit:cover;border-radius:7px;background:#ccc}.vzpick small{font:600 11px var(--bf)}
 /* computer */
 #lay.split{display:grid;grid-template-columns:300px minmax(0,1fr);gap:0 18px;max-width:1640px;margin:0 auto;padding-left:max(2vw,14px)}
 #lay.split main{margin:0;max-width:none;padding-left:0}#lay.full main{max-width:none}.tbl td:first-child{white-space:nowrap}.tbl td:nth-child(2){min-width:230px}
@@ -291,7 +297,7 @@ const MCOL={todo:'#1e6fe0',draft:'#ff3ea5',done:'#2eaa3f',issue:'#e0262d'};/* ma
 const MYC='#7a3fd1';/* your own position: purple, so it is not mistaken for a stop */;
 const BEARINGS=['N','NE','E','SE','S','SW','W','NW'];
 const LAYBY=s=>/lay-by/i.test(s.f.layout||'');
-const STEPS=[['stop','Stop & location'],['site','Site description'],['traffic','Traffic & safety'],['meas','Measurements'],['photos','Photos'],['fit','Shelter fit'],['sign','Completion']];
+const STEPS=[['stop','Stop & location'],['site','Site description'],['traffic','Traffic & safety'],['meas','Measurements'],['photos','Photos'],['fit','Shelter fit'],['rams','RAMS & proposal'],['sign','Completion']];
 const F={
 stop:[
  {k:'jobNo',l:'Job number',t:'text',ph:'e.g. EX26-1310 – used to name the photos',wide:0},
@@ -374,7 +380,7 @@ const M=[
   {k:'exL',l:'Existing shelter length',u:'m'},
   {k:'exD',l:'Existing shelter depth',u:'m'}]}];
 const MALL=M.flatMap(g=>g.items);
-const PT=[['flag','Flag / pole (start)',1],['up','Looking upstream',1],['down','Looking downstream',1],['road','From across the road',1],['footway','Footway & kerb',1],['pos','Shelter position',1],['obs','Obstructions & services',0],['power','Power source',0],['exist','Existing shelter',0],['layby','Lay-by',0],['issue','Issue',0],['map','Map view (to scale)',0],['other','Other',0]];
+const PT=[['flag','Flag / pole (start)',1],['up','Looking upstream',1],['down','Looking downstream',1],['road','From across the road',1],['footway','Footway & kerb',1],['pos','Shelter position',1],['obs','Obstructions & services',0],['power','Power source',0],['exist','Existing shelter',0],['layby','Lay-by',0],['issue','Issue',0],['map','Map view (to scale)',0],['viz','Visualisation – new shelter',0],['other','Other',0]];
 const DEF={by:'',kerbOff:0.5,clear:1.5,endGap:0.3,maxX:2.5,maxL:5,moveWarn:15,keepOrig:true,photoFolder:'Shared libraries › Externiture › Documents › Planner – Site surveys › Moray survay',thr:[300,800,1500],pthr:[60,300],odFolder:'Shared libraries › Externiture › Documents › Planner – Site surveys › Moray survay',
  models:'Standard 2-bay; 2.7; 1.4\nStandard 3-bay; 4.0; 1.4\nStandard 4-bay; 5.3; 1.4\nNarrow 2-bay (cantilever); 2.7; 1.0\nNarrow 3-bay (cantilever); 4.0; 1.0'};
 
@@ -499,7 +505,7 @@ async function addPhotos(files,tag){const s=cur();if(!s)return;let n=0,geo=null;
     await put('photos',p);(PH[s.id]||(PH[s.id]=[])).push(p);n++;if(g)geo=g}catch(e){toast('Could not read one photo: '+esc(e.message))}}
   if(geo&&!s.gps){s.gps={lat:geo.lat,lon:geo.lon,acc:null,src:'Photo location',t:Date.now()};saveSurvey(s);toast('Position taken from the photo’s location')}
   if(n){if(tag==='flag'&&!s.started){s.started=Date.now();saveSurvey(s)}const i=PT.findIndex(x=>x[0]===tag);const nx=PT.find((x,j)=>j>i&&x[2]&&!(PH[s.id]||[]).some(p=>p.tag===x[0]));if(nx)UI.ptag=nx[0];render();toast(n===1?'Photo saved':`${n} photos saved`)}}
-function thumbURL(p){const k=p.id+':'+JSON.stringify(p.ann||[]);if(URLS.has(p.id)&&URLS.get(p.id).k===k)return Promise.resolve(URLS.get(p.id).u);
+function thumbURL(p){const k=p.id+':'+(p.blob&&p.blob.size)+':'+JSON.stringify(p.ann||[]);if(URLS.has(p.id)&&URLS.get(p.id).k===k)return Promise.resolve(URLS.get(p.id).u);
   return renderPhoto(p,520,false).then(c=>new Promise(r=>c.toBlob(b=>{const o=URLS.get(p.id);if(o)URL.revokeObjectURL(o.u);const u=URL.createObjectURL(b);URLS.set(p.id,{k,u});r(u)},'image/jpeg',0.8)))}
 async function renderPhoto(p,maxW,stamp){const bmp=await createImageBitmap(p.blob);const k=Math.min(1,(maxW||p.w)/bmp.width);const w=Math.round(bmp.width*k),h=Math.round(bmp.height*k);
   const c=document.createElement('canvas');c.width=w;c.height=h+(stamp?Math.round(w*0.045):0);const x=c.getContext('2d');x.drawImage(bmp,0,0,w,h);bmp.close&&bmp.close();
@@ -528,6 +534,219 @@ function lbl(x,cx,cy,main,sub,fs,on){x.font=`700 ${fs}px Ubuntu,Arial,sans-serif
   const w=Math.max(w1,w2)+fs*0.8,h=fs*1.35+(sub?fs*0.75:0),bx=cx-w/2,by=cy-h/2;x.fillStyle=on?'#0a5fb4':'rgba(0,0,0,.82)';rr(x,bx,by,w,h,fs*0.3);x.fill();x.strokeStyle='#caff01';x.lineWidth=Math.max(1.5,fs/12);x.stroke();
   x.textAlign='center';x.textBaseline='middle';if(sub){x.fillStyle='#e8eaeb';x.fillText(sub,cx,by+fs*0.55)}x.font=`700 ${fs}px Ubuntu,Arial,sans-serif`;x.fillStyle='#caff01';x.fillText(main,cx,by+h-fs*0.68);x.textAlign='start'}
 function rr(x,a,b,w,h,r){x.beginPath();x.moveTo(a+r,b);x.arcTo(a+w,b,a+w,b+h,r);x.arcTo(a+w,b+h,a,b+h,r);x.arcTo(a,b+h,a,b,r);x.arcTo(a,b,a+w,b,r);x.closePath()}
+
+/* ================= RAMS & proposal ================= */
+/* Catalogue: externiture.com/bus-shelters/mono_bus_shelters, Mono Shelter Family Brochure 2025, Shelter_Configurations_DRAFT_v0.2 (Tenders).
+   Bay 1175 | 1375 mm; length = bays × bay + 100 mm overhang; full end panel 1248 mm → footprint depth ≈ 1.3 m.
+   Height 2720 | 2970 mm (standard | cycle), RTI clearance 2100 | 2400 mm; end panels 460 quarter | 660 half | 1248 full.
+   Frame powder-coated extruded aluminium in any RAL or BS colour; panels 6–10 mm toughened glass, 6 mm UV polycarbonate, 2 mm aluminium solid/perforated; roof panels 4 mm polycarbonate or solid aluminium. */
+const MONO={fam:['Mono Standard','Mono Standard – stainless legs','Mono Neighbourhood','Mono SuperHub','Mono Haven (green roof)'],bays:[2,3,4,5,6],pitch:['1175','1375'],height:['Standard 2720 mm','Cycle 2970 mm'],
+  format:['Cantilever ends – no end panels','Quarter end panels (460 mm)','Half end panels (660 mm)','Full end panels (1248 mm)','Full end panels + front panels','Front & rear entry'],
+  roof:['Flat','Flat green (sedum)','Barrel vault','Pitched','Hub roof'],panels:['Toughened glass 6–10 mm','Polycarbonate 6 mm UV','Aluminium – solid','Aluminium – perforated'],
+  seat:['Bench with handles','Perch seat','Formed seats','None'],light:['Solar LED + PIR','Mains LED + PIR','None'],
+  extras:['Double Royal timetable case','Integrated RTI','RTI provision only','Solar panels on roof','Advertising panel','Wireless charging','Contrasting mid-rail'],
+  action:['New installation','Replace existing shelter','Refurbish existing shelter']};
+const monoLen=(b,p)=>+(b*(+p/1000)+0.1).toFixed(3),monoDep=()=>1.3,monoH=h=>/Cycle/.test(h||'')?2.97:2.72;
+function recommend(s){const f=s.f,m=s.m,P=SET,R=[];const rev=/Kerbside/.test(f.orient||'');
+  const availD=m.fw!=null?(rev?m.fw-P.kerbOff-P.clear:m.fw-Math.max(P.clear,P.kerbOff)):null,availL=m.len!=null?m.len-2*P.endGap:null;
+  if(availD!=null){if(availD>=monoDep())R.push(`Footway leaves ${availD.toFixed(2)} m after the ${P.clear} m clear path – the Mono (≈${monoDep()} m deep, full end panel 1248 mm) fits.`);
+    else R.push(`Only ${Math.max(0,availD).toFixed(2)} m left after the ${P.clear} m clear path – less than the Mono depth (≈${monoDep()} m): another position, a reduced clear path agreed with the council, or a bespoke shallow shelter.`)}
+  else R.push('Footway width not measured – fit not checked yet.');
+  let demand=/High|Very/.test(f.foot||'')?4:/Medium/.test(f.foot||'')?3:2;if((f.landuse||[]).some(x=>/Shops|Hospital|Transport|School/.test(x)))demand++;if(/Very high/.test(f.volume||''))demand++;demand=Math.min(5,demand);
+  const pitch='1175';let maxB=availL!=null?Math.floor((availL-0.1)/(+pitch/1000)):6;maxB=Math.max(0,Math.min(6,maxB));
+  let bays=Math.max(2,Math.min(demand,maxB||2));
+  if(f.shelter==='Remove / replace'&&m.exL!=null){const eb=Math.round((m.exL-0.1)/1.175);if(eb>=2&&eb<=maxB&&eb>bays){bays=eb;R.push(`Matches the length of the existing shelter (${m.exL} m) – ${eb} bays.`)}}
+  if(availL!=null)R.push(maxB>=2?`Usable length ${m.len} m allows up to ${maxB} bays (${monoLen(maxB,pitch)} m incl. ${P.endGap} m each end); demand from footfall and land use suggests ${demand}.`:`Usable length ${m.len} m is too short even for 2 bays (${monoLen(2,pitch)} m + ${P.endGap} m each end).`);
+  else R.push(`Usable length not measured – ${bays} bays from footfall and land use.`);
+  const fam=f.layout==='Bus station stance'?'Mono SuperHub':(bays>=3&&((f.landuse||[]).some(x=>/Shops|Transport/.test(x))||/High/.test(f.foot||'')))?'Mono Neighbourhood':'Mono Standard';
+  if(fam!=='Mono Standard')R.push(`${fam}: busy multi-service location (${(f.landuse||[]).join(', ')||f.foot||'footfall'}).`);
+  const narrow=availD!=null&&availD<monoDep()+0.15;const exposed=/Rural/.test((f.landuse||[]).join())||(+f.speed>=40);
+  const format=narrow?'Cantilever ends – no end panels':exposed?'Half end panels (660 mm)':'Quarter end panels (460 mm)';
+  R.push(narrow?'Tight footway: cantilever ends (no end panels) keep the footway around the shelter clear.':exposed?`Exposed site (${+f.speed>=40?f.speed+' mph road':'rural'}) – half end panels for wind and spray protection.`:'Quarter end panels give weather protection without blocking sight lines to approaching buses.');
+  const pw=(f.power||[]).some(x=>/Lamp column|Feeder|Existing supply/.test(x));const light=pw?'Mains LED + PIR':'Solar LED + PIR';
+  R.push(pw?`Power available (${(f.power||[]).filter(x=>!/None/.test(x)).join(', ')}) – mains LED lighting with PIR.`:'No power source nearby – solar LED lighting with PIR, no cabling or excavation for power.');
+  if(f.light==='No lighting')R.push('Stop is unlit at night – shelter lighting strongly recommended for personal safety.');
+  const panels=/Rural/.test((f.landuse||[]).join())?'Polycarbonate 6 mm UV':'Toughened glass 6–10 mm';if(/Poly/.test(panels))R.push('Remote site: polycarbonate panels – lighter, cheaper to replace if damaged.');
+  const seat=narrow?'Perch seat':'Bench with handles';
+  const extras=['Double Royal timetable case','Contrasting mid-rail'];if(f.rti&&f.rti!=='None'){extras.push(f.rti==='On shelter'?'Integrated RTI':'RTI provision only');R.push(`RTI ${f.rti.toLowerCase()} now – ${f.rti==='On shelter'?'integrated RTI in the new shelter':'cable route provided for the display'}.`)}
+  if(light.startsWith('Solar'))extras.push('Solar panels on roof');
+  const action=f.shelter==='Remove / replace'||f.shelter==='Damaged'?'Replace existing shelter':f.shelter==='Keep'?'Refurbish existing shelter':'New installation';
+  if(f.shelter==='Damaged')R.push('Existing shelter damaged – replacement proposed; refurbishment is an option if the frame is sound.');
+  if(f.shelter==='Keep')R.push('Existing shelter to be kept – refurbishment (and optional green roof retrofit) instead of a new shelter.');
+  if(f.shelter==='Remove / replace'&&f.owner&&f.owner!=='Unknown')R.push(`Existing shelter owned by ${f.owner} – agree removal before the install date.`);
+  const height=(f.cycle&&/track|Shared/.test(f.cycle))||f.rti==='On shelter'?'Standard 2720 mm':'Standard 2720 mm';
+  return{family:fam,bays,pitch,height,format,roof:fam==='Mono Neighbourhood'?'Hub roof':'Flat',panels,seat,light,extras,action,reasons:R,ok:!(availD!=null&&availD<monoDep())&&maxB>=2}}
+const propName=p=>`${p.family} ${p.bays}-bay (${p.pitch} bay)`;
+const propLD=p=>({L:monoLen(p.bays,p.pitch),D:monoDep(),H:monoH(p.height)});
+function applyProp(s){const p=s.prop,ld=propLD(p),n=propName(p);const lines=SET.models.split('\n');if(!lines.some(l=>l.split(';')[0].trim()===n)){SET.models=SET.models.trim()+`\n${n}; ${ld.L}; ${ld.D}`;saveSet()}s.model=n;saveSurvey(s)}
+
+/* ---- risk assessment from the survey ---- */
+const RL=(l,s)=>{const r=l*s;return r>=15?['High','#c42b30']:r>=8?['Medium','#d98500']:['Low','#2e7d32']};
+function genRams(s){const f=s.f,m=s.m,o=f.obs||[],hz=f.hazards||[],out=[];const add=(h,who,L,S,ctl,why)=>out.push({id:uid(),h,who,L,S,ctl,why:why||'',src:'survey',on:true});
+  const fast=+f.speed>=40,busy=/High|Very/.test(f.volume||'');
+  add('Live traffic next to the work area','Operatives, drivers',fast||busy?4:3,5,`Traffic management to Safety at Street Works Code (“Chapter 8”): ${f.tm||'to be decided'}. Class 3 high-vis, work facing traffic, vehicles parked within the safety zone, banksman for reversing.`,`${f.speed?f.speed+' mph, ':''}${f.volume||''} traffic`);
+  add('Buses using the stop during the works','Passengers, bus drivers',3,4,'Agree stop suspension or temporary stop with the council and bus operators; notices posted 7 days before; keep a safe waiting area away from the works.');
+  add('Pedestrians passing the work area','Public, wheelchair users, people with impaired sight',/High/.test(f.foot||'')?4:3,3,'Chapter 8 pedestrian barriers with tapping rail; keep a 1.0 m minimum route or a signed, accessible diversion; supervise at busy times.',f.foot?f.foot+' footfall':'');
+  const svc=o.some(x=>/chamber|covers|cabinet|valves|hydrant/i.test(x));add('Striking underground services when digging','Operatives, public',svc?4:3,5,'Utility plans (LSBUD, Scottish Water, SGN, Openreach) before work; CAT & Genny scan by a trained operative; trial holes by hand; permit to dig.',svc?'Covers / chambers / cabinets noted on site':'');
+  if(o.includes('Overhead cables'))add('Overhead cables','Operatives',3,5,'Measure clearance; no lifting under lines without DNO advice; goal posts or exclusion zone; use non-conductive equipment.','Overhead cables noted');
+  add('Manual handling of shelter parts (roof, glazing, frame)','Operatives',3,3,'Two-person lifts, glass carriers and lifting aids; nothing over 25 kg per person; toolbox talk before work.');
+  if(s.prop&&/glass/i.test(s.prop.panels))add('Glass breakage while fitting','Operatives, public',2,4,'Cut-resistant gloves and eye protection; glass stored upright in racks; exclusion zone while glazing.');
+  if(f.shelter==='Remove / replace'||f.shelter==='Damaged')add('Removing the existing shelter','Operatives, public',3,4,`Electrics isolated and proven dead by a qualified electrician first; dismantle in reverse order; secure loose glazing; exclusion zone; ${f.owner&&f.owner!=='Unknown'?'removal agreed with '+f.owner:'owner confirmed before removal'}.`,`Existing shelter: ${f.shelter}`);
+  if(s.prop&&/Mains/.test(s.prop.light)||(f.power||[]).some(x=>/Existing supply/.test(x)))add('Electrical connection for lighting','Operatives, public',2,5,'Qualified electrician (BS 7671), safe isolation and lock-off, DNO / council street-lighting permit, test certificate on completion.');
+  const base=f.baseSurf&&f.baseSurf!=='Same as footway'?f.baseSurf:f.surface;if(/Concrete|Asphalt|flags|Caithness|setts|Block/i.test(base||''))add('Breaking out the surface – vibration, dust and noise','Operatives, public',3,3,'HAV-rated tools and exposure log; water suppression for dust; FFP3 masks; ear defenders; work in normal hours near homes.',`Base surface: ${base}`);
+  add('Open excavations for foundations','Operatives, public',3,4,'Shallow pits (under 1.2 m) only; covered or barriered whenever unattended; spoil kept away from edges; backfill the same day.');
+  if((f.surfCond==='Poor'||f.baseCond==='Poor'||f.drain==='Ponding'))add('Slips and trips on uneven or wet surfaces','Operatives, public',3,2,'Keep the work area tidy; mark defects; temporary ramps and covers; extra care in wet weather.',[f.surfCond==='Poor'?'poor surface':'',f.drain==='Ponding'?'ponding':''].filter(Boolean).join(', '));
+  if(o.includes('Trees / roots'))add('Damage to tree roots and branches','Trees, operatives',2,2,'Hand dig within the root zone; no cutting of roots over 25 mm without arboricultural advice; protect branches when lifting the roof.','Trees noted');
+  if(f.vis==='Bend or crest')add('Poor visibility – stop on a bend or crest','Operatives, drivers',4,5,'Extended advance signing; consider lane closure or convoy; additional lookout.','Bend or crest');
+  if(/Night/.test(f.tmTime||''))add('Working at night','Operatives',3,4,'Task lighting; reflective clothing; fatigue management; nearby residents informed.');
+  if(/Rural/.test((f.landuse||[]).join()))add('Remote site – lone working and emergency response','Operatives',2,3,'Minimum two-person team; check mobile signal; check-in calls; first-aid kit and nearest A&E noted.');
+  add('Bad weather – wind while lifting roof or panels','Operatives',2,3,'Check the forecast; stop lifting large panels in strong wind; secure materials.');
+  hz.forEach(h=>{if(!out.some(x=>x.h.toLowerCase().includes(h.toLowerCase().slice(0,8))))add(h,'Operatives, public',3,3,'See safety notes; controls to be agreed before work.','Hazard ticked on site')});
+  return out}
+function genMethod(s){const f=s.f,p=s.prop||{},st=[];
+  st.push('Pre-start: RAMS briefed and signed; permits (street works, dig, electrical) in place; utility plans on site.');
+  st.push(`Set out traffic management – ${f.tm||'as agreed'}${f.tmTime&&f.tmTime!=='Any time'?' ('+f.tmTime.toLowerCase()+')':''}; pedestrian route or diversion signed.`);
+  st.push('Bus stop suspended or moved to the temporary position as agreed with the council and operators.');
+  st.push('CAT & Genny scan of the footprint; mark services; hand-dig trial holes.');
+  if(/Replace|Refurbish/.test(p.action||''))st.push(p.action==='Refurbish existing shelter'?'Refurbish the existing shelter: clean, replace damaged panels and parts, repaint/repair as specified.':'Isolate electrics (qualified electrician); remove the existing shelter in reverse order of assembly; take away for recycling.');
+  if(p.action!=='Refurbish existing shelter'){
+    const base=f.baseSurf&&f.baseSurf!=='Same as footway'?f.baseSurf:f.surface;
+    st.push(`Break out ${base?base.toLowerCase():'the surface'} at the leg positions${/Grass|Gravel|Soil/.test(base||'')?' and lay new hardstanding':''}.`);
+    st.push(`${f.fix==='Base plate on existing'?'Drill and fix base plates to the existing surface':'Excavate foundation pits and set legs (root-fixed) in concrete'} for ${p.family?propName(p):'the new shelter'}; check level and line; protect until cured.`);
+    st.push(`Assemble frame, roof (${(p.roof||'flat').toLowerCase()}), ${p.format?p.format.toLowerCase():'end panels'} and ${p.panels?p.panels.toLowerCase():'glazing'}; fit ${p.seat?p.seat.toLowerCase():'seating'} and ${(p.extras||[]).join(', ').toLowerCase()||'accessories'}.`);
+    if(/Mains/.test(p.light||''))st.push('Electrical connection by a qualified electrician; test and certify; lighting checked.');else if(/Solar/.test(p.light||''))st.push('Fit solar panel and battery unit; test lighting and PIR.');}
+  st.push('Reinstate the surface to match; tactile paving and kerbs as specified.');
+  st.push('Clean the site, remove waste for recycling; photograph the finished shelter (as-built).');
+  st.push('Remove traffic management; reopen the bus stop; inform the council and operators.');
+  return st}
+const PPE='Class 3 high-visibility clothing, safety boots, hard hat during lifting, gloves (cut-resistant for glazing), eye protection, hearing protection and FFP3 mask when breaking out.';
+function ramsEnsure(s){if(!s.prop){s.prop=recommend(s)}if(!s.rams){s.rams={items:genRams(s),method:genMethod(s).join('\n'),ppe:PPE,at:Date.now()};saveSurvey(s)}}
+function ramsRegen(s){const keep=s.rams.items.filter(x=>x.src!=='survey');const old=s.rams.items.filter(x=>x.src==='survey');const fresh=genRams(s).map(n=>{const o=old.find(x=>x.h===n.h);return o?{...n,L:o.L,S:o.S,ctl:o.ctl,on:o.on}:n});s.rams.items=[...fresh,...keep];s.rams.method=genMethod(s).join('\n');saveSurvey(s)}
+
+/* ---- the step ---- */
+function propChips(k,list,multi){const p=UI._s.prop,v=p[k];return`<div class="ops">${list.map(o=>`<button type="button" class="op" data-pk="${k}" data-v="${esc(o)}" aria-pressed="${multi?(v||[]).includes(o):String(v)===String(o)}">${esc(k==='bays'?o+' bays':k==='pitch'?o+' mm bay':o)}</button>`).join('')}</div>`}
+function ramsHTML(s){ramsEnsure(s);UI._s=s;const p=s.prop,ld=propLD(p),r=s.rams,on=r.items.filter(x=>x.on),hi=on.filter(x=>x.L*x.S>=15).length;const vz=(PH[s.id]||[]).filter(x=>x.tag==='viz');
+  const AIok=!!UI.ai;
+  return sec('Proposed shelter',`<div class="prophead"><div><b style="font:700 19px var(--hf)">${esc(propName(p))}</b><div class="nm">${ld.L} × ${ld.D} m footprint · ${ld.H} m high · ${esc(p.action)} · from the Externiture Mono range</div></div><button type="button" class="btn" id="propUse">Use for the fit check</button><button type="button" class="btn ghost sm" id="propRe">↻ Suggest again from the survey</button></div>
+    ${p.ok?'':'<p class="flag bad">The measurements do not allow a standard Mono shelter here – consider another position or a cantilever / bespoke design.</p>'}
+    <details class="sec" style="margin:8px 0"><summary style="cursor:pointer;font-weight:700">Why this configuration (${p.reasons.length})</summary><ul style="margin:6px 0 0 18px">${p.reasons.map(x=>`<li>${esc(x)}</li>`).join('')}</ul></details>
+    ${p.ai?`<div class="sug y" style="margin:6px 0 10px"><b>Claude suggests (from the photos): ${esc(p.ai.family||'')}${p.ai.bays?' '+p.ai.bays+'-bay':''}</b><small>${esc([p.ai.format,p.ai.roof,p.ai.panels,p.ai.seat,p.ai.lighting].filter(Boolean).join(' · '))}</small><span>${esc(p.ai.notes||'')}</span><button type="button" class="btn ghost sm" id="aiPropUse">Use Claude’s suggestion</button></div>`:''}
+    <div class="fgrid">${[['family','Shelter family',MONO.fam],['bays','Bays',MONO.bays],['pitch','Bay width',MONO.pitch],['height','Height',MONO.height],['format','Format / end panels',MONO.format],['roof','Roof',MONO.roof],['panels','Panels',MONO.panels],['seat','Seating',MONO.seat],['light','Lighting',MONO.light],['action','Work',MONO.action]].map(([k,l,o])=>`<div class="fld ${k==='format'||k==='family'?'wide':''}"><span class="lb">${l}</span>${propChips(k,o)}</div>`).join('')}
+    <div class="fld wide"><span class="lb">Extras</span>${propChips('extras',MONO.extras,1)}</div></div>
+    <p class="nm">Sizes from externiture.com and the Mono brochure: length = bays × bay width + 100 mm; depth ≈ 1.3 m (full end panel 1248 mm); height 2720 / 2970 mm. Frame in any RAL or BS colour.</p>`)
+  +sec('Visualisation',`<p class="nm" style="margin-top:0">Draw the proposed shelter onto a site photo – the app asks for the colour first. Mark where the front legs go, then adjust height and depth.</p>
+    <div class="posrow" style="margin:0 0 8px"><button type="button" class="btn" id="vizNew">🎨 Visualise the new shelter</button></div>
+    ${vz.length?`<div class="gal">${vz.map(v=>`<div class="ph"><img alt="Visualisation" data-vizimg="${v.id}"><div class="pb"><span class="nm">${esc(v.note||'')}</span><button type="button" class="btn ghost sm" data-vizedit="${v.id}">Edit</button></div></div>`).join('')}</div>`:''}`)
+  +sec('Risk assessment (RAMS)',`<div class="posrow" style="margin:0 0 8px;flex-wrap:wrap"><span class="nm" style="flex:1">${on.length} hazards · ${hi?`<b style="color:var(--red)">${hi} high before controls</b>`:'none high before controls'} · scores: likelihood × severity (1–5)</span>
+     <button type="button" class="btn ghost sm" id="ramsRe">↻ Update from the survey</button>${AIok?'<button type="button" class="btn sm" id="aiGo">🤖 Analyse photos with Claude</button>':''}</div>
+    ${AIok?'':`<p class="nm">Photo analysis by Claude works when the app is opened inside Claude (desktop app or claude.ai). Here the RAMS is built from the survey answers.</p>`}
+    ${r.ai?`<div class="sug w" style="margin:0 0 10px"><b>Claude looked at ${r.ai.n} photo${r.ai.n>1?'s':''} (${fmtDT(r.ai.at)})</b>${(r.ai.obs||[]).length?`<ul style="margin:4px 0 0 18px">${r.ai.obs.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`:''}<em>Hazards it found are marked 🤖 below – untick any that do not apply.</em></div>`:''}
+    <div class="tblw" style="max-height:none"><table class="tbl rams"><thead><tr><th></th><th>Hazard</th><th>Who</th><th>L</th><th>S</th><th>Risk</th><th>Controls</th><th>Residual</th></tr></thead><tbody>
+    ${r.items.map(x=>{const rk=RL(x.L,x.S),rr=RL(Math.max(1,x.L-2),x.S);return`<tr class="${x.on?'':'off'}"><td><input type="checkbox" data-rk="on" data-rid="${x.id}" ${x.on?'checked':''} aria-label="Include"></td><td><b>${x.src==='photo AI'?'🤖 ':x.src==='manual'?'✎ ':''}${esc(x.h)}</b>${x.why?`<br><small class="nm">${esc(x.why)}</small>`:''}</td><td><small>${esc(x.who)}</small></td>
+      <td><select data-rk="L" data-rid="${x.id}">${[1,2,3,4,5].map(n=>`<option ${x.L==n?'selected':''}>${n}</option>`).join('')}</select></td><td><select data-rk="S" data-rid="${x.id}">${[1,2,3,4,5].map(n=>`<option ${x.S==n?'selected':''}>${n}</option>`).join('')}</select></td>
+      <td><span class="rk" style="background:${rk[1]}">${x.L*x.S} ${rk[0]}</span></td><td><textarea class="tc" data-rk="ctl" data-rid="${x.id}" rows="2" style="width:100%;min-width:220px">${esc(x.ctl)}</textarea></td><td><span class="rk" style="background:${rr[1]}">${rr[0]}</span></td></tr>`}).join('')}</tbody></table></div>
+    <div class="posrow" style="margin:8px 0 0"><input class="ctl" id="rNew" placeholder="Add a hazard you saw on site" style="flex:1"><button type="button" class="btn ghost sm" id="rAdd">Add</button></div>`)
+  +sec('Method statement',`<textarea class="ctl" id="rMethod" rows="${Math.min(16,r.method.split('\n').length+2)}">${esc(r.method)}</textarea><label class="fl" style="margin-top:8px">PPE<textarea class="ctl" id="rPPE" rows="2">${esc(r.ppe)}</textarea></label><p class="nm">Generated from the survey – edit as needed. It goes into the PDF report with the risk assessment.</p>`)}
+
+/* ---- Claude photo analysis (only inside Claude) ---- */
+async function aiInit(){try{if(!inArtifact||!window.claude||!claude.use)return;const sm=await claude.use('sample');if(!sm)return;const lim=await sm.limits().catch(()=>({}));if(lim&&lim.images===false)return;UI.ai=sm;if(UI.view==='survey'&&UI.step==='rams')render()}catch(e){}}
+async function aiAnalyse(s){const sm=UI.ai;if(!sm)return;const ph=phSorted(s).filter(p=>p.tag!=='viz'&&p.tag!=='map').slice(0,8);if(!ph.length)return toast('Take some photos of the site first');
+  const btn=$('#aiGo');if(btn){btn.disabled=true;btn.textContent='Claude is looking at the photos…'}
+  try{const imgs=[];for(const p of ph){const c=await renderPhoto(p,1024,false);imgs.push(await new Promise(r=>c.toBlob(r,'image/jpeg',0.8)))}
+    const f=s.f,m=s.m;const sum={stop:stopTitle(s),layout:f.layout,road:f.road,speed:f.speed,lanes:f.lanes,traffic:f.volume,pedestrians:f.foot,footway_m:m.fw,usable_length_m:m.len,kerb_mm:m.kerbH,surface:f.surface,base_surface:f.baseSurf,existing_shelter:f.shelter,owner:f.owner,obstructions:f.obs,power:f.power,lighting:f.light,landuse:f.landuse,hazards_ticked:f.hazards,traffic_management:f.tm,notes:[f.locNote,f.siteNote,f.safeNote].filter(Boolean).join(' / ')};
+    const prompt=`You are a UK street-works safety adviser for Externiture, a bus shelter installer. Look at the ${imgs.length} site photos (in order: ${ph.map((p,i)=>`${i+1}=${(PT.find(t=>t[0]===p.tag)||[,'photo'])[1]}`).join(', ')}) of a bus stop where a shelter will be installed or replaced. UK traffic drives on the left.
+Survey answers: ${JSON.stringify(sum)}
+Hazards already listed: ${JSON.stringify(s.rams.items.map(x=>x.h))}
+Externiture Mono range: Mono Standard (2-6 bays, flat / flat green sedum / barrel vault / pitched roof), Mono Neighbourhood (2-4 bays, Hub roof, busy urban stops), Mono SuperHub (bus stations), Mono Haven (green roof). Bay width 1175 or 1375 mm; length = bays x bay + 100 mm; depth about 1.3 m (full end panel 1248 mm); height 2720 mm (cycle 2970). Formats: cantilever ends, quarter (460 mm) / half (660 mm) / full (1248 mm) end panels, front panels, front or rear entry. Panels: 6-10 mm toughened glass, 6 mm UV polycarbonate, 2 mm aluminium solid or perforated. Frame any RAL/BS colour. Seats: bench with handles, perch, formed seats. Lighting: solar or mains LED with PIR.
+Reply with JSON only: {"hazards":[{"hazard":"short name","who":"who is at risk","likelihood":1-5,"severity":1-5,"controls":"practical controls (UK: Chapter 8, CAT & Genny, etc.)","photo":photo number}],"observations":["things you can see in the photos that matter for installation, e.g. cabinets, trees, gullies, slopes, existing shelter condition, sight lines"],"proposal":{"family":"","bays":0,"format":"","roof":"","panels":"","seat":"","lighting":"","notes":"one or two sentences why"}}. Only list hazards that are NOT already listed and that you can actually see or reasonably infer. Be specific and brief.`;
+    const out=await sm.json(prompt,{images:imgs,modelTier:'default'});
+    const hz=(out&&out.hazards)||[];hz.forEach(h=>{if(!h||!h.hazard)return;s.rams.items.push({id:uid(),h:String(h.hazard).slice(0,120),who:String(h.who||'Operatives, public').slice(0,80),L:Math.min(5,Math.max(1,+h.likelihood||3)),S:Math.min(5,Math.max(1,+h.severity||3)),ctl:String(h.controls||'').slice(0,400),why:h.photo?`Seen in photo ${h.photo}`:'',src:'photo AI',on:true})});
+    s.rams.ai={at:Date.now(),n:imgs.length,obs:((out&&out.observations)||[]).map(x=>String(x).slice(0,200)).slice(0,10)};
+    if(out&&out.proposal&&out.proposal.family)s.prop.ai=out.proposal;
+    await saveSurvey(s,true);render();toast(`Claude added ${hz.length} hazard${hz.length===1?'':'s'} – check them before the RAMS goes out`,6000)}
+  catch(e){if(btn){btn.disabled=false;btn.textContent='🤖 Analyse photos with Claude'}toast(e&&e.code==='not_granted'?'Photo analysis was not allowed':e&&e.code==='rate_limited'?'Claude is busy – try again in a minute':'Analysis failed: '+esc(e&&e.message||e),7000)}}
+
+/* ---- visualisation of the new shelter on a photo ---- */
+const COLOURS=[['RAL 7016 Anthracite grey','#383e42'],['RAL 9005 Jet black','#0e0e10'],['RAL 9006 White aluminium','#a5a8a6'],['RAL 9010 Pure white','#f1ece1'],['RAL 6005 Moss green','#0f4336'],['RAL 5010 Gentian blue','#0e4c92'],['RAL 3020 Traffic red','#c1121c'],['RAL 1023 Traffic yellow','#f7b500']];
+const VZ={};
+function vizStart(s,pid){const ph=phSorted(s).filter(p=>p.tag!=='viz'&&p.tag!=='map');if(!ph.length)return toast('Take a photo of the shelter position first');const def=(ph.find(p=>p.tag==='pos')||ph.find(p=>p.tag==='road')||ph[0]).id;
+  modal(`<div class="boxh"><h3>🎨 Visualise the new shelter</h3><button class="btn ghost sm" data-close>Cancel</button></div>
+   <p style="margin:0"><b>What colour should the shelter frame be?</b> <span class="nm">– powder-coated, any RAL or BS colour</span></p>
+   <div class="swatches">${COLOURS.map((c,i)=>`<button type="button" class="sw" data-col="${i}" aria-pressed="${i===0}"><i style="background:${c[1]}"></i>${esc(c[0])}</button>`).join('')}<label class="sw"><i style="background:linear-gradient(135deg,#f00,#ff0,#0f0,#0ff,#00f,#f0f)"></i>Other colour <input type="color" id="colX" value="#383e42"></label></div>
+   <label class="fl" style="margin:0">Colour name / RAL (for the report)<input class="ctl" id="colN" value="${esc(COLOURS[0][0])}"></label>
+   <label style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="colSS" style="width:22px;height:22px"> Brushed stainless steel legs (premium)</label>
+   <p style="margin:6px 0 0"><b>Which photo?</b> <span class="nm">– one that shows where the shelter will stand</span></p>
+   <div class="vzpick">${ph.map(p=>`<button type="button" data-vzp="${p.id}" aria-pressed="${p.id===(pid||def)}"><img data-vzthumb="${p.id}" alt=""><small>${esc((PT.find(t=>t[0]===p.tag)||[,''])[1])}</small></button>`).join('')}</div>
+   <div class="posrow" style="margin:0"><button type="button" class="btn" id="vzGo">Next: place the shelter</button></div>`,
+   async e=>{const b=e.target.closest('[data-col]');if(b){$$('[data-col]').forEach(x=>x.setAttribute('aria-pressed',x===b));$('#colN').value=COLOURS[+b.dataset.col][0];$('#colX').value=COLOURS[+b.dataset.col][1];return}
+     const q=e.target.closest('[data-vzp]');if(q){$$('[data-vzp]').forEach(x=>x.setAttribute('aria-pressed',x===q));return}
+     if(e.target.id==='vzGo'){const pp=$('[data-vzp][aria-pressed=true]');const col=$('#colX').value,name=$('#colN').value.trim()||col,ss=$('#colSS').checked;closeModal();vizOpen(s,pp.dataset.vzp,{col,name,ss})}});
+  $('#colX').addEventListener('input',e=>{$$('[data-col]').forEach(x=>x.setAttribute('aria-pressed',false));$('#colN').value='Custom '+e.target.value});
+  ph.forEach(p=>thumbURL(p).then(u=>{const i=$(`[data-vzthumb="${p.id}"]`);if(i)i.src=u}))}
+async function vizOpen(s,pid,col,prev){const p=(PH[s.id]||[]).find(x=>x.id===pid);if(!p)return;ramsEnsure(s);const pr=s.prop;const img=await createImageBitmap(p.blob);
+  const iw=img.width,ih=img.height;const g=prev||{A:[iw*0.3,ih*0.78],B:[iw*0.72,ih*0.8],h:null,dv:null};
+  if(!g.h){const ld=propLD(pr),ab=Math.hypot(g.B[0]-g.A[0],g.B[1]-g.A[1]);g.h=ab*ld.H/ld.L;g.dv=[ab*0.16,-ab*0.16]}
+  Object.assign(VZ,{s,p,img,iw,ih,g,col,cfg:{bays:pr.bays,roof:pr.roof,format:pr.format,panels:pr.panels,seat:pr.seat,family:pr.family},drag:null,orig:prev?p:null});
+  let el=$('#viz');if(!el){el=document.createElement('div');el.id='viz';document.body.appendChild(el)}el.hidden=false;
+  el.innerHTML=`<div class="at"><b>Visualisation – ${esc(propName(pr))}</b><span class="nm" style="color:#ddd">${esc(col.name)}</span><button class="btn ghost sm" id="vzCol" type="button">Colour</button><button class="btn ghost sm" id="vzCancel" type="button">Cancel</button><button class="btn sm" id="vzSave" type="button">Save visualisation</button></div>
+   <canvas id="vcv"></canvas>
+   <div class="ap"><div class="nm" style="grid-column:1/-1">Drag the <b style="color:#caff01">● handles</b>: the two at the bottom are the <b>front legs</b> on the ground (bus side), <b>▲</b> sets the <b>height</b>, <b>◆</b> the <b>depth</b> (towards the back of the footway). Bays, roof and panels below.</div>
+   <label>Bays<select class="ctl" id="vzB">${MONO.bays.map(n=>`<option ${VZ.cfg.bays==n?'selected':''}>${n}</option>`).join('')}</select></label>
+   <label>Roof<select class="ctl" id="vzR">${MONO.roof.map(n=>`<option ${VZ.cfg.roof===n?'selected':''}>${n}</option>`).join('')}</select></label>
+   <label>Format<select class="ctl" id="vzF">${MONO.format.map(n=>`<option ${VZ.cfg.format===n?'selected':''}>${n}</option>`).join('')}</select></label>
+   <label>Panels<select class="ctl" id="vzP">${MONO.panels.map(n=>`<option ${VZ.cfg.panels===n?'selected':''}>${n}</option>`).join('')}</select></label></div>`;
+  vizLayout();
+  const cv=$('#vcv');const pt=e=>{const r=cv.getBoundingClientRect(),d=cv.width/r.width;return[((e.clientX-r.left)*d-VZ.ox)/VZ.k,((e.clientY-r.top)*d-VZ.oy)/VZ.k]};
+  cv.onpointerdown=e=>{e.preventDefault();cv.setPointerCapture(e.pointerId);const q=pt(e),H=vizHandles(),tol=30/VZ.k*(devicePixelRatio||1);let best=null,bd=tol;for(const[k,x,y]of H){const d=Math.hypot(x-q[0],y-q[1]);if(d<bd){bd=d;best=k}}VZ.drag=best?{k:best,q}:{k:'all',q,A:[...VZ.g.A],B:[...VZ.g.B]}};
+  cv.onpointermove=e=>{const D=VZ.drag;if(!D)return;const q=pt(e),g=VZ.g;if(D.k==='A')g.A=q;else if(D.k==='B')g.B=q;else if(D.k==='H')g.h=Math.max(20,g.A[1]-q[1]);else if(D.k==='D')g.dv=[q[0]-g.A[0],q[1]-g.A[1]];else{const dx=q[0]-D.q[0],dy=q[1]-D.q[1];g.A=[D.A[0]+dx,D.A[1]+dy];g.B=[D.B[0]+dx,D.B[1]+dy]}vizDraw()};
+  cv.onpointerup=()=>{VZ.drag=null};
+  el.onchange=e=>{const t=e.target;if(t.id==='vzB')VZ.cfg.bays=+t.value;if(t.id==='vzR')VZ.cfg.roof=t.value;if(t.id==='vzF')VZ.cfg.format=t.value;if(t.id==='vzP')VZ.cfg.panels=t.value;vizDraw()};
+  el.onclick=async e=>{const t=e.target;if(t.id==='vzCancel'){el.hidden=true;return}if(t.id==='vzCol'){el.hidden=true;vizStart(s,pid);return}if(t.id==='vzSave')return vizSave()}}
+function vizLayout(){const c=$('#vcv'),r=c.getBoundingClientRect(),d=devicePixelRatio||1;c.width=r.width*d;c.height=r.height*d;VZ.k=Math.min(c.width/VZ.iw,c.height/VZ.ih);VZ.ox=(c.width-VZ.iw*VZ.k)/2;VZ.oy=(c.height-VZ.ih*VZ.k)/2;vizDraw()}
+addEventListener('resize',()=>{const e=$('#viz');if(e&&!e.hidden)vizLayout()});
+function vizHandles(){const g=VZ.g;return[['A',...g.A],['B',...g.B],['H',g.A[0],g.A[1]-g.h],['D',g.A[0]+g.dv[0],g.A[1]+g.dv[1]]]}
+function vizDraw(){const c=$('#vcv'),x=c.getContext('2d');x.fillStyle='#111';x.fillRect(0,0,c.width,c.height);x.save();x.translate(VZ.ox,VZ.oy);x.scale(VZ.k,VZ.k);x.drawImage(VZ.img,0,0);drawShelter(x,VZ.g,VZ.cfg,VZ.col,VZ.iw);
+  const r=10/VZ.k*(devicePixelRatio||1);for(const[k,hx,hy]of vizHandles()){x.beginPath();if(k==='H'){x.moveTo(hx,hy-r*1.3);x.lineTo(hx+r*1.1,hy+r*0.8);x.lineTo(hx-r*1.1,hy+r*0.8);x.closePath()}else if(k==='D'){x.moveTo(hx,hy-r*1.2);x.lineTo(hx+r*1.2,hy);x.lineTo(hx,hy+r*1.2);x.lineTo(hx-r*1.2,hy);x.closePath()}else x.arc(hx,hy,r,0,7);x.fillStyle='#caff01';x.fill();x.lineWidth=r*0.3;x.strokeStyle='#000';x.stroke()}x.restore()}
+/* simple 2.5D model: front edge A→B on the ground, back edge offset by dv, posts every bay, height scaled a little smaller at the back */
+function drawShelter(x,g,cfg,col,iw){const n=cfg.bays,A=g.A,B=g.B,dv=g.dv,kb=0.9,H=g.h;const L=(a,b,t)=>[a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t];
+  const fr=i=>L(A,B,(0.05+0.9*i/n)),bk=i=>{const p=fr(i);return[p[0]+dv[0],p[1]+dv[1]]};const up=(p,k)=>[p[0],p[1]-H*(k||1)];
+  const lw=Math.max(3,Math.hypot(B[0]-A[0],B[1]-A[1])/90),frame=col.col,leg=col.ss?'#c9cdd0':frame;const roofH=H*0.07,cant=false;
+  const glass=/glass/i.test(cfg.panels)?'rgba(190,225,245,.30)':/Polycarb/.test(cfg.panels)?'rgba(225,235,240,.45)':'';const alu=/Aluminium/.test(cfg.panels);
+  const poly=(pts,fill,stroke,w)=>{x.beginPath();pts.forEach((p,i)=>i?x.lineTo(...p):x.moveTo(...p));x.closePath();if(fill){x.fillStyle=fill;x.fill()}if(stroke){x.strokeStyle=stroke;x.lineWidth=w||lw;x.stroke()}};
+  x.save();x.lineCap='round';x.lineJoin='round';
+  // shadow on the ground
+  poly([fr(0),fr(n),bk(n),bk(0)],'rgba(0,0,0,.22)');
+  // back panels
+  for(let i=0;i<n;i++){const a=bk(i),b=bk(i+1),q=[up(a,kb*0.92),up(b,kb*0.92),[b[0],b[1]-H*0.05],[a[0],a[1]-H*0.05]];
+    if(alu){poly(q,frame==='#f1ece1'?'#ddd':frame+'cc');if(/perforated/.test(cfg.panels)){x.fillStyle='rgba(255,255,255,.25)';for(let t=0.1;t<1;t+=0.12)for(let u=0.1;u<1;u+=0.1){const pp=L(L(q[3],q[2],t),L(q[0],q[1],t),u);x.fillRect(pp[0],pp[1],lw*0.6,lw*0.6)}}}
+    else{poly(q,glass,'rgba(255,255,255,.55)',lw*0.4);x.strokeStyle='rgba(255,255,255,.5)';x.lineWidth=lw*0.5;const s1=L(q[3],q[2],0.2),s2=L(q[0],q[1],0.45);x.beginPath();x.moveTo(...s1);x.lineTo(...s2);x.stroke()}
+    const mr=L([a[0],a[1]-H*0.05],up(a,kb),0.45),mr2=L([b[0],b[1]-H*0.05],up(b,kb),0.45);x.strokeStyle='#caff01';x.lineWidth=lw*0.6;x.beginPath();x.moveTo(...mr);x.lineTo(...mr2);x.stroke()}
+  // back legs
+  for(let i=0;i<=n;i++){const a=bk(i);x.strokeStyle=leg;x.lineWidth=lw*1.3;x.beginPath();x.moveTo(...a);x.lineTo(...up(a,kb));x.stroke()}
+  // seat
+  if(cfg.seat&&cfg.seat!=='None'){const a=L(bk(0),fr(0),0.25),b=L(bk(n),fr(n),0.25),sh=H*(/Perch/.test(cfg.seat)?0.3:0.19);const s0=L(a,b,0.15),s1=L(a,b,n>2?0.6:0.85);poly([up(s0,sh/H),up(s1,sh/H),[up(s1,sh/H)[0]-dv[0]*0.18,up(s1,sh/H)[1]-dv[1]*0.18],[up(s0,sh/H)[0]-dv[0]*0.18,up(s0,sh/H)[1]-dv[1]*0.18]],frame,'#000',lw*0.3)}
+  // end panels
+  const ef=/Quarter/.test(cfg.format)?460/1248:/Half/.test(cfg.format)?660/1248:/Full/.test(cfg.format)?1:0;
+  if(ef)[0,n].forEach(i=>{const b=bk(i),f=fr(i),m=L(b,f,ef);const q=[up(b,kb*0.92),up(m,(kb+(1-kb)*ef)*0.92),[m[0],m[1]-H*0.05],[b[0],b[1]-H*0.05]];poly(q,alu?frame+'cc':glass||'rgba(200,220,230,.4)','rgba(255,255,255,.6)',lw*0.4)});
+  if(/front panels/.test(cfg.format))for(let i=0;i<n;i++){const a=fr(i),b=fr(i+1),m1=L(a,b,0.08),m2=L(a,b,0.92);poly([up(m1,0.92),up(m2,0.92),[m2[0],m2[1]-H*0.05],[m1[0],m1[1]-H*0.05]],glass||'rgba(200,220,230,.35)','rgba(255,255,255,.6)',lw*0.4)}
+  // roof
+  const rf=[up(fr(0)),up(fr(n)),up(bk(n),kb),up(bk(0),kb)];const ov=0.04;const ex=(p,q,t)=>[p[0]+(p[0]-q[0])*t,p[1]+(p[1]-q[1])*t];
+  const R=[ex(rf[0],rf[1],ov),ex(rf[1],rf[0],ov),ex(rf[2],rf[3],ov),ex(rf[3],rf[2],ov)];
+  if(/Barrel/.test(cfg.roof)){const lift=H*0.12;x.beginPath();x.moveTo(...R[3]);x.quadraticCurveTo((R[3][0]+R[0][0])/2,(R[3][1]+R[0][1])/2-lift,...R[0]);x.lineTo(...R[1]);x.quadraticCurveTo((R[1][0]+R[2][0])/2,(R[1][1]+R[2][1])/2-lift,...R[2]);x.closePath();x.fillStyle='rgba(210,230,240,.55)';x.fill();x.strokeStyle=frame;x.lineWidth=lw*1.2;x.stroke()}
+  else if(/Pitched/.test(cfg.roof)){const r1=L(R[0],R[3],0.5),r2=L(R[1],R[2],0.5),lift=H*0.16;const ra=[r1[0],r1[1]-lift],rb=[r2[0],r2[1]-lift];poly([R[3],ra,rb,R[2]],'rgba(150,170,180,.75)',frame,lw);poly([R[0],R[1],rb,ra],'rgba(200,220,230,.7)',frame,lw)}
+  else{poly(R,/green/.test(cfg.roof)?'#5f8f2e':'rgba(170,190,200,.85)',frame,lw);if(/green/.test(cfg.roof)){x.fillStyle='rgba(120,170,60,.9)';for(let t=0.05;t<1;t+=0.06)for(let u=0.1;u<0.95;u+=0.2){const pp=L(L(R[0],R[3],u),L(R[1],R[2],u),t);x.beginPath();x.arc(pp[0],pp[1],lw*0.9,0,7);x.fill()}}}
+  // fascia (roof edge) – thicker for Hub roof
+  const fh=roofH*(/Hub/.test(cfg.roof)?2.6:1);poly([R[0],R[1],[R[1][0],R[1][1]+fh],[R[0][0],R[0][1]+fh]],frame,'#000',lw*0.3);
+  if(/Hub/.test(cfg.roof)){x.fillStyle=frame==='#f1ece1'?'#313a3f':'#fff';x.font=`700 ${Math.max(10,fh*0.55)}px Montserrat,Arial`;x.textBaseline='middle';x.fillText('BUS STOP',R[0][0]+fh*0.6,R[0][1]+fh*0.52)}
+  // front legs (none for cantilever)
+  if(!cant)for(let i=0;i<=n;i++){const a=fr(i);x.strokeStyle=leg;x.lineWidth=lw*1.4;x.beginPath();x.moveTo(...a);x.lineTo(...up(a));x.stroke();x.strokeStyle='rgba(255,255,255,.25)';x.lineWidth=lw*0.4;x.beginPath();x.moveTo(a[0]-lw*0.3,a[1]);x.lineTo(a[0]-lw*0.3,a[1]-H);x.stroke()}
+  x.restore()}
+async function vizSave(){const{s,p,img,iw,ih,g,cfg,col}=VZ;const c=document.createElement('canvas');c.width=iw;c.height=ih;const x=c.getContext('2d');x.drawImage(img,0,0);drawShelter(x,g,cfg,col,iw);
+  const fs=Math.max(16,iw/55),txt=`Proposed: ${cfg.family} ${cfg.bays}-bay · ${cfg.roof} roof · ${cfg.panels} · ${col.name}${col.ss?' · stainless legs':''} – visualisation, not to scale`;x.font=`600 ${fs}px Montserrat,Arial`;const w=x.measureText(txt).width+fs*1.2;x.fillStyle='rgba(49,58,63,.88)';x.fillRect(0,ih-fs*2,Math.min(iw,w),fs*2);x.fillStyle='#caff01';x.fillRect(0,ih-fs*2,fs*0.35,fs*2);x.fillStyle='#fff';x.textBaseline='middle';x.fillText(txt,fs*0.8,ih-fs);
+  const blob=await new Promise(r=>c.toBlob(r,'image/jpeg',0.9));const note=`${cfg.family} ${cfg.bays}-bay · ${col.name}`;
+  if(VZ.orig&&VZ.orig.tag==='viz'){const o=VZ.orig;o.blob=blob;o.viz={src:o.viz.src,g,cfg,col};o.note=note;await put('photos',o)}
+  else{const ph={id:uid(),sid:s.id,blob,orig:null,origType:'image/jpeg',w:iw,h:ih,tag:'viz',note,t:Date.now(),lat:p.lat,lon:p.lon,exif:false,ann:[],viz:{src:p.id,g,cfg,col},upO:'not sent – visualisation'};await put('photos',ph);(PH[s.id]||(PH[s.id]=[])).push(ph)}
+  s.vizColour=col.name;await saveSurvey(s,true);$('#viz').hidden=true;URLS.delete&&URLS.delete(p.id);render();toast('Visualisation saved – it is in the photos and the PDF report')}
 
 /* ---------- map view to scale: a picture of the map around the stop with known metres per pixel ---------- */
 const MERC={x:(lon,z)=>(lon+180)/360*256*2**z,y:(lat,z)=>{const r=lat*Math.PI/180;return(1-Math.log(Math.tan(r)+1/Math.cos(r))/Math.PI)/2*256*2**z}};
@@ -745,7 +964,7 @@ function missing(s){const out=[],ph=PH[s.id]||[];
   for(const t of PT)if(t[2]&&!ph.some(p=>p.tag===t[0]))out.push(['photos','Photo: '+t[1]]);
   if(!s.by)out.push(['sign','Survey completed by']);if(!s.sig)out.push(['sign','Signature']);return out}
 const pct=s=>Math.max(0,Math.min(100,pct0(s)));
-function stepDone(s,st){const miss=missing(s).filter(m=>m[0]===st);if(st==='sign')return s.status==='done'||s.status==='issue';if(st==='meas')return!miss.length&&Object.keys(s.m).length>1;return!miss.length&&(st!=='fit'||!!s.model)}
+function stepDone(s,st){if(st==='rams')return!!(s.rams&&s.rams.items&&s.rams.items.length&&s.model);const miss=missing(s).filter(m=>m[0]===st);if(st==='sign')return s.status==='done'||s.status==='issue';if(st==='meas')return!miss.length&&Object.keys(s.m).length>1;return!miss.length&&(st!=='fit'||!!s.model)}
 const pct0=s=>{const tot=missing(newSurvey(s.nap)).length+0.0001;return Math.round(100*(1-missing(s).length/Math.max(tot,missing(s).length)))};
 
 /* ---------- views ---------- */
@@ -909,6 +1128,7 @@ photos:s=>{const ph=PH[s.id]||[];const RQ=PT.filter(t=>t[2]),got=RQ.filter(t=>ph
 fit:s=>{const ms=models();return sec('Proposed shelter',`<div class="fgrid"><div class="fld req wide"><span class="lb">Shelter model <span class="hint">· example sizes, edit the list in Settings</span></span><div class="ops">${ms.map(m=>`<button type="button" class="op" data-model="${esc(m.n)}" aria-pressed="${s.model===m.n}">${esc(m.n)} · ${m.L} × ${m.D} m</button>`).join('')}</div></div>${F.fit.slice(0,3).map(f=>fieldHTML(s,f)).join('')}</div>`)
   +sec('Fit check',`<div id="fitBox"></div><p class="nm">Rules: shelter ${SET.kerbOff} m from the kerb face, ${SET.clear} m clear footway, ${SET.endGap} m at each end, cross-fall ≤ ${SET.maxX} %, long-fall ≤ ${SET.maxL} %. Change them in Settings to match the client’s specification.</p>`)
   +sec('Recommendation',`<div id="sugBox"></div><div class="fgrid">${F.fit.slice(3).map(f=>fieldHTML(s,f)).join('')}</div>`)},
+rams:s=>ramsHTML(s),
 sign:s=>{const miss=missing(s);return reviewHTML(s)+(miss.length?`<details class="sec"><summary style="font:700 17px var(--hf);cursor:pointer;min-height:40px">Not filled in (${miss.length}) – all fields are optional, you can finish now</summary><ul class="miss">${miss.map(m=>`<li><button class="lnk" data-step="${m[0]}" type="button" style="color:var(--mute)">${esc(m[1])}</button></li>`).join('')}</ul></details>`:'')
   +sec('Completion',`<div class="fgrid"><div class="fld req"><label for="by">Survey completed by</label><input class="ctl" id="by" value="${esc(s.by)}" autocomplete="name" placeholder="Name and surname"></div>
    <div class="fld req"><label for="doneAt">Completion date & time</label><input class="ctl" id="doneAt" type="datetime-local" value="${s.signedAt?dtLocal(s.signedAt):''}"><span class="hint">${s.signedAt?'':'Filled in automatically when you press ✓ Completed or ⚠ Issue – you can correct it.'}</span></div>
@@ -945,6 +1165,7 @@ function afterStep(s){if(UI.step==='stop'&&SET.gKey&&!GM&&!GMtry)loadGoogle().th
 clearInterval(tcInt);if(UI.step==='traffic'&&s.tc.run){tcInt=setInterval(()=>tcTick(s),500);tcTick(s)}
   if(UI.step==='photos')(PH[s.id]||[]).forEach(p=>thumbURL(p).then(u=>{const i=$(`img[data-annp="${p.id}"]`);if(i)i.src=u}));
   if(UI.step==='meas')(PH[s.id]||[]).forEach(p=>thumbURL(p).then(u=>{const i=$(`img[data-annimg="${p.id}"]`);if(i)i.src=u}));
+  if(UI.step==='rams')(PH[s.id]||[]).filter(p=>p.tag==='viz').forEach(p=>thumbURL(p).then(u=>{const i=$(`img[data-vizimg="${p.id}"]`);if(i)i.src=u}));
   if(UI.step==='sign')sigSetup(s);updDerived()}
 function updDerived(){const s=cur();if(!s||UI.view!=='survey')return;
   const mf=$('#moveFlag');if(mf){const mv=moveInfo(s);mf.innerHTML=mv?`<p class="flag ${mv.d>SET.moveWarn?'warn':'ok'}">${mv.d<1?'Same position as NaPTAN':`${mv.d.toFixed(1)} m ${mv.b} of the NaPTAN position`}${mv.d>SET.moveWarn?' – check the stop has not moved and tick “Yes – moved” if it has':''}</p>`:''}
@@ -1029,6 +1250,16 @@ $('#main').addEventListener('click',async e=>{const t=e.target,s=cur();
   if(t.id==='qTog'){SET.quick=!SET.quick;saveSet();const y=scrollY;render();scrollTo(0,y);return}
   const mc=t.closest('[data-mic]');if(mc)return dictate(mc,s);
   if(t.id==='mapView')return mapViewDlg(s);
+  if(t.id==='propUse'){applyProp(s);toast('Fit check now uses '+esc(propName(s.prop)));const y=scrollY;render();scrollTo(0,y);return}
+  if(t.id==='propRe'){const ai=s.prop.ai;s.prop=recommend(s);if(ai)s.prop.ai=ai;saveSurvey(s);const y=scrollY;render();scrollTo(0,y);return}
+  if(t.id==='aiPropUse'){const a=s.prop.ai,pick=(list,v)=>list.find(o=>v&&String(o).toLowerCase().startsWith(String(v).toLowerCase().slice(0,6)))||null;
+    s.prop.family=pick(MONO.fam,a.family)||s.prop.family;if(+a.bays>=2&&+a.bays<=6)s.prop.bays=+a.bays;s.prop.format=pick(MONO.format,a.format)||s.prop.format;s.prop.roof=pick(MONO.roof,a.roof)||s.prop.roof;s.prop.panels=pick(MONO.panels,a.panels)||s.prop.panels;s.prop.seat=pick(MONO.seat,a.seat)||s.prop.seat;s.prop.light=pick(MONO.light,a.lighting)||s.prop.light;s.prop.reasons=[...s.prop.reasons,'Claude (photos): '+(a.notes||'')];saveSurvey(s);const y=scrollY;render();scrollTo(0,y);return}
+  const pk=t.closest('[data-pk]');if(pk){const k=pk.dataset.pk,v=pk.dataset.v;if(k==='extras'){const a=s.prop.extras||(s.prop.extras=[]);const i=a.indexOf(v);i<0?a.push(v):a.splice(i,1)}else s.prop[k]=k==='bays'?+v:v;saveSurvey(s);const y=scrollY;render();scrollTo(0,y);return}
+  if(t.id==='vizNew')return vizStart(s);
+  const ve=t.closest('[data-vizedit]');if(ve){const v=(PH[s.id]||[]).find(x=>x.id===ve.dataset.vizedit);if(v&&v.viz)return vizOpen(s,v.viz.src,v.viz.col,{...v.viz.g}).then(()=>{VZ.orig=v;VZ.cfg={...VZ.cfg,...v.viz.cfg};vizDraw()});return}
+  if(t.id==='ramsRe'){ramsRegen(s);const y=scrollY;render();scrollTo(0,y);toast('RAMS updated from the survey – your own and Claude’s hazards kept');return}
+  if(t.id==='aiGo')return aiAnalyse(s);
+  if(t.id==='rAdd'){const v=($('#rNew').value||'').trim();if(!v)return;s.rams.items.push({id:uid(),h:v,who:'Operatives, public',L:3,S:3,ctl:'',why:'',src:'manual',on:true});saveSurvey(s);const y=scrollY;render();scrollTo(0,y);return}
   if(t.id==='rvOk')return setReview(s,'ok');if(t.id==='rvChg')return setReview(s,'chg');if(t.id==='rvClr'){delete s.review;await saveSurvey(s,true);const y=scrollY;render();scrollTo(0,y);return}
   if(t.id==='sugUse'){applySuggest(s,true);saveSurvey(s);const y=scrollY;render();scrollTo(0,y);return}
   const ch=t.closest('[data-chip]');if(ch){const f=Object.values(F).flat().find(x=>x.k===ch.dataset.chip),v=ch.dataset.v;if(f.k==='rec')s.recAuto=false;if(f.k==='works')s.worksAuto=false;
@@ -1075,6 +1306,8 @@ $('#main').addEventListener('input',e=>{const t=e.target,s=cur();if(t.id==='q'){
   if(t.id==='by'){s.by=t.value;saveSurvey(s);return}
   if(t.id==='doneAt'){const v=t.value?new Date(t.value).getTime():null;if(v)s.signedAt=v;saveSurvey(s);return}});
 $('#main').addEventListener('change',async e=>{const t=e.target,s=cur();if(t.id==='fs'){UI.fs=t.value;renderHome();return}if(t.id==='fp'){UI.fp=t.value;renderHome();return}if(!s)return;
+  if(t.dataset.rk){const it=s.rams.items.find(x=>x.id===t.dataset.rid);if(!it)return;const k=t.dataset.rk;if(k==='on')it.on=t.checked;else if(k==='ctl')it.ctl=t.value;else it[k]=+t.value;saveSurvey(s);if(k!=='ctl'){const y=scrollY;render();scrollTo(0,y)}return}
+  if(t.id==='rMethod'){s.rams.method=t.value;saveSurvey(s);return}if(t.id==='rPPE'){s.rams.ppe=t.value;saveSurvey(s);return}
   if(t.dataset.camtag){const fs=[...t.files];t.value='';UI.ptag=t.dataset.camtag;await addPhotos(fs,t.dataset.camtag);render();return}
   if(t.id==='cam'||t.id==='gal'){const fs=[...t.files];t.value='';await addPhotos(fs,UI.ptag);return}
   if(t.id==='camM'){const fs=[...t.files];t.value='';const tag=UI.ptag==='flag'&&(PH[s.id]||[]).some(p=>p.tag==='flag')?'pos':UI.ptag;await addPhotos(fs,tag);const np=(PH[s.id]||[]).slice(-1)[0];if(np)openAnn(np.id);return}
@@ -1459,6 +1692,16 @@ async function pdfReport(list){if(!list.length)return toast('Choose at least one
       if(t==='Measurements'){const pd=photoDims(s);if(pd.length){doc.setFont('helvetica','bold');need(6);doc.text('Measured on photos',Mg,y);y+=5;doc.setFont('helvetica','normal');kv(pd.map(d=>[`${d.l} (photo ${d.photo})`,annText(d)]))}
         try{const sk=await sketchPng(s),sw=125,h=sw*sk.h/760;need(h+4);doc.addImage(sk.png,'PNG',Mg,y,sw,h);y+=h+4}catch(e){console.warn('sketch',e&&e.message||e)}}
       if(t==='Shelter fit'){fc.rows.forEach(r=>{const l=doc.splitTextToSize(T(`${{y:'OK',n:'FAIL',w:'CHECK',q:'?'}[r[0]]}  ${r[1]}  ${r[2]}`),W-2*Mg);need(l.length*4.5);doc.setTextColor(...({y:[61,97,0],n:[163,25,30],w:[122,74,0],q:[90,90,90]}[r[0]]));doc.text(l,Mg,y);y+=l.length*4.5});doc.setTextColor(0);y+=3}}
+    if(s.prop&&s.rams){const p=s.prop,ld=propLD(p);h2('Proposed shelter');kv([['Shelter',propName(p)],['Footprint',`${ld.L} × ${ld.D} m, ${ld.H} m high`],['Work',p.action],['Format',p.format],['Roof',p.roof],['Panels',p.panels],['Seating',p.seat],['Lighting',p.light],['Extras',(p.extras||[]).join(', ')],['Frame colour',s.vizColour||'to be confirmed']]);
+      p.reasons.forEach(r=>{const l=doc.splitTextToSize(T('• '+r),W-2*Mg);need(l.length*4.3);doc.text(l,Mg,y);y+=l.length*4.3});y+=3;
+      const it=s.rams.items.filter(x=>x.on);h2(`Risk assessment (${it.length} hazards)`);const cw=[52,30,14,70,16];const hd=['Hazard','Who','L×S','Controls','Residual'];
+      const rowR=(v,bold,colr)=>{const ls=v.map((t,i)=>doc.splitTextToSize(T(t),cw[i]-2));const h=Math.max(...ls.map(l=>l.length))*3.9+2;need(h);let x=Mg;if(bold){doc.setFillColor(49,58,63);doc.rect(Mg,y-3.6,W-2*Mg,h,'F');doc.setTextColor(255);doc.setFont('helvetica','bold')}
+        ls.forEach((l,i)=>{if(colr&&(i===2||i===4)){doc.setTextColor(...colr[i===2?0:1])}doc.text(l,x+1,y);if(colr)doc.setTextColor(0);x+=cw[i]});doc.setTextColor(0);doc.setFont('helvetica','normal');doc.setDrawColor(215);doc.line(Mg,y+h-3.6,W-Mg,y+h-3.6);y+=h};
+      doc.setFontSize(8);rowR(hd,1);const rgb=h=>[parseInt(h.slice(1,3),16),parseInt(h.slice(3,5),16),parseInt(h.slice(5,7),16)];
+      it.forEach(x=>{const a=RL(x.L,x.S),b=RL(Math.max(1,x.L-2),x.S);rowR([(x.src==='photo AI'?'[photo] ':'')+x.h,x.who,`${x.L}×${x.S}=${x.L*x.S} ${a[0]}`,x.ctl,b[0]],0,[rgb(a[1]),rgb(b[1])])});doc.setFontSize(9.5);y+=3;
+      if(s.rams.ai&&(s.rams.ai.obs||[]).length){h2('Observations from the photos (Claude)');s.rams.ai.obs.forEach(o=>{const l=doc.splitTextToSize(T('• '+o),W-2*Mg);need(l.length*4.3);doc.text(l,Mg,y);y+=l.length*4.3});y+=3}
+      h2('Method statement');s.rams.method.split('\n').filter(Boolean).forEach((m,i)=>{const l=doc.splitTextToSize(T(`${i+1}. ${m}`),W-2*Mg);need(l.length*4.3);doc.text(l,Mg,y);y+=l.length*4.3+0.6});y+=2;
+      const pl=doc.splitTextToSize(T('PPE: '+s.rams.ppe),W-2*Mg);need(pl.length*4.3);doc.setFont('helvetica','bold');doc.text(pl,Mg,y);doc.setFont('helvetica','normal');y+=pl.length*4.3+4}
     const ph=phSorted(s);if(ph.length){h2(`Photos with measurements (${ph.length})`);const cw=(W-2*Mg-6)/2;let colN=0,rowH=0;
       for(let k=0;k<ph.length;k++){const p=ph[k],cv=await renderPhoto(p,1100,true);const hh=cw*cv.height/cv.width;if(colN===0)need(hh+10);doc.addImage(cv.toDataURL('image/jpeg',0.8),'JPEG',Mg+colN*(cw+6),y,cw,hh);doc.setFontSize(8.5);doc.text(doc.splitTextToSize(T(`${k+1}. ${ptName(p.tag)}${p.note?' – '+p.note:''}${(p.ann||[]).length?' · '+p.ann.filter(a=>a.type!=='text').map(a=>(a.l?a.l+' ':'')+annText(a)).join(', '):''}`),cw).slice(0,2),Mg+colN*(cw+6),y+hh+4);rowH=Math.max(rowH,hh+11);colN++;if(colN===2){colN=0;y+=rowH;rowH=0}}if(colN)y+=rowH;y+=4;doc.setFontSize(9.5)}
     h2('Completion');kv([['Survey completed by',s.by],['Completion date & time',fmtDT(s.signedAt)],['Survey started',fmtDT(s.started||s.created)],['Time on site',s.signedAt?durTxt(s.signedAt-(s.started||s.created)):'']]);if(s.sig){need(30);doc.addImage(s.sig,'PNG',Mg,y,80,25);y+=28}}
@@ -1709,7 +1952,7 @@ function installHelp(){const ua=navigator.userAgent,ios=/iPad|iPhone|iPod/.test(
    <li>Or <b>Apps › Android › Add › Web link</b> with the same URL (opens in the managed browser).</li>
    <li>Allow these sites in the browser policy: jakubext.github.io, cdnjs.cloudflare.com, fonts.googleapis.com, fonts.gstatic.com, tile.openstreetmap.org, www.google.com; and allow Location and Bluetooth for jakubext.github.io.</li></ol></details>
   <div class="posrow" style="margin:0"><button class="btn ghost sm" type="button" id="copyUrl">Copy the address</button></div>`,async e=>{if(e.target.id==='copyUrl'){try{await navigator.clipboard.writeText(url);toast('Address copied')}catch(err){toast(url,8000)}}})}
-const APP_VER='2026-12-28.1';let SWREG=null,UPD=false;
+const APP_VER='2026-12-28.2';let SWREG=null,UPD=false;
 if(!inArtifact&&'serviceWorker'in navigator&&(location.protocol==='https:'||location.hostname==='localhost')){const had=!!navigator.serviceWorker.controller;
   navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>{SWREG=r}).catch(()=>{});
   navigator.serviceWorker.addEventListener('controllerchange',()=>{if(had&&!UPD){UPD=true;location.reload()}})}
@@ -1721,7 +1964,7 @@ setTimeout(checkUpdate,2500);document.addEventListener('visibilitychange',()=>{i
 if(!inArtifact&&!standalone())setTimeout(()=>{if(!INST)$('#instBtn').hidden=false},4000);
 
 /* ---------- boot ---------- */
-async function boot(){DB=await idb();try{SV=await all('surveys')}catch(e){SV=[]}await msRedirect();try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}applyLook();setTimeout(()=>{msRun();offlinePack()},6000);try{navigator.permissions&&navigator.permissions.query({name:'geolocation'}).then(r=>{if(r.state==='granted'){gpsOK=true;watchStart()}})}catch(e){}
+async function boot(){DB=await idb();try{SV=await all('surveys')}catch(e){SV=[]}await msRedirect();try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}applyLook();aiInit();setTimeout(()=>{msRun();offlinePack()},6000);try{navigator.permissions&&navigator.permissions.query({name:'geolocation'}).then(r=>{if(r.state==='granted'){gpsOK=true;watchStart()}})}catch(e){}
   SV.slice().sort((a,b)=>a.created-b.created).forEach(x=>{if(!x.no){assignNo(x);put('surveys',x).catch(()=>{})}});
   if(!DB)toast('Storage is blocked here – surveys last only until the page closes. Export before leaving.',7000);
   try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
