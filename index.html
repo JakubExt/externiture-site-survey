@@ -84,7 +84,7 @@ textarea.ctl{min-height:84px;resize:vertical}
  .chips{flex-wrap:nowrap!important;overflow-x:auto;margin-left:0!important;width:100%;padding-bottom:2px;scrollbar-width:none}.chips::-webkit-scrollbar{display:none}.chips>*{flex:0 0 auto}#syncBtn{display:none}}
 body.big{font-size:18px}body.big .op{font-size:17px;min-height:54px}body.big .btn{font-size:17px;min-height:52px}body.big .ctl{font-size:19px;min-height:54px}body.big .nm,body.big .hint{font-size:15px}body.big .lb,body.big label{font-size:16px}
 body.hc{--mute:#1d2427;--page:#fff}body.hc .op,body.hc .ctl,body.hc .card,body.hc .sec{border-width:2px;border-color:#1d2427}body.hc .nm,body.hc .hint{color:#1d2427}body.hc .op[aria-pressed=true]{outline:3px solid #000}
-#vzReal[aria-pressed=true]{background:#caff01;color:#000;border-color:#caff01}</style>
+#vzReal[aria-pressed=true]{background:#caff01;color:#000;border-color:#caff01}#sk3{position:relative}#skRealImg{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:#dfe7ee;border-radius:inherit;pointer-events:none}</style>
 </head>
 <body>
 <style>
@@ -759,9 +759,10 @@ function drawShelter(x,g,cfg,col,iw){const n=cfg.bays,A=g.A,B=g.B,dv=g.dv,kb=0.9
 /* ===== Photoreal visualisation: a three.js model of the Mono shelter, drawn with a camera matched to the four handles, lit with the photo's own light ===== */
 const RLX={r:null,out:null,key:'',timer:0,fail:false};
 const THREE_URL='https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js';
+async function realLib(){if(window.THREE)return window.THREE;try{return await loadLib('three.min.js','THREE')}catch(e){return loadLib(THREE_URL,'THREE')}}
 function realStats(img){const c=document.createElement('canvas');c.width=128;c.height=Math.max(8,Math.round(128*img.height/img.width));const x=c.getContext('2d');x.drawImage(img,0,0,c.width,c.height);const d=x.getImageData(0,0,c.width,c.height).data;let s=0;for(let i=0;i<d.length;i+=4)s+=0.2126*d[i]+0.7152*d[i+1]+0.0722*d[i+2];return{lum:s/(d.length/4)/255,small:c}}
 function realTex(T,w,h,fn){const c=document.createElement('canvas');c.width=w;c.height=h;fn(c.getContext('2d'),w,h);const t=new T.CanvasTexture(c);t.encoding=T.sRGBEncoding;return t}
-async function realRender(o){const T=await loadLib(THREE_URL,'THREE');
+async function realRender(o){const T=await realLib();
   const cap=2048,sc=Math.min(1,cap/Math.max(o.iw,o.ih)),W=Math.max(2,Math.round(o.iw*sc)),Hp=Math.max(2,Math.round(o.ih*sc));
   if(!RLX.r){RLX.r=new T.WebGLRenderer({antialias:true,alpha:true,preserveDrawingBuffer:true});RLX.r.outputEncoding=T.sRGBEncoding;RLX.r.toneMapping=T.ACESFilmicToneMapping;RLX.r.shadowMap.enabled=true;RLX.r.shadowMap.type=T.PCFSoftShadowMap}
   const R=RLX.r;R.setPixelRatio(1);R.setSize(W,Hp,false);R.setClearColor(0x000000,0);
@@ -792,6 +793,14 @@ async function realRender(o){const T=await loadLib(THREE_URL,'THREE');
   const gnd=new T.Mesh(new T.PlaneGeometry(40,40),new T.ShadowMaterial({opacity:over?.16:.42,side:T.DoubleSide}));gnd.rotation.x=-Math.PI/2;gnd.position.set(L/2,.002,D/2);gnd.receiveShadow=true;scene.add(gnd);
   const ao=realTex(T,256,256,(x,w,h)=>{const gr=x.createRadialGradient(w/2,h/2,10,w/2,h/2,w/2);gr.addColorStop(0,'rgba(0,0,0,.55)');gr.addColorStop(1,'rgba(0,0,0,0)');x.fillStyle=gr;x.fillRect(0,0,w,h)});
   const aom=new T.Mesh(new T.PlaneGeometry(L+.8,D+.8),new T.MeshBasicMaterial({map:ao,transparent:true,depthWrite:false,opacity:over?.75:.45,side:T.DoubleSide}));aom.rotation.x=-Math.PI/2;aom.position.set(L/2,.004,D/2);scene.add(aom);
+  realShelterBuild(T,scene,{cfg,col:o.col,pr,L,D,H,n});
+  R.render(scene,cam);
+  // grain matched to a photo, only where the shelter is
+  const out=document.createElement('canvas');out.width=W;out.height=Hp;const ox=out.getContext('2d');ox.drawImage(R.domElement,0,0);
+  ox.globalCompositeOperation='source-atop';const nz=document.createElement('canvas');nz.width=nz.height=128;const nx=nz.getContext('2d'),id=nx.createImageData(128,128);for(let i=0;i<id.data.length;i+=4){const v=Math.random()*255;id.data[i]=id.data[i+1]=id.data[i+2]=v;id.data[i+3]=255}nx.putImageData(id,0,0);ox.globalAlpha=.05;ox.fillStyle=ox.createPattern(nz,'repeat');ox.fillRect(0,0,W,Hp);ox.globalAlpha=1;ox.globalCompositeOperation='source-over';
+  pm.dispose();env.dispose();etex.dispose();scene.traverse(m=>{if(m.geometry)m.geometry.dispose();if(m.material){(Array.isArray(m.material)?m.material:[m.material]).forEach(mm=>{if(mm.map)mm.map.dispose();mm.dispose()})}});
+  return out}
+function realShelterBuild(T,scene,o2){const {cfg,pr,L,D,H,n}=o2,o={col:o2.col};
   // materials
   const fc=new T.Color(o.col.col||'#313a3f').convertSRGBToLinear();
   const mF=new T.MeshStandardMaterial({color:fc,metalness:.12,roughness:.5,envMapIntensity:.55});
@@ -824,12 +833,84 @@ async function realRender(o){const T=await loadLib(THREE_URL,'THREE');
   // fascia (deep on the Hub roof, with BUS STOP)
   const hub=/Hub/.test(cfg.roof),fh=hub?.42:.16;box(rw,fh,.05,mF,L/2,top+.07-fh/2+.035,rz-rd/2-.02);
   if(hub){const tt=realTex(T,1024,128,(x,w,h)=>{x.fillStyle='rgba(0,0,0,0)';x.clearRect(0,0,w,h);x.fillStyle=o.col.col==='#f1ece1'?'#313a3f':'#ffffff';x.font='700 84px Montserrat,Arial';x.textBaseline='middle';x.fillText('BUS STOP',40,h/2)});const tp=new T.Mesh(new T.PlaneGeometry(fh*8,fh),new T.MeshBasicMaterial({map:tt,transparent:true,depthWrite:false}));tp.position.set(fh*4+.1,top+.07-fh/2+.035,rz-rd/2-.05);tp.rotation.y=Math.PI;tp.scale.x=-1;scene.add(tp)}
+}
+/* ===== Photoreal site sketch: the same site (road, kerb, footway, verge, street furniture, hardstanding, shelter) rendered in 3D ===== */
+function rsTex(T,key,w,h,rep,fn){RLX.tx=RLX.tx||{};if(RLX.tx[key])return RLX.tx[key];const t=realTex(T,w,h,fn);t.wrapS=t.wrapT=T.RepeatWrapping;t.anisotropy=8;RLX.tx[key]=t;return t}
+function rsNoise(x,w,h,base,amp,n,seed){const r=(s=>()=>(s=(s*9301+49297)%233280)/233280)(seed||3);x.fillStyle=base;x.fillRect(0,0,w,h);for(let i=0;i<n;i++){const v=(r()-.5)*amp;x.fillStyle=v>0?`rgba(255,255,255,${v})`:`rgba(0,0,0,${-v})`;x.fillRect(r()*w,r()*h,1+r()*3,1+r()*3)}}
+function rsSurf(T,kind,sz){sz=sz||[.6,.6];
+  if(/Asphalt|Tarmac/i.test(kind))return{map:rsTex(T,'asph',512,512,0,(x,w,h)=>rsNoise(x,w,h,'#55595b',.22,26000,5)),m:4,rough:.92};
+  if(/Block|Brick/i.test(kind))return{map:rsTex(T,'blk',512,512,0,(x,w,h)=>{x.fillStyle='#9b8f82';x.fillRect(0,0,w,h);const r=(s=>()=>(s=(s*9301+49297)%233280)/233280)(9);for(let j=0;j<8;j++)for(let i=0;i<4;i++){const o=(j%2)*64;x.fillStyle=`hsl(${18+r()*10},${12+r()*10}%,${46+r()*12}%)`;x.fillRect(i*128+o-124*(o&&i==0?1:0)+2,j*64+2,124,60)}}),m:1.6,rough:.85};
+  if(/sett|Granite/i.test(kind))return{map:rsTex(T,'sett',512,512,0,(x,w,h)=>{x.fillStyle='#55585a';x.fillRect(0,0,w,h);const r=(s=>()=>(s=(s*9301+49297)%233280)/233280)(4);for(let j=0;j<6;j++)for(let i=0;i<6;i++){x.fillStyle=`hsl(210,${3+r()*4}%,${48+r()*14}%)`;x.fillRect(i*85+3,j*85+3,79,79)}}),m:.9,rough:.7};
+  if(/Grass|verge/i.test(kind))return{map:rsTex(T,'grass',512,512,0,(x,w,h)=>{rsNoise(x,w,h,'#5f8a36',.25,30000,7);const r=(s=>()=>(s=(s*9301+49297)%233280)/233280)(8);for(let i=0;i<5000;i++){x.strokeStyle=`hsla(${80+r()*30},45%,${25+r()*25}%,.8)`;const a=r()*w,b=r()*h;x.beginPath();x.moveTo(a,b);x.lineTo(a+(r()-.5)*3,b-3-r()*5);x.stroke()}}),m:3,rough:1};
+  if(/Gravel|unmade|Soil/i.test(kind))return{map:rsTex(T,'grav',512,512,0,(x,w,h)=>rsNoise(x,w,h,'#9a8c74',.35,40000,11)),m:2,rough:1};
+  if(/flags|slab|Caithness/i.test(kind)){const k='flag'+sz.join('x');return{map:rsTex(T,k,512,512,0,(x,w,h)=>{const r=(s=>()=>(s=(s*9301+49297)%233280)/233280)(6);const nx=4,ny=Math.max(1,Math.round(4*sz[1]/sz[0]));for(let j=0;j<ny;j++)for(let i=0;i<nx;i++){x.fillStyle=`hsl(${35+r()*8},${8+r()*6}%,${70+r()*8}%)`;x.fillRect(i*w/nx,j*h/ny,w/nx,h/ny);for(let q=0;q<500;q++){x.fillStyle=`rgba(0,0,0,${r()*.06})`;x.fillRect(i*w/nx+r()*w/nx,j*h/ny+r()*h/ny,2,2)}}x.strokeStyle='rgba(60,55,50,.55)';x.lineWidth=3;for(let i=0;i<=nx;i++){x.beginPath();x.moveTo(i*w/nx,0);x.lineTo(i*w/nx,h);x.stroke()}for(let j=0;j<=ny;j++){x.beginPath();x.moveTo(0,j*h/ny);x.lineTo(w,j*h/ny);x.stroke()}}),m:sz[0]*4,rough:.8}}
+  return{map:rsTex(T,'conc',512,512,0,(x,w,h)=>rsNoise(x,w,h,'#bdbab3',.18,24000,2)),m:3,rough:.85}}
+function rsPlane(T,scene,x0,x1,y0,y1,z,surf,extra){const g=new T.PlaneGeometry(x1-x0,y1-y0);const tx=surf.map.clone();tx.needsUpdate=true;tx.repeat.set((x1-x0)/surf.m,(y1-y0)/surf.m);const m=new T.MeshStandardMaterial(Object.assign({map:tx,roughness:surf.rough,metalness:0},extra||{}));const p=new T.Mesh(g,m);p.rotation.x=-Math.PI/2;p.position.set((x0+x1)/2,z,-(y0+y1)/2);p.receiveShadow=true;scene.add(p);return p}
+function rsBox(T,scene,w,h,d,mat,x,y,z){const b=new T.Mesh(new T.BoxGeometry(w,h,d),mat);b.position.set(x,z+h/2,-y);b.castShadow=true;b.receiveShadow=true;scene.add(b);return b}
+function rsCyl(T,scene,r1,r2,h,mat,x,y,z,seg){const b=new T.Mesh(new T.CylinderGeometry(r1,r2,h,seg||16),mat);b.position.set(x,z+h/2,-y);b.castShadow=true;b.receiveShadow=true;scene.add(b);return b}
+async function realSite(s,r,view,W,H){const T=await realLib();
+  if(!RLX.r){RLX.r=new T.WebGLRenderer({antialias:true,alpha:true,preserveDrawingBuffer:true});RLX.r.outputEncoding=T.sRGBEncoding;RLX.r.toneMapping=T.ACESFilmicToneMapping;RLX.r.shadowMap.enabled=true;RLX.r.shadowMap.type=T.PCFSoftShadowMap}
+  const R=RLX.r;R.setPixelRatio(1);R.setSize(W,H,false);R.toneMappingExposure=1;
+  const m=s.m||{},f=s.f||{},pr=s.prop||recommend(s),cfg={...pr},col=(s.viz&&s.viz.col)||pickVizCol(s);
+  const scene=new T.Scene();
+  const sky=realTex(T,512,256,(x,w,h)=>{const g=x.createLinearGradient(0,0,0,h);g.addColorStop(0,'#8fb4d9');g.addColorStop(.48,'#dfe9f1');g.addColorStop(.52,'#9aa09a');g.addColorStop(1,'#5d625f');x.fillStyle=g;x.fillRect(0,0,w,h)});sky.mapping=T.EquirectangularReflectionMapping;
+  const pm=new T.PMREMGenerator(R);const env=pm.fromEquirectangular(sky).texture;scene.environment=env;scene.background=new T.Color('#dfe7ee');scene.fog=new T.Fog('#dfe7ee',38,95);
+  const {x0,x1,fw,xs,ys,L,D,xp,cw,lbD,lbL,len,rev,poleX,poleY,bd}=r;const X0=x0-40,X1=x1+40,yFar=-(cw+lbD)-6;
+  // road, lay-by, markings
+  const asph=rsSurf(T,'Asphalt');rsPlane(T,scene,X0,X1,yFar-30,-0.15,0,asph);
+  if(lbD){const bx=Math.max(x0+1,(len-lbL)/2);rsPlane(T,scene,bx,bx+lbL,-lbD,-0.15,.004,rsSurf(T,'Asphalt'),{color:new T.Color('#d8d8d8')})}
+  const mk=new T.MeshStandardMaterial({color:0xf2f2f0,roughness:.6});const yC=-(lbD+cw/2);
+  for(let x=X0;x<X1;x+=6){const d=new T.Mesh(new T.PlaneGeometry(3,.12),mk);d.rotation.x=-Math.PI/2;d.position.set(x+1.5,.006,-yC);d.receiveShadow=true;scene.add(d)}
+  [-(lbD)-0.35,-(lbD+cw)+0.35].forEach(y=>{const d=new T.Mesh(new T.PlaneGeometry(X1-X0,.1),mk);d.rotation.x=-Math.PI/2;d.position.set((X0+X1)/2,.006,-y);scene.add(d)});
+  // kerb and footway
+  const kerbM=new T.MeshStandardMaterial({map:rsSurf(T,'Concrete').map,color:0xe6e6e2,roughness:.8});rsBox(T,scene,X1-X0,.125,.15,kerbM,(X0+X1)/2,-.075,0);
+  const fsurf=rsSurf(T,f.surface||f.fwSurf||'Concrete flags',[.6,.6]);const fp=rsPlane(T,scene,X0,X1,0,fw,.125,fsurf);
+  // boundary
+  const b=bd||'';if(/Building/.test(b))rsBox(T,scene,X1-X0,3.2,2.2,new T.MeshStandardMaterial({color:0xb9a99a,roughness:.9}),(X0+X1)/2,fw+1.1,.12);
+  else if(/Wall/.test(b))rsBox(T,scene,X1-X0,.9,.3,new T.MeshStandardMaterial({color:0xc9c2b8,roughness:.9}),(X0+X1)/2,fw+.15,.12);
+  else if(/Hedge/.test(b))rsBox(T,scene,X1-X0,1.3,.9,new T.MeshStandardMaterial({map:rsSurf(T,'Grass').map,color:0x6f9a50,roughness:1}),(X0+X1)/2,fw+.45,.12);
+  else if(/Fence/.test(b)){const fm=new T.MeshStandardMaterial({color:0x5b5f61,metalness:.5,roughness:.5});for(let x=x0;x<x1;x+=1.8)rsBox(T,scene,.06,1.1,.06,fm,x,fw,.12);[.5,1.05].forEach(z=>rsBox(T,scene,x1-x0,.05,.04,fm,(x0+x1)/2,fw,.12+z-.02))}
+  rsPlane(T,scene,X0,X1,fw,fw+30,.12,rsSurf(T,'Grass'));
+  // hardstanding pads
+  (s.sk&&s.sk.items||[]).filter(it=>it.t==='hs').forEach(it=>rsPlane(T,scene,it.x,it.x+it.L,it.y,it.y+it.W,.14,rsSurf(T,it.surf||'Concrete',it.slab&&it.slab.split('x').map(v=>+v/1000))));
+  // street furniture
+  const grey=new T.MeshStandardMaterial({color:0x7a8084,metalness:.6,roughness:.4}),dark=new T.MeshStandardMaterial({color:0x2f3b33,roughness:.6,metalness:.2});
+  const EL3={bin:(x,y)=>{rsBox(T,scene,.5,.88,.5,dark,x,y,.12);rsBox(T,scene,.56,.08,.56,dark,x,y,1.0)},
+    lamp:(x,y)=>{rsCyl(T,scene,.06,.09,6,grey,x,y,.12);rsBox(T,scene,.12,.12,.9,grey,x,y-.45,6.0);rsBox(T,scene,.3,.08,.5,new T.MeshStandardMaterial({color:0xfff6d0,emissive:0x222211}),x,y-.8,5.95)},
+    tree:(x,y)=>{rsCyl(T,scene,.12,.18,2.4,new T.MeshStandardMaterial({color:0x5a3d22,roughness:1}),x,y,.12);const c=new T.Mesh(new T.IcosahedronGeometry(1.6,1),new T.MeshStandardMaterial({map:rsSurf(T,'Grass').map,color:0x5f8a3a,roughness:1,flatShading:true}));c.position.set(x,3.6,-y);c.castShadow=true;scene.add(c)},
+    bench:(x,y)=>{rsBox(T,scene,1.8,.06,.42,new T.MeshStandardMaterial({color:0x8a6a45,roughness:.8}),x,y,.44);[x-.8,x+.8].forEach(q=>rsBox(T,scene,.05,.32,.36,grey,q,y,.12))},
+    post:(x,y)=>rsCyl(T,scene,.04,.04,1.0,new T.MeshStandardMaterial({color:0x3d4245,roughness:.5}),x,y,.12),
+    bollard:(x,y)=>rsCyl(T,scene,.09,.1,.9,new T.MeshStandardMaterial({color:0x222222,roughness:.4,metalness:.3}),x,y,.12),
+    sign:(x,y)=>{rsCyl(T,scene,.04,.04,2.5,grey,x,y,.12);rsBox(T,scene,.6,.6,.03,new T.MeshStandardMaterial({color:0x1f5fb3,roughness:.4}),x,y,2.0)},
+    postbox:(x,y)=>{rsCyl(T,scene,.25,.25,1.3,new T.MeshStandardMaterial({color:0xc8102e,roughness:.35,metalness:.2}),x,y,.12,24);const t=new T.Mesh(new T.SphereGeometry(.26,24,12,0,Math.PI*2,0,Math.PI/2),new T.MeshStandardMaterial({color:0xc8102e,roughness:.35}));t.position.set(x,1.42,-y);scene.add(t)},
+    cabinet:(x,y)=>rsBox(T,scene,.8,1.2,.4,new T.MeshStandardMaterial({color:0x6c7a66,roughness:.6,metalness:.2}),x,y,.12),
+    chamber:(x,y)=>rsBox(T,scene,.6,.02,.6,new T.MeshStandardMaterial({color:0x4f5457,metalness:.7,roughness:.5}),x,y,.125),
+    hydrant:(x,y)=>rsCyl(T,scene,.1,.12,.9,new T.MeshStandardMaterial({color:0xf2c200,roughness:.5}),x,y,.12),
+    tpole:(x,y)=>{rsCyl(T,scene,.12,.15,8,new T.MeshStandardMaterial({color:0x6b4a2b,roughness:1}),x,y,.12);rsBox(T,scene,1.2,.08,.08,new T.MeshStandardMaterial({color:0x6b4a2b}),x,y,7.4)},
+    signal:(x,y)=>{rsCyl(T,scene,.07,.07,2.6,grey,x,y,.12);rsBox(T,scene,.3,.9,.25,new T.MeshStandardMaterial({color:0x222222}),x,y,2.6)},
+    pole:(x,y)=>{rsCyl(T,scene,.045,.045,2.95,grey,x,y,.12);const fl=realTex(T,256,320,(c,w,h)=>{c.fillStyle='#fff';c.fillRect(0,0,w,h);c.strokeStyle='#c42b30';c.lineWidth=14;c.strokeRect(7,7,w-14,h-14);c.fillStyle='#c42b30';c.font='700 64px Arial';c.textAlign='center';c.fillText('BUS',w/2,140);c.fillText('STOP',w/2,220)});const p=new T.Mesh(new T.BoxGeometry(.03,.6,.48),[grey,grey,grey,grey,new T.MeshStandardMaterial({map:fl,roughness:.5}),new T.MeshStandardMaterial({map:fl,roughness:.5})]);p.position.set(x,2.75,-(y-.26));p.rotation.y=Math.PI/2;p.castShadow=true;scene.add(p)}};
+  (s.sk&&s.sk.items||[]).forEach(it=>{if(EL3[it.t])EL3[it.t](it.x,it.y)});
+  if(poleX!=null)EL3.pole(poleX,poleY);
+  // the shelter
+  const g=new T.Group();scene.add(g);realShelterBuild(T,g,{cfg,col,pr,L,D,H:monoH(pr.height),n:+pr.bays||2});
+  if(rev){g.position.set(xs,.125,-(ys+D));g.scale.z=1}else{g.position.set(xs,.125,-ys);g.scale.z=-1}
+  // light
+  const az=(+((s.viz&&s.viz.sun)??40))*Math.PI/180,el=34*Math.PI/180,cx=(x0+x1)/2;
+  scene.add(new T.HemisphereLight(0xe4ecff,0x5d5a52,.45));
+  const sun=new T.DirectionalLight(0xfff1dc,2.3);sun.position.set(cx+Math.cos(az)*Math.cos(el)*30,Math.sin(el)*30,-(fw/2)-Math.sin(az)*Math.cos(el)*30);sun.target.position.set(cx,0,-fw/2);sun.castShadow=true;Object.assign(sun.shadow.camera,{left:-26,right:26,top:26,bottom:-26,near:1,far:90});sun.shadow.mapSize.set(2048,2048);sun.shadow.bias=-.0004;sun.shadow.normalBias=.03;scene.add(sun,sun.target);
+  // camera from the sketch's turn and tilt
+  const yaw=view.yaw*Math.PI/180,tilt=Math.max(12,Math.min(88,view.el))*Math.PI/180;const CY=((fw+2.5)+(-(cw+lbD)))/2;
+  const fwd=[Math.sin(yaw)*Math.cos(tilt),Math.cos(yaw)*Math.cos(tilt),-Math.sin(tilt)];const span=Math.max(L+9,fw+7),fov=32,dist=span*.55/Math.tan(fov*Math.PI/360)*Math.max(1,H/W);
+  const cam=new T.PerspectiveCamera(fov,W/H,.5,300);const C=new T.Vector3(xs+L/2,.6,-(fw*.4));cam.position.set(C.x-fwd[0]*dist,-fwd[2]*dist,C.z+fwd[1]*dist);cam.up.set(0,1,0);cam.lookAt(C);
   R.render(scene,cam);
-  // grain matched to a photo, only where the shelter is
-  const out=document.createElement('canvas');out.width=W;out.height=Hp;const ox=out.getContext('2d');ox.drawImage(R.domElement,0,0);
-  ox.globalCompositeOperation='source-atop';const nz=document.createElement('canvas');nz.width=nz.height=128;const nx=nz.getContext('2d'),id=nx.createImageData(128,128);for(let i=0;i<id.data.length;i+=4){const v=Math.random()*255;id.data[i]=id.data[i+1]=id.data[i+2]=v;id.data[i+3]=255}nx.putImageData(id,0,0);ox.globalAlpha=.05;ox.fillStyle=ox.createPattern(nz,'repeat');ox.fillRect(0,0,W,Hp);ox.globalAlpha=1;ox.globalCompositeOperation='source-over';
-  pm.dispose();env.dispose();etex.dispose();scene.traverse(m=>{if(m.geometry)m.geometry.dispose();if(m.material){(Array.isArray(m.material)?m.material:[m.material]).forEach(mm=>{if(mm.map)mm.map.dispose();mm.dispose()})}});
+  const out=document.createElement('canvas');out.width=W;out.height=H;const ox=out.getContext('2d');ox.drawImage(R.domElement,0,0);
+  ox.font=`600 ${Math.round(W/70)}px Montserrat,Arial`;ox.fillStyle='rgba(49,58,63,.85)';const cap=`${s.no?s.no+' ':''}${(s.nap&&s.nap.name)||''} – photoreal site view, from survey measurements, not to exact scale`;const tw=ox.measureText(cap).width;ox.fillRect(0,H-W/70*2.2,tw+W/40,W/70*2.2);ox.fillStyle='#caff01';ox.fillRect(0,H-W/70*2.2,W/150,W/70*2.2);ox.fillStyle='#fff';ox.textBaseline='middle';ox.fillText(cap,W/60,H-W/70*1.1);
+  pm.dispose();env.dispose();scene.traverse(o=>{if(o.geometry)o.geometry.dispose()});
   return out}
+function pickVizCol(s){const v=(PH[s.id]||[]).filter(p=>p.tag==='viz'&&p.viz).sort((a,b)=>b.t-a.t)[0];return v?v.viz.col:{col:'#313a3f',name:'RAL 7016 Anthracite grey'}}
+function skRealQueue(s){clearTimeout(RLX.st);const im=$('#skRealImg'),st=$('#skRealSt');if(st)st.textContent='Rendering 3D…';RLX.st=setTimeout(async()=>{try{const r=UI._skT||siteSketchSVG(s,980);const W=Math.min(1960,Math.round(r.w*2)),H=Math.round(W*r.h/r.w);const c=await realSite(s,r,UI.sk3v||{yaw:330,el:30},W,H);const i2=$('#skRealImg');if(i2){i2.src=c.toDataURL('image/jpeg',.9);i2.hidden=false}RLX.lastSite=c;const s2=$('#skRealSt');if(s2)s2.textContent=''}catch(e){console.error(e);const s2=$('#skRealSt');if(s2)s2.textContent='3D unavailable: '+(e&&e.message||e)}},UI.skPlay?600:220)}
+async function skRealSave(s){const c=RLX.lastSite;if(!c)return toast('Wait for the 3D view to finish');const blob=await new Promise(r=>c.toBlob(r,'image/jpeg',.9));const ph={id:uid(),sid:s.id,blob,orig:null,origType:'image/jpeg',w:c.width,h:c.height,tag:'viz',note:'Photoreal site view',t:Date.now(),lat:s.lat,lon:s.lon,exif:false,ann:[],upO:'not sent – visualisation'};await put('photos',ph);(PH[s.id]||(PH[s.id]=[])).push(ph);if(typeof chg==='function')try{chg(s)}catch(e){}toast('Photoreal site view saved with the photos – it goes into the PDF');render()}
+
 function realKey(){return JSON.stringify([VZ.g,VZ.cfg,VZ.col,VZ.iw])}
 function realSt(m){const e=$('#vzRS');if(e)e.textContent=m}
 function realQueue(){clearTimeout(RLX.timer);realSt('Rendering 3D…');RLX.timer=setTimeout(async()=>{const k=realKey();if(RLX.key===k&&RLX.out){realSt('');return}try{VZ.stats=VZ.stats||realStats(VZ.img);const out=await realRender({img:VZ.img,iw:VZ.iw,ih:VZ.ih,g:VZ.g,cfg:VZ.cfg,col:VZ.col,pr:VZ.s.prop,stats:VZ.stats});if(realKey()===k){RLX.out=out;RLX.key=k;realSt('');vizDraw()}}catch(e){realSt('3D unavailable: '+(e&&e.message||e));console.error(e);RLX.fail=true;VZ.cfg.real=false;const b=$('#vzReal');if(b)b.setAttribute('aria-pressed','false');toast('Photoreal 3D could not start ('+(e&&e.message||'no WebGL')+') – showing the simple drawing');vizDraw()}},140)}
@@ -1044,7 +1125,7 @@ function siteSketchSVG(s,Wpx,opt){Wpx=Wpx||980;opt=opt||{};const m=s.m,f=s.f,p=s
   const vname=view.el>=89?'top view (2D plan)':`3D view, turned ${Math.round(((view.yaw%360)+360)%360)}°`;
   const title=`<text x="16" y="22" fill="#313a3f" font-size="15" font-weight="700" font-family="Ubuntu,Arial">${esc(noOf(s)+'  '+stopTitle(s))} – site sketch, ${vname}</text><text x="16" y="40" fill="#5d6b72" font-size="11" font-family="Montserrat,Arial">${esc(`Proposed ${propName(p)} · ${s.vizColour||'frame colour to be confirmed'} · ${p.action} · from survey measurements, not to exact scale`)}</text><text x="16" y="56" fill="#5d6b72" font-size="11" font-family="Montserrat,Arial">${esc(`${ld.L} × ${ld.D} m, ${ld.H} m high · ${p.roof} roof · ${p.panels} · ${p.format} · ${p.seat} · ${p.light}`)}</text>`;
   const Ht=Hpx+TOP;return{svg:`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${Wpx} ${Ht}" width="${Wpx}" height="${Ht}"><rect width="100%" height="100%" fill="#f4f6f6"/>${opt.edit&&opt.sel?`<style>[data-ski="${opt.sel}"]{filter:drop-shadow(0 0 3px #2191ff) drop-shadow(0 0 3px #2191ff)}</style>`:''}${g}${title}${north}</svg>`,w:Wpx,h:Ht,
-    T:{ox,oy,k,yaw,sE,cE,CX,CY:CYc},x0,x1,fw,ye,ys,xs,L,D,yBot}}
+    T:{ox,oy,k,yaw,sE,cE,CX,CY:CYc},x0,x1,fw,ye,ys,xs,L,D,yBot,xp,cw,lbD,lbL,len,rev,bd:f.boundary||'',poleX:HID('pole')?null:xp+OFF('pole')[0],poleY:0.45+OFF('pole')[1]}}
 /* screen → world on the plane z (for dragging in the editor) */
 function skW2(sx,sy,z){const T=UI._skT.T;const xr=(sx-T.ox)/T.k,yr=(-(sy-T.oy)/T.k-(z||0)*T.cE)/Math.max(0.17,T.sE);const c=Math.cos(T.yaw),s=Math.sin(T.yaw);return[T.CX+xr*c+yr*s,T.CY-xr*s+yr*c]}
 
@@ -1058,8 +1139,8 @@ const SKT=[['tree','Tree'],['lamp','Lamp column'],['bin','Bin'],['bench','Bench'
 const OBS2SK={'Trees / roots':'tree','Lamp column':'lamp','Telegraph pole':'tpole','Openreach / BT chamber':'chamber','Utility covers / valves':'chamber','Street cabinet':'cabinet','Fire hydrant':'hydrant','Traffic signal equipment':'signal','Signs / bollards':'sign','Bench / bin':'bin','Post box':'postbox'};
 function skFromSite(s){const o=s.f.obs||[];const t=[...new Set(o.map(x=>OBS2SK[x]).filter(Boolean))];if(o.includes('Bench / bin'))t.push('bench');if((s.f.power||[]).some(x=>/Lamp column/.test(x))&&!t.includes('lamp'))t.push('lamp');return t}
 function skInit(s){if(s.sk)return;const r=siteSketchSVG(s,980),fw=r.fw,items=[];skFromSite(s).forEach((t,i)=>items.push({id:uid(),t,x:t==='lamp'?Math.min(r.x1-1,r.xs+r.L+3.5):Math.max(r.x0+0.8,r.xs-1.2-i*1.4),y:t==='lamp'?0.35:t==='tree'?Math.min(fw-0.4,r.ye+0.6):fw-0.45}));if((s.f.obs||[]).includes('Overhead cables'))items.push({id:uid(),t:'text',label:'Overhead cables',x:r.xs+r.L/2,y:fw/2,z:4.2});s.sk={items}}
-function skRender(s){const r=siteSketchSVG(s,980,{edit:UI.skEdit,sel:UI.skSel});UI._skT=r;return r.svg}
-function skView(){const v=UI.sk3v||{yaw:330,el:30};return`<div class="skbar skview"><span class="nm">View:</span><button type="button" class="btn ghost sm" data-skv="l" title="Turn left 45°">⟲ 45°</button><button type="button" class="btn ghost sm" data-skv="r" title="Turn right 45°">⟳ 45°</button><button type="button" class="btn ghost sm" data-skv="play">${UI.skPlay?'❚❚ Stop':'▶ 360°'}</button><button type="button" class="btn ${v.el>=89?'':'ghost'} sm" data-skv="2d">2D plan</button><button type="button" class="btn ${v.el<89?'':'ghost'} sm" data-skv="3d">3D</button><label class="nm" style="display:flex;align-items:center;gap:6px">Tilt<input type="range" id="skTilt" min="10" max="90" value="${Math.round(v.el)}"></label><button type="button" class="btn ghost sm" data-skv="reset">Reset</button><span class="nm">${UI.skEdit?'':'or drag the sketch to turn it'}</span></div>`}
+function skRender(s){const r=siteSketchSVG(s,980,{edit:UI.skEdit,sel:UI.skSel});UI._skT=r;if(UI.skReal&&!UI.skEdit){setTimeout(()=>skRealQueue(s),0);return r.svg+'<img id="skRealImg" alt="Photoreal site view" hidden>'}return r.svg}
+function skView(){const v=UI.sk3v||{yaw:330,el:30};return`<div class="skbar skview"><span class="nm">View:</span><button type="button" class="btn ghost sm" data-skv="l" title="Turn left 45°">⟲ 45°</button><button type="button" class="btn ghost sm" data-skv="r" title="Turn right 45°">⟳ 45°</button><button type="button" class="btn ghost sm" data-skv="play">${UI.skPlay?'❚❚ Stop':'▶ 360°'}</button><button type="button" class="btn ${v.el>=89?'':'ghost'} sm" data-skv="2d">2D plan</button><button type="button" class="btn ${v.el<89?'':'ghost'} sm" data-skv="3d">3D</button><label class="nm" style="display:flex;align-items:center;gap:6px">Tilt<input type="range" id="skTilt" min="10" max="90" value="${Math.round(v.el)}"></label><button type="button" class="btn ghost sm" data-skv="reset">Reset</button><button type="button" class="btn ${UI.skReal?'':'ghost'} sm" data-skv="real" title="Photoreal 3D view of the site">Photoreal</button>${UI.skReal&&!UI.skEdit?'<button type="button" class="btn ghost sm" data-skv="realsave">Save photoreal view</button><span class="nm" id="skRealSt" style="color:#4e7a00"></span>':''}<span class="nm">${UI.skEdit?'':'or drag the sketch to turn it'}</span></div>`}
 const AUTOK={shelter:'Proposed shelter',fw:'Footway width',len:'Usable length',shL:'Shelter length',shD:'Shelter depth',clear:'Clear path',dPole:'Distance to pole',cw:'Road width',pole:'Bus stop pole & flag',dir:'Bus direction label'};
 function skBar(s){if(!UI.skEdit)return skView()+`<div class="posrow" style="margin:8px 0 0;flex-wrap:wrap"><button type="button" class="btn ghost sm" id="skEdit">✏️ Edit the sketch – add bins, posts, labels, measurements</button><button type="button" class="btn ghost sm" id="sk3Save">💾 Save the sketch with the photos</button><span class="nm">It is also in the PDF report.</span></div>`;
   const auto=UI.skSel&&UI.skSel.startsWith('a:')?UI.skSel.slice(2):null;const it=auto?null:s.sk.items.find(x=>x.id===UI.skSel),site=skFromSite(s),nh=(s.sk.hide||[]).length;
@@ -1075,6 +1156,7 @@ function skPt(e){const svg=$('#sk3 svg');const pt=svg.createSVGPoint();pt.x=e.cl
 function skRedraw(s){const el=$('#sk3');if(el)el.innerHTML=skRender(s)}
 function skSpin(on){clearInterval(UI.skPlayT);UI.skPlay=on;const b=$('[data-skv=play]');if(b)b.textContent=on?'❚❚ Stop':'▶ 360°';if(on){UI.sk3v=UI.sk3v||{yaw:330,el:30};if(UI.sk3v.el>=89)UI.sk3v.el=30;UI.skPlayT=setInterval(()=>{const s=cur();if(!s||!$('#sk3')){skSpin(false);return}UI.sk3v.yaw=(UI.sk3v.yaw+3)%360;skRedraw(s)},60)}}
 document.addEventListener('click',e=>{const b=e.target.closest('[data-skv]');if(!b)return;const s=cur();if(!s)return;const v=UI.sk3v||(UI.sk3v={yaw:330,el:30}),k=b.dataset.skv;
+  if(k==='real'){UI.skReal=!UI.skReal;skSpin(false);const y=scrollY;render();scrollTo(0,y);return}if(k==='realsave')return skRealSave(s);
   if(k==='play')return skSpin(!UI.skPlay);skSpin(false);if(k==='l')v.yaw=(v.yaw+315)%360;if(k==='r')v.yaw=(v.yaw+45)%360;if(k==='2d'){v.el=90;v.yaw=0}if(k==='3d'&&v.el>=89){v.el=30;v.yaw=330}if(k==='reset'){v.yaw=330;v.el=30}const y=scrollY;render();scrollTo(0,y)});
 document.addEventListener('input',e=>{if(e.target.id==='skTilt'){const s=cur();UI.sk3v=UI.sk3v||{yaw:330,el:30};UI.sk3v.el=+e.target.value;skRedraw(s)}});
 document.addEventListener('pointerdown',e=>{if(UI.skEdit||!e.target.closest('#sk3'))return;skSpin(false);UI.skRot={x:e.clientX,y:e.clientY,v:{...(UI.sk3v||{yaw:330,el:30})}};e.preventDefault()});
@@ -2339,7 +2421,7 @@ function installHelp(){const ua=navigator.userAgent,ios=/iPad|iPhone|iPod/.test(
    <li>Or <b>Apps › Android › Add › Web link</b> with the same URL (opens in the managed browser).</li>
    <li>Allow these sites in the browser policy: jakubext.github.io, cdnjs.cloudflare.com, fonts.googleapis.com, fonts.gstatic.com, tile.openstreetmap.org, www.google.com; and allow Location and Bluetooth for jakubext.github.io.</li></ol></details>
   <div class="posrow" style="margin:0"><button class="btn ghost sm" type="button" id="copyUrl">Copy the address</button></div>`,async e=>{if(e.target.id==='copyUrl'){try{await navigator.clipboard.writeText(url);toast('Address copied')}catch(err){toast(url,8000)}}})}
-const APP_VER='2026-12-28.12';let SWREG=null,UPD=false;
+const APP_VER='2026-12-28.14';let SWREG=null,UPD=false;
 if(!inArtifact&&'serviceWorker'in navigator&&(location.protocol==='https:'||location.hostname==='localhost')){const had=!!navigator.serviceWorker.controller;
   navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>{SWREG=r}).catch(()=>{});
   navigator.serviceWorker.addEventListener('controllerchange',()=>{if(had&&!UPD){UPD=true;location.reload()}})}
