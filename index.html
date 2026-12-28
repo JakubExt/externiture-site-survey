@@ -84,7 +84,7 @@ textarea.ctl{min-height:84px;resize:vertical}
  .chips{flex-wrap:nowrap!important;overflow-x:auto;margin-left:0!important;width:100%;padding-bottom:2px;scrollbar-width:none}.chips::-webkit-scrollbar{display:none}.chips>*{flex:0 0 auto}#syncBtn{display:none}}
 body.big{font-size:18px}body.big .op{font-size:17px;min-height:54px}body.big .btn{font-size:17px;min-height:52px}body.big .ctl{font-size:19px;min-height:54px}body.big .nm,body.big .hint{font-size:15px}body.big .lb,body.big label{font-size:16px}
 body.hc{--mute:#1d2427;--page:#fff}body.hc .op,body.hc .ctl,body.hc .card,body.hc .sec{border-width:2px;border-color:#1d2427}body.hc .nm,body.hc .hint{color:#1d2427}body.hc .op[aria-pressed=true]{outline:3px solid #000}
-#vzReal[aria-pressed=true]{background:#caff01;color:#000;border-color:#caff01}#sk3{position:relative}#skRealImg{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:#dfe7ee;border-radius:inherit;pointer-events:none}</style>
+#vzReal[aria-pressed=true]{background:#caff01;color:#000;border-color:#caff01}#sk3{position:relative}#skRealImg{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:#dfe7ee;border-radius:inherit;pointer-events:none}#bkRem{position:fixed;left:50%;transform:translateX(-50%);bottom:96px;z-index:60;max-width:min(640px,94vw);display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;background:#313a3f;color:#fff;border-left:6px solid #caff01;border-radius:12px;padding:12px 14px;box-shadow:0 10px 30px rgba(0,0,0,.3)}#bkRem span{flex:1 1 260px;font-size:14px}</style>
 </head>
 <body>
 <style>
@@ -414,7 +414,7 @@ const all=st=>DB?tx(st,'readonly',s=>s.getAll()):Promise.resolve([...MEM[st].val
 const photosOf=sid=>DB?tx('photos','readonly',s=>s.index('sid').getAll(sid)):Promise.resolve([...MEM.photos.values()].filter(p=>p.sid===sid));
 
 const saveT={};
-function saveSurvey(s,now){s.upd=Date.now();if((s.status==='done'||s.status==='issue')&&s.signedAt&&s.upd-s.signedAt>120000){s.editedAt=s.upd;s.editedBy=SET.by||SET.device||''}msSoon();assignNo(s);if(s.status==='todo'&&!s.keepTodo)s.status='draft';clearTimeout(saveT[s.id]);const go=()=>put('surveys',s).catch(()=>toast('Could not save – storage is full or blocked'));
+function saveSurvey(s,now){s.upd=Date.now();try{ftTrack(s)}catch(e){}if((s.status==='done'||s.status==='issue')&&s.signedAt&&s.upd-s.signedAt>120000){s.editedAt=s.upd;s.editedBy=SET.by||SET.device||''}msSoon();assignNo(s);if(s.status==='todo'&&!s.keepTodo)s.status='draft';clearTimeout(saveT[s.id]);const go=()=>put('surveys',s).catch(()=>toast('Could not save – storage is full or blocked'));
   if(now)return go();saveT[s.id]=setTimeout(go,300)}
 const cur=()=>SV.find(x=>x.id===UI.sid);
 
@@ -1884,12 +1884,12 @@ async function exportZip(list){if(!list.length)return toast('No surveys to expor
   const blob=await z.generateAsync({type:'blob'});await saveFile((list.length===1?`Site survey ${fileSafe(noOf(list[0])+' '+stopTitle(list[0]))} ${isoDay()} photos and data.zip`:`Site surveys ${list.length} stops ${isoDay()} photos and data.zip`),blob)}
 const kvGet=k=>get('kv',k).catch(()=>null),kvSet=(k,v)=>put('kv',v,k).catch(()=>{});
 async function mergeZip(file){/* twins dropped per survey below */const Z=await loadLib('https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js','JSZip');const z=await Z.loadAsync(file);const bj=z.file('backup.json');if(!bj)throw new Error('not a backup');const j=JSON.parse(await bj.async('string'));let n=0,k=0;
-  for(const s of j.surveys){const ph=s.photos||[];delete s.photos;await dropTwin(s);const ex=SV.find(x=>x.id===s.id);if(ex&&(ex.upd||0)>=(s.upd||0)){k++;continue}
+  for(const s of j.surveys){const ph=s.photos||[];delete s.photos;await dropTwin(s);const ex=SV.find(x=>x.id===s.id);let FM=null;if(ex){FM=ftMerge(ex,s);if(!FM.remoteNewer){k++;continue}}
     const old=ex?await photosOf(s.id).catch(()=>[]):[];const keep=new Set(ph.map(p=>p.id));
-    for(const o of old)if(!keep.has(o.id))await del('photos',o.id).catch(()=>{});
+    for(const o of old)if(!keep.has(o.id)&&!(FM&&FM.localNewer&&o.t>(ex.upSync||0)))await del('photos',o.id).catch(()=>{});
     for(const p of ph){const o=old.find(x=>x.id===p.id);const f=z.file(p.file);if(!f&&!o)continue;const blob=f?new Blob([await f.async('uint8array')],{type:'image/jpeg'}):o.blob;
       const rec={id:p.id,sid:s.id,blob,w:p.w,h:p.h,tag:p.tag,note:p.note||'',t:p.t,lat:p.lat,lon:p.lon,exif:p.exif,ann:p.ann||[]};if(o&&o.orig){rec.orig=o.orig;rec.origType=o.origType}await put('photos',rec)}
-    await put('surveys',s);if(ex)SV[SV.indexOf(ex)]=s;else SV.push(s);delete PH[s.id];n++}
+    let sv=s;if(FM){sv=FM.s;if(FM.localNewer)sv.upd=Date.now()}await put('surveys',sv);ftSnap(sv);if(ex)SV[SV.indexOf(ex)]=sv;else SV.push(sv);delete PH[sv.id];n++}
   return{n,k}}
 async function importZip(files){files=[...(files.length!=null?files:[files])];let n=0,k=0,bad=0;toast('Reading…',30000);
   for(const f of files){try{const r=await mergeZip(f);n+=r.n;k+=r.k}catch(e){bad++}}
@@ -1956,12 +1956,30 @@ async function msRun(){if(!msCfg().cid){MS.state='off';return msChip()}if(MS.bus
   finally{MS.busy=false;msChip();if(MS.again){MS.again=false;msSoon(2000)}}}
 const sameStop=(a,b)=>a.id!==b.id&&(a.project||'')===(b.project||'')&&(a.nap&&b.nap?a.nap.atco===b.nap.atco:!a.nap&&!b.nap&&a.plan&&b.plan&&Math.abs(a.plan.lat-b.plan.lat)<1e-5&&Math.abs(a.plan.lon-b.plan.lon)<1e-5);
 async function dropTwin(m){for(const t of SV.filter(x=>sameStop(x,m))){const ph=await photosOf(t.id).catch(()=>[]);if(t.status==='todo'&&!ph.length&&(t.upSync||0)<=1){await del('surveys',t.id).catch(()=>{});SV.splice(SV.indexOf(t),1);delete PH[t.id]}}}
-async function msMerge(m,c){await dropTwin(m);const ex=SV.find(x=>x.id===m.id);if(ex&&(ex.upd||0)>=(m.upd||0))return false;
+/* ===== Field-by-field sync merge: each field remembers when it last changed, so two devices editing the same stop keep both sets of changes ===== */
+const FT_DEEP=['m','f','prop','nap','tc'],FT_SKIP=['upd','upSync','ft','photos','mergeLog'],SNAP={};
+function ftFlat(s){const o={};for(const k in s){if(FT_SKIP.includes(k))continue;const v=s[k];if(FT_DEEP.includes(k)&&v&&typeof v==='object'&&!Array.isArray(v)){for(const kk in v)o[k+'.'+kk]=JSON.stringify(v[kk])}else o[k]=JSON.stringify(v)}return o}
+function ftSet(obj,path,str){const i=path.indexOf('.');if(i>0&&FT_DEEP.includes(path.slice(0,i))){const a=path.slice(0,i),b=path.slice(i+1);if(!obj[a]||typeof obj[a]!=='object')obj[a]={};if(str===undefined)delete obj[a][b];else obj[a][b]=JSON.parse(str)}else{if(str===undefined)delete obj[path];else obj[path]=JSON.parse(str)}}
+function ftTrack(s){const now=Date.now(),cur=ftFlat(s),prev=SNAP[s.id];s.ft=s.ft||{};if(prev){for(const k in cur)if(cur[k]!==prev[k])s.ft[k]=now;for(const k in prev)if(!(k in cur))s.ft[k]=now}else for(const k in cur)if(!s.ft[k])s.ft[k]=s.upd||now;SNAP[s.id]=cur}
+function ftSnap(s){SNAP[s.id]=ftFlat(s)}
+/* returns {s:merged survey, remoteNewer:bool, localNewer:bool, both:[paths changed on both]} */
+function ftMerge(loc,rem){const A=ftFlat(loc),B=ftFlat(rem),ta=loc.ft||{},tb=rem.ft||{},base=loc.upSync||0;const out=JSON.parse(JSON.stringify(loc));out.ft={...ta};let rn=false,ln=false;const both=[];
+  for(const k of new Set([...Object.keys(A),...Object.keys(B)])){if(A[k]===B[k]){out.ft[k]=Math.max(ta[k]||0,tb[k]||0);continue}
+    const a=ta[k]||loc.upd||0,b=tb[k]||rem.upd||0;
+    if(b>a){ftSet(out,k,B[k]);out.ft[k]=b;rn=true;if(a>base)both.push(k)}else{ln=true;if(b>base&&tb[k])both.push(k)}}
+  out.upd=Math.max(loc.upd||0,rem.upd||0);if(both.length){out.mergeLog=[...(loc.mergeLog||[]),{t:Date.now(),fields:both.slice(0,20)}].slice(-10)}return{s:out,remoteNewer:rn,localNewer:ln,both}}
+/* ===== End-of-day backup reminder ===== */
+async function bkCheck(){try{const d=new Date();if(d.getHours()<15)return;const today=ymd(Date.now());if(await kvGet('lastBackup')===today)return;if(await kvGet('bkLater')===today+'-'+(d.getHours()>=19?'2':'1'))return;
+  const list=SV.filter(s=>s.upd>1&&ymd(s.upd)===today);if(!list.length||$('#bkRem'))return;
+  const el=document.createElement('div');el.id='bkRem';el.innerHTML=`<b>End of day</b><span>${list.length} survey${list.length>1?'s':''} changed today. Save a backup ZIP, in case the tablet is reset or browser data is cleared.</span><button class="btn sm" type="button" id="bkGo">Save backup</button><button class="btn ghost sm" type="button" id="bkLater">Later</button>`;document.body.appendChild(el);
+  el.onclick=async e=>{if(e.target.id==='bkGo'){el.remove();await exportZip(list);kvSet('lastBackup',today)}if(e.target.id==='bkLater'){el.remove();kvSet('bkLater',today+'-'+(new Date().getHours()>=19?'2':'1'))}}}catch(e){}}
+
+async function msMerge(m,c){await dropTwin(m);const ex=SV.find(x=>x.id===m.id);let FM=null;if(ex){if(JSON.stringify(ftFlat(ex))===JSON.stringify(ftFlat({...m,photos:undefined}))&&(ex.upd||0)>=(m.upd||0))return false;FM=ftMerge(ex,m);if(!FM.remoteNewer&&(ex.upd||0)>=(m.upd||0))return false}
   const old=await photosOf(m.id).catch(()=>[]);const keep=new Set((m.photos||[]).map(p=>p.id));
   for(const p of m.photos||[]){const o=old.find(x=>x.id===p.id);let blob=o&&o.blob;if(!blob){blob=await msGet(`${c.dir}/Sync/photos/${p.id}.jpg`);if(!blob)continue;blob=new Blob([blob],{type:'image/jpeg'})}
     const rec={...(o||{}),id:p.id,sid:m.id,blob,w:p.w,h:p.h,tag:p.tag,note:p.note||'',t:p.t,lat:p.lat,lon:p.lon,exif:p.exif,ann:p.ann||[],upS:1,upO:(o&&o.upO)||p.upO||'sent by another device'};await put('photos',rec)}
-  for(const o of old)if(!keep.has(o.id))await del('photos',o.id).catch(()=>{});
-  const s={...m};delete s.photos;s.upSync=s.upd;await put('surveys',s);if(ex)SV[SV.indexOf(ex)]=s;else SV.push(s);delete PH[s.id];return true}
+  for(const o of old)if(!keep.has(o.id)&&!(FM&&FM.localNewer&&o.t>(ex.upSync||0)))await del('photos',o.id).catch(()=>{});
+  let s={...m};delete s.photos;s.upSync=s.upd;if(FM){s=FM.s;delete s.photos;s.upSync=m.upd||s.upd;if(FM.localNewer)s.upd=Math.max(Date.now(),(m.upd||0)+1);if(FM.both.length)toast(`${stopTitle(s)}: changed on two devices – merged field by field, newer value kept for ${FM.both.length} field${FM.both.length>1?'s':''}`,6000)}await put('surveys',s);ftSnap(s);if(ex)SV[SV.indexOf(ex)]=s;else SV.push(s);delete PH[s.id];return true}
 addEventListener('online',()=>msSoon(1500));try{navigator.connection&&navigator.connection.addEventListener('change',()=>msSoon(3000))}catch(e){}addEventListener('offline',()=>{MS.state='offline';msChip()});
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')msSoon(1500)});setInterval(()=>msRun(),180000);
 
@@ -2421,7 +2439,7 @@ function installHelp(){const ua=navigator.userAgent,ios=/iPad|iPhone|iPod/.test(
    <li>Or <b>Apps › Android › Add › Web link</b> with the same URL (opens in the managed browser).</li>
    <li>Allow these sites in the browser policy: jakubext.github.io, cdnjs.cloudflare.com, fonts.googleapis.com, fonts.gstatic.com, tile.openstreetmap.org, www.google.com; and allow Location and Bluetooth for jakubext.github.io.</li></ol></details>
   <div class="posrow" style="margin:0"><button class="btn ghost sm" type="button" id="copyUrl">Copy the address</button></div>`,async e=>{if(e.target.id==='copyUrl'){try{await navigator.clipboard.writeText(url);toast('Address copied')}catch(err){toast(url,8000)}}})}
-const APP_VER='2026-12-28.14';let SWREG=null,UPD=false;
+const APP_VER='2026-12-28.15';let SWREG=null,UPD=false;
 if(!inArtifact&&'serviceWorker'in navigator&&(location.protocol==='https:'||location.hostname==='localhost')){const had=!!navigator.serviceWorker.controller;
   navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>{SWREG=r}).catch(()=>{});
   navigator.serviceWorker.addEventListener('controllerchange',()=>{if(had&&!UPD){UPD=true;location.reload()}})}
@@ -2433,7 +2451,7 @@ setTimeout(checkUpdate,2500);document.addEventListener('visibilitychange',()=>{i
 if(!inArtifact&&!standalone())setTimeout(()=>{if(!INST)$('#instBtn').hidden=false},4000);
 
 /* ---------- boot ---------- */
-async function boot(){DB=await idb();try{SV=await all('surveys')}catch(e){SV=[]}await msRedirect();try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}applyLook();aiInit();setTimeout(()=>{msRun();offlinePack()},6000);try{navigator.permissions&&navigator.permissions.query({name:'geolocation'}).then(r=>{if(r.state==='granted'){gpsOK=true;watchStart()}})}catch(e){}
+async function boot(){DB=await idb();try{SV=await all('surveys')}catch(e){SV=[]}SV.forEach(ftSnap);setTimeout(bkCheck,9000);setInterval(bkCheck,1800000);await msRedirect();try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}applyLook();aiInit();setTimeout(()=>{msRun();offlinePack()},6000);try{navigator.permissions&&navigator.permissions.query({name:'geolocation'}).then(r=>{if(r.state==='granted'){gpsOK=true;watchStart()}})}catch(e){}
   SV.slice().sort((a,b)=>a.created-b.created).forEach(x=>{if(!x.no){assignNo(x);put('surveys',x).catch(()=>{})}});
   if(!DB)toast('Storage is blocked here – surveys last only until the page closes. Export before leaving.',7000);
   try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
