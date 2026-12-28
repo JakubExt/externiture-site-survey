@@ -831,17 +831,18 @@ function siteSketchSVG(s,Wpx,opt){Wpx=Wpx||980;opt=opt||{};const m=s.m,f=s.f,p=s
   const view=opt.view||UI.sk3v||{yaw:330,el:30};const yaw=view.yaw*Math.PI/180,el=Math.max(10,Math.min(90,view.el))*Math.PI/180,sE=Math.sin(el),cE=Math.cos(el),cY=Math.cos(yaw),sY=Math.sin(yaw);
   const fw=m.fw??3,len=Math.max(m.len??8,ld.L+2*P.endGap,8),cw=m.cw??7.3,lay=LAYBY(s),lbD=lay?(m.lbDep??3):0,lbL=lay?(m.lbBay??Math.min(len+4,15)):0;
   const rev=/Kerbside/.test(f.orient||''),D=ld.D,L=ld.L,H=ld.H,dPole=m.dPole??1.5;
-  const x0=-3,x1=len+3;const xs=Math.max(0.4,(len-L-dPole)/2),xp=Math.min(len-0.2,xs+L+dPole);
-  const ys=rev?P.kerbOff:Math.max(P.kerbOff,fw-D-0.05),ye=ys+D,yTop=fw+2.5,yBot=-(cw+lbD);const CX=(x0+x1)/2,CYc=(yTop+yBot)/2;
+  const x0=-3,x1=len+3;let xs=Math.max(0.4,(len-L-dPole)/2);const xp=Math.min(len-0.2,xs+L+dPole);
+  let ys=rev?P.kerbOff:Math.max(P.kerbOff,fw-D-0.05),ye=ys+D;const yTop=fw+2.5,yBot=-(cw+lbD);const CX=(x0+x1)/2,CYc=(yTop+yBot)/2;
   const pr=(x,y,z)=>{const dx=x-CX,dy=y-CYc,xr=dx*cY-dy*sY,yr=dx*sY+dy*cY;return[xr,-(yr*sE+(z||0)*cE),yr*cE-(z||0)*sE]};
   const G=[],S=[],O=[];/* ground (in order), solids (sorted), overlay (in order) */
   const OFF=k=>(s.sk&&s.sk.off&&s.sk.off[k])||[0,0],HID=k=>!!(s.sk&&s.sk.hide&&s.sk.hide.includes(k)),NB=!!(s.sk&&s.sk.dimNoBg);
+  const SO=OFF('shelter'),SMOVED=!!(SO[0]||SO[1]);xs+=SO[0];ys+=SO[1];ye=ys+D;let SKI=null;
   const adim=(k,a,b,t,sub)=>{if(HID(k))return;const [dx,dy]=OFF(k);dim([a[0]+dx,a[1]+dy,a[2]],[b[0]+dx,b[1]+dy,b[2]],t,sub,'a:'+k,NB)};
-  const poly=(pts,fill,stroke,w,layer,ski)=>{const q=pts.map(a=>pr(...a));(layer===0?G:S).push({t:'p',q,fill,stroke,w:w||1,d:q.reduce((a,b)=>a+b[2],0)/q.length,ski})};
-  const line=(a,b,stroke,w,layer,ski,dash)=>{const A=pr(...a),B=pr(...b);(layer===0?G:layer===2?O:S).push({t:'l',q:[A,B],stroke,w:w||1,d:(A[2]+B[2])/2,ski,dash})};
-  const circ=(c,r,fill,stroke,ski)=>{const C=pr(...c);S.push({t:'c',q:[C],r,fill,stroke,d:C[2],ski})};
+  const poly=(pts,fill,stroke,w,layer,ski)=>{const q=pts.map(a=>pr(...a));(layer===0?G:S).push({t:'p',q,fill,stroke,w:w||1,d:q.reduce((a,b)=>a+b[2],0)/q.length,ski:ski||SKI})};
+  const line=(a,b,stroke,w,layer,ski,dash)=>{const A=pr(...a),B=pr(...b);(layer===0?G:layer===2?O:S).push({t:'l',q:[A,B],stroke,w:w||1,d:(A[2]+B[2])/2,ski:ski||SKI,dash})};
+  const circ=(c,r,fill,stroke,ski)=>{const C=pr(...c);S.push({t:'c',q:[C],r,fill,stroke,d:C[2],ski:ski||SKI})};
   const box=(xa,xb,ya,yb,za,zb,top,front,side,stroke,ski)=>{poly([[xa,ya,za],[xb,ya,za],[xb,ya,zb],[xa,ya,zb]],front,stroke,0.8,1,ski);poly([[xa,yb,za],[xb,yb,za],[xb,yb,zb],[xa,yb,zb]],front,stroke,0.8,1,ski);poly([[xa,ya,za],[xa,yb,za],[xa,yb,zb],[xa,ya,zb]],side,stroke,0.8,1,ski);poly([[xb,ya,za],[xb,yb,za],[xb,yb,zb],[xb,ya,zb]],side,stroke,0.8,1,ski);poly([[xa,ya,zb],[xb,ya,zb],[xb,yb,zb],[xa,yb,zb]],top,stroke,0.8,1,ski)};
-  const lab=(c,t,sub,col,ski,nb)=>O.push({t:'lab',q:[pr(...c)],txt:t,sub,col,ski,nb});const txt=(c,t,size,col,ski,bg,halo)=>O.push({t:'txt',q:[pr(...c)],txt:t,size,col,ski,bg,halo});
+  const lab=(c,t,sub,col,ski,nb)=>O.push({t:'lab',q:[pr(...c)],txt:t,sub,col,ski,nb});const txt=(c,t,size,col,ski,bg,halo)=>O.push({t:'txt',q:[pr(...c)],txt:t,size,col,ski:ski||SKI,bg,halo});
   const dim=(a,b,t,sub,ski,nb)=>{line(a,b,'#000',1.3,2,ski);O.push({t:'dot',q:[pr(...a)],ski},{t:'dot',q:[pr(...b)],ski});lab([(a[0]+b[0])/2,(a[1]+b[1])/2,(a[2]+b[2])/2],t,sub,null,ski,nb)};
   // ---- ground ----
   poly([[x0,yBot,0],[x1,yBot,0],[x1,0,0],[x0,0,0]],'#4d5559','#3a4044',1,0);
@@ -854,7 +855,7 @@ function siteSketchSVG(s,Wpx,opt){Wpx=Wpx||980;opt=opt||{};const m=s.m,f=s.f,p=s
   poly([[x0,0,0.12],[x1,0,0.12],[x1,fw,0.12],[x0,fw,0.12]],'#e7e3dc','#8d9295',1,0);
   for(let x=Math.ceil(x0);x<x1;x+=1)line([x,0,0.12],[x,fw,0.12],'#d4cfc6',0.6,0);
   const cy0=rev?ye:0.0,cy1=rev?fw:ys;if(cy1-cy0>0.3)poly([[xs,cy0,0.125],[xs+L,cy0,0.125],[xs+L,cy1,0.125],[xs,cy1,0.125]],'rgba(202,255,1,.35)',null,1,0);
-  poly([[xs,ys,0.13],[xs+L,ys,0.13],[xs+L,ye,0.13],[xs,ye,0.13]],'rgba(0,0,0,.16)',null,1,0);
+
   // ---- boundary ----
   const bd=f.boundary||'',yb=fw;
   if(/Building/.test(bd))box(x0,x1,yb,yb+2.2,0.12,3.2,'#b9a99a','#c9b8a6','#a8988a','#6d6258');
@@ -881,8 +882,21 @@ function siteSketchSVG(s,Wpx,opt){Wpx=Wpx||980;opt=opt||{};const m=s.m,f=s.f,p=s
   const CAPZ={tree:0.3,lamp:0.3,bin:1.25,bench:0.75,post:1.35,bollard:1.25,sign:2.85,postbox:1.7,cabinet:1.55,chamber:0.35,hydrant:1.45,tpole:0.3,signal:3.45,pole:3.25};
   const capOn=it=>it.cap!==false&&!(s.sk&&s.sk.noCaps&&it.cap!==true);
   if(!SK){const xo=Math.max(x0+0.8,xs-(m.dObs??1.2));if(o.includes('Trees / roots'))tree(xo,Math.min(fw-0.4,ye+0.6));if(o.includes('Street cabinet'))EL.cabinet(xo+1.5,fw-0.3);if(o.includes('Lamp column')||(f.power||[]).some(x=>/Lamp column/.test(x)))lamp(Math.min(x1-1,xp+2.5),0.35)}
-  else SK.forEach(it=>{if(it.t==='text')txt([it.x,it.y,it.z??2.2],it.label||'Text',it.size||16,it.col||'#ffd400',it.id,it.bg||'',true);else if(it.t==='dim'){const d=Math.hypot(it.x2-it.x,it.y2-it.y);dim([it.x,it.y,0.15],[it.x2,it.y2,0.15],it.v?it.v:d.toFixed(2)+' m',it.label||'',it.id,it.nb||NB)}else if(EL[it.t]){EL[it.t](it.x,it.y,it.id);if(capOn(it)){const nm=it.label||(SKT.find(q=>q[0]===it.t)||[,it.t])[1];O.push({t:'cap',q:[pr(it.x,it.y,CAPZ[it.t]??1.2)],txt:nm,ski:it.id})}}});
+  /* hardstanding: a slab on the footway with a surface pattern, drawn on the ground before everything that stands on it */
+  const HSF={'Concrete':['#cfd0cc',null],'Asphalt':['#575d60','dots'],'Concrete flags':['#d8d4cb','grid'],'Block paving':['#a8634c','bond'],'Caithness slabs':['#8e999f','grid'],'Granite setts':['#8a8c8e','bond'],'Resin-bound gravel':['#c9a96e','dots'],'Grass / verge':['#8fb764',null],'Gravel / unmade':['#c8bda4','dots']};
+  const HS=it=>{const x=it.x,y=it.y,Lh=Math.max(0.3,it.L||2),Wh=Math.max(0.3,it.W||1.5),z=0.145,sf=HSF[it.surf]||HSF.Concrete,k0=it.id;
+    poly([[x,y,z],[x+Lh,y,z],[x+Lh,y+Wh,z],[x,y+Wh,z]],sf[0],'#4b5154',1.4,0,k0);
+    const sz=String(it.slab||(it.surf==='Block paving'?'200x100':it.surf==='Granite setts'?'200x100':'600x600')).split('x').map(v=>(+v||600)/1000);let n=0;
+    if(sf[1]==='grid'){for(let a=x+sz[0];a<x+Lh-0.01&&n<300;a+=sz[0],n++)line([a,y,z],[a,y+Wh,z],'#9b968c',0.8,0,k0);for(let b=y+sz[1];b<y+Wh-0.01&&n<600;b+=sz[1],n++)line([x,b,z],[x+Lh,b,z],'#9b968c',0.8,0,k0)}
+    else if(sf[1]==='bond'){let r=0;for(let b=y;b<y+Wh-0.01&&n<700;b+=sz[1],r++){if(b>y)line([x,b,z],[x+Lh,b,z],'#6d3f31',0.6,0,k0);for(let a=x+(r%2?sz[0]/2:sz[0]);a<x+Lh-0.01&&n<700;a+=sz[0],n++)line([a,b,z],[a,Math.min(y+Wh,b+sz[1]),z],'#6d3f31',0.6,0,k0)}}
+    else if(sf[1]==='dots'){for(let a=x+0.15;a<x+Lh;a+=0.3)for(let b=y+0.15;b<y+Wh;b+=0.3)if(n++<500)line([a,b,z],[a+0.02,b+0.02,z],it.surf==='Asphalt'?'#7a8084':'#8d7a55',1.6,0,k0)}
+    const sub=it.surf+(sf[1]==='grid'||sf[1]==='bond'?` ${Math.round(sz[0]*1000)}×${Math.round(sz[1]*1000)}`:'');
+    dim([x,y-0.25,0.15],[x+Lh,y-0.25,0.15],`${Lh.toFixed(2)} m`,'hardstanding',k0,it.nb||NB);dim([x-0.25,y,0.15],[x-0.25,y+Wh,0.15],`${Wh.toFixed(2)} m`,sub,k0,it.nb||NB)};
+  if(SK)SK.filter(it=>it.t==='hs').forEach(HS);
+  poly([[xs,ys,0.15],[xs+L,ys,0.15],[xs+L,ye,0.15],[xs,ye,0.15]],'rgba(0,0,0,.16)',null,1,0);
+  if(SK)SK.forEach(it=>{if(it.t==='hs')return;if(it.t==='text')txt([it.x,it.y,it.z??2.2],it.label||'Text',it.size||16,it.col||'#ffd400',it.id,it.bg||'',true);else if(it.t==='dim'){const d=Math.hypot(it.x2-it.x,it.y2-it.y);dim([it.x,it.y,0.15],[it.x2,it.y2,0.15],it.v?it.v:d.toFixed(2)+' m',it.label||'',it.id,it.nb||NB)}else if(EL[it.t]){EL[it.t](it.x,it.y,it.id);if(capOn(it)){const nm=it.label||(SKT.find(q=>q[0]===it.t)||[,it.t])[1];O.push({t:'cap',q:[pr(it.x,it.y,CAPZ[it.t]??1.2)],txt:nm,ski:it.id})}}});
   // ---- shelter ----
+  SKI='a:shelter';
   const frame=s.vizHex||'#383e42',leg=/stainless/.test(p.family||'')?'#c9cdd0':frame,n=p.bays,xq=i=>xs+0.05+(L-0.1)*i/n,zr=H-0.15;
   const glass=/Aluminium/.test(p.panels||'')?null:/Poly/.test(p.panels||'')?'rgba(220,232,238,.55)':'rgba(185,222,242,.42)';
   for(let i=0;i<n;i++)poly([[xq(i),ye,0.25],[xq(i+1),ye,0.25],[xq(i+1),ye,zr-0.1],[xq(i),ye,zr-0.1]],glass||frame+'dd','rgba(255,255,255,.75)',0.8,1);
@@ -908,6 +922,7 @@ function siteSketchSVG(s,Wpx,opt){Wpx=Wpx||980;opt=opt||{};const m=s.m,f=s.f,p=s
   if(/Hub/.test(p.roof||'')){box(ra,rb,rf-0.02,rf+0.06,zr-0.3,zr+0.12,frame,frame,frame,'#000');txt([xs+0.6,rf-0.05,zr-0.1],'BUS STOP',11,'#fff')}
   if(EX.includes('Solar panels on roof')||/Solar/.test(p.light||'')){const pw=Math.min(1.6,L*0.45),xm=xs+L*0.6;poly([[xm-pw/2,ys+0.15,zr+0.2],[xm+pw/2,ys+0.15,zr+0.2],[xm+pw/2,ye-0.15,zr+0.42],[xm-pw/2,ye-0.15,zr+0.42]],'#1d3557','#a8b8c8',1,1);for(let t=0.25;t<1;t+=0.25)line([xm-pw/2+pw*t,ys+0.15,zr+0.2],[xm-pw/2+pw*t,ye-0.15,zr+0.42],'#a8b8c8',0.6,1)}
   if(p.light&&p.light!=='None')line([xs+0.2,ys+0.25,zr-0.03],[xs+L-0.2,ys+0.25,zr-0.03],'#fff7a8',4,1);
+  SKI=null;
   // stop pole with flag
   if(!HID('pole')){const [dx,dy]=OFF('pole');EL.pole(xp+dx,0.45+dy,'a:pole');txt([xp+dx,0.2+dy,2.75],'BUS',10,'#c42b30','a:pole')}
   // ---- dimensions ----
@@ -916,7 +931,7 @@ function siteSketchSVG(s,Wpx,opt){Wpx=Wpx||980;opt=opt||{};const m=s.m,f=s.f,p=s
   adim('shL',[xs,-0.6,0.02],[xs+L,-0.6,0.02],`${L.toFixed(2)} m`,`${p.family} ${n}-bay`);
   adim('shD',[xs+L+0.45,ys,0.15],[xs+L+0.45,ye,0.15],`${D.toFixed(2)} m`,'depth');
   if(cy1-cy0>0.3&&!HID('clear')){const [dx,dy]=OFF('clear');lab([xs-1.1+dx,(cy0+cy1)/2+dy,0.2],`${(cy1-cy0).toFixed(2)} m`,'clear path',null,'a:clear',NB)}
-  if(m.dPole!=null)adim('dPole',[xs+L,0.25,0.15],[xp,0.25,0.15],fmtM(MALL.find(q=>q.k==='dPole'),m.dPole),'to pole');
+  if(m.dPole!=null||SMOVED)adim('dPole',[xs+L,0.25,0.15],[xp,0.25,0.15],SMOVED?`${Math.abs(xp-(xs+L)).toFixed(2)} m`:fmtM(MALL.find(q=>q.k==='dPole'),m.dPole),SMOVED&&xp<xs+L?'shelter past the pole':'to pole');
   if(m.cw!=null)adim('cw',[x1-1,-lbD,0.02],[x1-1,yBot,0.02],fmtM(MALL.find(q=>q.k==='cw'),m.cw),'road');
   // ---- fit to the picture ----
   const all=[...G,...S,...O].flatMap(e=>e.q);let mnx=1e9,mxx=-1e9,mny=1e9,mxy=-1e9;all.forEach(q=>{mnx=Math.min(mnx,q[0]);mxx=Math.max(mxx,q[0]);mny=Math.min(mny,q[1]);mxy=Math.max(mxy,q[1])});
@@ -936,6 +951,7 @@ function siteSketchSVG(s,Wpx,opt){Wpx=Wpx||980;opt=opt||{};const m=s.m,f=s.f,p=s
   S.sort((a,b)=>b.d-a.d);let g=G.map(out).join('')+S.map(out).join('')+O.map(out).join('');
   // selection marks for editing
   if(opt.edit&&opt.sel&&SK){const it=SK.find(x=>x.id===opt.sel);if(it){if(it.t==='dim')[[it.x,it.y,'1'],[it.x2,it.y2,'2']].forEach(([a,b,e])=>{const q=pr(a,b,0.15);g+=`<circle data-ske="${e}" data-ski="${it.id}" cx="${X(q)}" cy="${Y(q)}" r="9" fill="#2191ff" stroke="#fff" stroke-width="2" style="cursor:crosshair"/>`});
+    else if(it.t==='hs'){const q=pr(it.x+it.L,it.y+it.W,0.15);g+=`<circle data-ske="hs" data-ski="${it.id}" cx="${X(q)}" cy="${Y(q)}" r="10" fill="#2191ff" stroke="#fff" stroke-width="2" style="cursor:nwse-resize"/>`}
     else{const q=pr(it.x,it.y,it.t==='text'?(it.z??2.2):0.12);g+=`<circle cx="${X(q)}" cy="${Y(q)}" r="16" fill="none" stroke="#2191ff" stroke-width="3" stroke-dasharray="4 3" pointer-events="none"/>`}}}
   // north arrow
   const bdeg=brgDeg(f.bearing||(s.nap&&s.nap.bearing));let north;if(bdeg!=null){const th=bdeg*Math.PI/180,a=pr(CX,CYc,0),b=pr(CX+Math.cos(th),CYc+Math.sin(th),0);let vx=b[0]-a[0],vy=b[1]-a[1];const vl=Math.hypot(vx,vy);
@@ -945,7 +961,7 @@ function siteSketchSVG(s,Wpx,opt){Wpx=Wpx||980;opt=opt||{};const m=s.m,f=s.f,p=s
   const vname=view.el>=89?'top view (2D plan)':`3D view, turned ${Math.round(((view.yaw%360)+360)%360)}°`;
   const title=`<text x="16" y="22" fill="#313a3f" font-size="15" font-weight="700" font-family="Ubuntu,Arial">${esc(noOf(s)+'  '+stopTitle(s))} – site sketch, ${vname}</text><text x="16" y="40" fill="#5d6b72" font-size="11" font-family="Montserrat,Arial">${esc(`Proposed ${propName(p)} · ${s.vizColour||'frame colour to be confirmed'} · ${p.action} · from survey measurements, not to exact scale`)}</text><text x="16" y="56" fill="#5d6b72" font-size="11" font-family="Montserrat,Arial">${esc(`${ld.L} × ${ld.D} m, ${ld.H} m high · ${p.roof} roof · ${p.panels} · ${p.format} · ${p.seat} · ${p.light}`)}</text>`;
   const Ht=Hpx+TOP;return{svg:`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${Wpx} ${Ht}" width="${Wpx}" height="${Ht}"><rect width="100%" height="100%" fill="#f4f6f6"/>${opt.edit&&opt.sel?`<style>[data-ski="${opt.sel}"]{filter:drop-shadow(0 0 3px #2191ff) drop-shadow(0 0 3px #2191ff)}</style>`:''}${g}${title}${north}</svg>`,w:Wpx,h:Ht,
-    T:{ox,oy,k,yaw,sE,cE,CX,CY:CYc},x0,x1,fw,ye,ys,xs,L,yBot}}
+    T:{ox,oy,k,yaw,sE,cE,CX,CY:CYc},x0,x1,fw,ye,ys,xs,L,D,yBot}}
 /* screen → world on the plane z (for dragging in the editor) */
 function skW2(sx,sy,z){const T=UI._skT.T;const xr=(sx-T.ox)/T.k,yr=(-(sy-T.oy)/T.k-(z||0)*T.cE)/Math.max(0.17,T.sE);const c=Math.cos(T.yaw),s=Math.sin(T.yaw);return[T.CX+xr*c+yr*s,T.CY-xr*s+yr*c]}
 
@@ -961,15 +977,16 @@ function skFromSite(s){const o=s.f.obs||[];const t=[...new Set(o.map(x=>OBS2SK[x
 function skInit(s){if(s.sk)return;const r=siteSketchSVG(s,980),fw=r.fw,items=[];skFromSite(s).forEach((t,i)=>items.push({id:uid(),t,x:t==='lamp'?Math.min(r.x1-1,r.xs+r.L+3.5):Math.max(r.x0+0.8,r.xs-1.2-i*1.4),y:t==='lamp'?0.35:t==='tree'?Math.min(fw-0.4,r.ye+0.6):fw-0.45}));if((s.f.obs||[]).includes('Overhead cables'))items.push({id:uid(),t:'text',label:'Overhead cables',x:r.xs+r.L/2,y:fw/2,z:4.2});s.sk={items}}
 function skRender(s){const r=siteSketchSVG(s,980,{edit:UI.skEdit,sel:UI.skSel});UI._skT=r;return r.svg}
 function skView(){const v=UI.sk3v||{yaw:330,el:30};return`<div class="skbar skview"><span class="nm">View:</span><button type="button" class="btn ghost sm" data-skv="l" title="Turn left 45°">⟲ 45°</button><button type="button" class="btn ghost sm" data-skv="r" title="Turn right 45°">⟳ 45°</button><button type="button" class="btn ghost sm" data-skv="play">${UI.skPlay?'❚❚ Stop':'▶ 360°'}</button><button type="button" class="btn ${v.el>=89?'':'ghost'} sm" data-skv="2d">2D plan</button><button type="button" class="btn ${v.el<89?'':'ghost'} sm" data-skv="3d">3D</button><label class="nm" style="display:flex;align-items:center;gap:6px">Tilt<input type="range" id="skTilt" min="10" max="90" value="${Math.round(v.el)}"></label><button type="button" class="btn ghost sm" data-skv="reset">Reset</button><span class="nm">${UI.skEdit?'':'or drag the sketch to turn it'}</span></div>`}
-const AUTOK={fw:'Footway width',len:'Usable length',shL:'Shelter length',shD:'Shelter depth',clear:'Clear path',dPole:'Distance to pole',cw:'Road width',pole:'Bus stop pole & flag',dir:'Bus direction label'};
+const AUTOK={shelter:'Proposed shelter',fw:'Footway width',len:'Usable length',shL:'Shelter length',shD:'Shelter depth',clear:'Clear path',dPole:'Distance to pole',cw:'Road width',pole:'Bus stop pole & flag',dir:'Bus direction label'};
 function skBar(s){if(!UI.skEdit)return skView()+`<div class="posrow" style="margin:8px 0 0;flex-wrap:wrap"><button type="button" class="btn ghost sm" id="skEdit">✏️ Edit the sketch – add bins, posts, labels, measurements</button><button type="button" class="btn ghost sm" id="sk3Save">💾 Save the sketch with the photos</button><span class="nm">It is also in the PDF report.</span></div>`;
   const auto=UI.skSel&&UI.skSel.startsWith('a:')?UI.skSel.slice(2):null;const it=auto?null:s.sk.items.find(x=>x.id===UI.skSel),site=skFromSite(s),nh=(s.sk.hide||[]).length;
-  return skView()+`<div class="skbar"><select class="ctl" id="skType">${SKT.map(([k,l])=>`<option value="${k}">${site.includes(k)?'★ ':''}${l}</option>`).join('')}</select><button type="button" class="btn sm" id="skAdd">+ Add</button><button type="button" class="btn ghost sm" id="skText">T Label</button><button type="button" class="btn ghost sm" id="skDim">↔ Measurement</button>${site.length?`<button type="button" class="btn ghost sm" id="skSite">★ Add all from the site description (${site.length})</button>`:''}<button type="button" class="btn sm" id="skDone" style="margin-left:auto">Done</button></div>
+  return skView()+`<div class="skbar"><select class="ctl" id="skType">${SKT.map(([k,l])=>`<option value="${k}">${site.includes(k)?'★ ':''}${l}</option>`).join('')}</select><button type="button" class="btn sm" id="skAdd">+ Add</button><button type="button" class="btn ghost sm" id="skText">T Label</button><button type="button" class="btn ghost sm" id="skDim">↔ Measurement</button><button type="button" class="btn ghost sm" id="skHS">▭ Hardstanding</button>${site.length?`<button type="button" class="btn ghost sm" id="skSite">★ Add all from the site description (${site.length})</button>`:''}<button type="button" class="btn sm" id="skDone" style="margin-left:auto">Done</button></div>
    <div class="skbar"><label style="display:flex;gap:6px;align-items:center"><input type="checkbox" id="skCaps" ${s.sk.noCaps?'':'checked'} style="width:20px;height:20px"> Names of elements</label><label style="display:flex;gap:6px;align-items:center"><input type="checkbox" id="skNB" ${s.sk.dimNoBg?'checked':''} style="width:20px;height:20px"> Measurement labels without background</label>${nh?`<button type="button" class="btn ghost sm" id="skUnhide">Show ${nh} hidden</button>`:''}${s.sk.off&&Object.keys(s.sk.off).length?'<button type="button" class="btn ghost sm" id="skResetPos">Put the app’s labels back</button>':''}</div>
    <p class="nm" style="margin:4px 0">★ = noted in the site description. Everything can be dragged – including the app’s own measurements, the pole and labels. Tap to select, then change or delete.</p>
-   ${auto?`<div class="skbar"><span style="flex:1"><b>${esc(AUTOK[auto]||auto)}</b> – drawn by the app from the survey; drag to move</span><button type="button" class="btn ghost sm" id="skAutoReset">Original position</button><button type="button" class="btn warn sm" id="skDel">Hide</button></div>`:''}
+   ${auto?`<div class="skbar"><span style="flex:1"><b>${esc(AUTOK[auto]||auto)}</b> – ${auto==='shelter'?`${esc(propName(s.prop))}, drag it onto the hardstanding or anywhere on the footway`:'drawn by the app from the survey; drag to move'}</span><button type="button" class="btn ghost sm" id="skAutoReset">Original position</button>${auto==='shelter'?'':'<button type="button" class="btn warn sm" id="skDel">Hide</button>'}</div>`:''}
    ${it?`<div class="skbar">${it.t==='text'?`<label style="flex:1">Label text<input class="ctl" id="skLabel" value="${esc(it.label||'')}" placeholder="e.g. BUS STOP"></label><label>Colour<select class="ctl" id="skCol">${[['#ffd400','Yellow'],['#ffffff','White'],['#000000','Black'],['#c42b30','Red'],['#caff01','Lime']].map(([c,l])=>`<option value="${c}" ${(it.col||'#ffd400')===c?'selected':''}>${l}</option>`).join('')}</select></label><label>Background<select class="ctl" id="skBg">${[['','None'],['#ffffff','White'],['#000000','Black']].map(([c,l])=>`<option value="${c}" ${(it.bg||'')===c?'selected':''}>${l}</option>`).join('')}</select></label><label>Size<select class="ctl" id="skSz">${[[12,'Small'],[16,'Medium'],[22,'Large']].map(([z,l])=>`<option value="${z}" ${(it.size||16)==z?'selected':''}>${l}</option>`).join('')}</select></label><label>Height<select class="ctl" id="skZ">${[[0.3,'on the ground'],[2.2,'head height'],[4.2,'high']].map(([z,l])=>`<option value="${z}" ${(it.z??2.2)==z?'selected':''}>${l}</option>`).join('')}</select></label>`
      :it.t==='dim'?`<label style="flex:1">Label<input class="ctl" id="skLabel" value="${esc(it.label||'')}" placeholder="e.g. to lamp column"></label><label>Value<input class="ctl" id="skVal" value="${esc(it.v||'')}" placeholder="${Math.hypot(it.x2-it.x,it.y2-it.y).toFixed(2)} m (from sketch)" style="max-width:170px"></label><label>Label background<select class="ctl" id="skDimBg"><option value="" ${it.nb?'':'selected'}>Black</option><option value="1" ${it.nb?'selected':''}>None</option></select></label>`
+     :it.t==='hs'?`<span style="flex-basis:100%"><b>Hardstanding</b> – drag to move, drag the blue corner to resize</span><label>Surface<select class="ctl" id="hsSurf">${HSURF.map(o=>`<option ${it.surf===o?'selected':''}>${o}</option>`).join('')}</select></label>${/flags|Caithness|Block|setts/.test(it.surf)?`<label>Slab / block size (mm)<select class="ctl" id="hsSlab">${(/Block|setts/.test(it.surf)?['200x100','200x200','100x100','300x200']:['600x600','450x450','600x750','900x600','400x400','300x300']).map(o=>`<option ${it.slab===o?'selected':''}>${o}</option>`).join('')}<option value="custom" ${it.slab&&!['600x600','450x450','600x750','900x600','400x400','300x300','200x100','200x200','100x100','300x200'].includes(it.slab)?'selected':''}>Other…</option></select></label><label>Width × length (mm)<input class="ctl" id="hsSlabC" value="${esc(it.slab||'')}" placeholder="e.g. 600x900" style="max-width:120px"></label>`:''}<label>Length (m)<input class="ctl" id="hsL" inputmode="decimal" value="${it.L}" style="max-width:90px"></label><label>Width (m)<input class="ctl" id="hsW" inputmode="decimal" value="${it.W}" style="max-width:90px"></label><button type="button" class="btn ghost sm" id="hsFit">Fit under the shelter (+0.3 m)</button>`
      :`<span><b>${esc((SKT.find(x=>x[0]===it.t)||[,it.t])[1])}</b> – drag it into place</span><label style="flex:1">Name shown<input class="ctl" id="skLabel" value="${esc(it.label||'')}" placeholder="${esc((SKT.find(x=>x[0]===it.t)||[,it.t])[1])}"></label><label style="display:flex;gap:6px;align-items:center"><input type="checkbox" id="skCap" ${it.cap!==false&&!(s.sk.noCaps&&it.cap!==true)?'checked':''} style="width:20px;height:20px"> Show name</label>`}<button type="button" class="btn warn sm" id="skDel">Delete</button></div>`:''}`}
 function skPt(e){const svg=$('#sk3 svg');const pt=svg.createSVGPoint();pt.x=e.clientX;pt.y=e.clientY;const q=pt.matrixTransform(svg.getScreenCTM().inverse());return[q.x,q.y]}
 function skRedraw(s){const el=$('#sk3');if(el)el.innerHTML=skRender(s)}
@@ -984,11 +1001,13 @@ document.addEventListener('pointerdown',e=>{if(!UI.skEdit)return;const box=e.tar
   const h=e.target.closest('[data-ski]');if(!h){if(UI.skSel){UI.skSel=null;const y=scrollY;render();scrollTo(0,y)}return}
   const id=h.dataset.ski;if(id.startsWith('a:')){const k=id.slice(2),was=UI.skSel;UI.skSel=id;const z=k==='pole'?0.12:k==='dir'?0:0.15;const [sx,sy]=skPt(e);s.sk.off=s.sk.off||{};UI.skDrag={auto:k,w:skW2(sx,sy,z),o:[...(s.sk.off[k]||[0,0])],z,moved:false,changed:was!==id};box.setPointerCapture&&box.setPointerCapture(e.pointerId);return}
   const it=s.sk.items.find(x=>x.id===id);if(!it)return;const was=UI.skSel;UI.skSel=it.id;const z=it.t==='text'?(it.z??2.2):it.t==='dim'?0.15:0.12;const [sx,sy]=skPt(e),w=skW2(sx,sy,z);
-  UI.skDrag={it,end:e.target.dataset.ske||'m',w,o:{x:it.x,y:it.y,x2:it.x2,y2:it.y2},z,moved:false,changed:was!==it.id};box.setPointerCapture&&box.setPointerCapture(e.pointerId);if(was!==it.id)skRedraw(s)});
+  UI.skDrag={it,end:e.target.dataset.ske||'m',w,o:{x:it.x,y:it.y,x2:it.x2,y2:it.y2,L:it.L,W:it.W},z,moved:false,changed:was!==it.id};box.setPointerCapture&&box.setPointerCapture(e.pointerId);if(was!==it.id)skRedraw(s)});
 document.addEventListener('pointermove',e=>{const D=UI.skDrag;if(!D)return;const s=cur();const [sx,sy]=skPt(e),w=skW2(sx,sy,D.z),dx=w[0]-D.w[0],dy=w[1]-D.w[1];D.moved=true;if(D.auto){s.sk.off[D.auto]=[D.o[0]+dx,D.o[1]+dy];skRedraw(s);return}const it=D.it;
-  if(D.end==='1'){it.x=D.o.x+dx;it.y=D.o.y+dy}else if(D.end==='2'){it.x2=D.o.x2+dx;it.y2=D.o.y2+dy}else{it.x=D.o.x+dx;it.y=D.o.y+dy;if(it.t==='dim'){it.x2=D.o.x2+dx;it.y2=D.o.y2+dy}}skRedraw(s)});
+  if(D.end==='hs'){it.L=Math.max(0.3,+(D.o.L+dx).toFixed(2));it.W=Math.max(0.3,+(D.o.W+dy).toFixed(2))}else if(D.end==='1'){it.x=D.o.x+dx;it.y=D.o.y+dy}else if(D.end==='2'){it.x2=D.o.x2+dx;it.y2=D.o.y2+dy}else{it.x=D.o.x+dx;it.y=D.o.y+dy;if(it.t==='dim'){it.x2=D.o.x2+dx;it.y2=D.o.y2+dy}}skRedraw(s)});
 document.addEventListener('pointerup',()=>{const D=UI.skDrag;if(!D)return;UI.skDrag=null;const s=cur();if(D.moved)saveSurvey(s);if(D.changed||!D.moved){const y=scrollY;render();scrollTo(0,y)}});
-function skDefault(s,t){const r=UI._skT||siteSketchSVG(s,980),n=s.sk.items.length;if(t==='text')return{id:uid(),t,label:'BUS STOP',col:'#ffd400',bg:'',size:16,x:r.xs+r.L/2,y:r.fw/2,z:0.3};if(t==='dim')return{id:uid(),t,label:'',v:'',x:r.xs,y:r.fw*0.5,x2:r.xs+2,y2:r.fw*0.5};
+const HSURF=['Concrete','Asphalt','Concrete flags','Block paving','Caithness slabs','Granite setts','Resin-bound gravel','Grass / verge','Gravel / unmade'];
+function hsDefaultSurf(s){const b=s.f.baseSurf&&s.f.baseSurf!=='Same as footway'?s.f.baseSurf:s.f.surface||'';const m=HSURF.find(o=>b&&o.toLowerCase().startsWith(b.toLowerCase().slice(0,6)));return m&&!/Grass|Gravel/.test(m)?m:'Concrete'}
+function skDefault(s,t){const r=UI._skT||siteSketchSVG(s,980),n=s.sk.items.length;if(t==='hs'){const sf=hsDefaultSurf(s);return{id:uid(),t,x:+(r.xs-0.3).toFixed(2),y:+Math.max(0,r.ys-0.3).toFixed(2),L:+(r.L+0.6).toFixed(2),W:+(r.D+0.6).toFixed(2),surf:sf,slab:sf==='Block paving'||sf==='Granite setts'?'200x100':'600x600'}}if(t==='text')return{id:uid(),t,label:'BUS STOP',col:'#ffd400',bg:'',size:16,x:r.xs+r.L/2,y:r.fw/2,z:0.3};if(t==='dim')return{id:uid(),t,label:'',v:'',x:r.xs,y:r.fw*0.5,x2:r.xs+2,y2:r.fw*0.5};
   return{id:uid(),t,x:Math.min(r.x1-0.8,Math.max(r.x0+0.8,r.xs+r.L+1.2+(n%4)*1.1)),y:t==='lamp'||t==='sign'||t==='bollard'||t==='post'?0.35:r.fw-0.45}}
 /* ---------- map view to scale: a picture of the map around the stop with known metres per pixel ---------- */
 const MERC={x:(lon,z)=>(lon+180)/360*256*2**z,y:(lat,z)=>{const r=lat*Math.PI/180;return(1-Math.log(Math.tan(r)+1/Math.cos(r))/Math.PI)/2*256*2**z}};
@@ -1515,7 +1534,8 @@ $('#main').addEventListener('click',async e=>{const t=e.target,s=cur();
   if(t.id==='sk3Save')return saveSiteSketch(s);
   if(t.id==='skEdit'){skInit(s);UI.skEdit=true;UI.skSel=null;saveSurvey(s);const y=scrollY;render();scrollTo(0,y);return}
   if(t.id==='skDone'){UI.skEdit=false;UI.skSel=null;const y=scrollY;render();scrollTo(0,y);return}
-  if(t.id==='skAdd'||t.id==='skText'||t.id==='skDim'){const it=skDefault(s,t.id==='skText'?'text':t.id==='skDim'?'dim':$('#skType').value);s.sk.items.push(it);UI.skSel=it.id;saveSurvey(s);const y=scrollY;render();scrollTo(0,y);if(it.t==='text'){const l=$('#skLabel');l&&(l.focus(),l.select())}return}
+  if(t.id==='hsFit'){const it=s.sk.items.find(x=>x.id===UI.skSel),r=UI._skT;if(it&&r){it.x=+(r.xs-0.3).toFixed(2);it.y=+Math.max(0,r.ys-0.3).toFixed(2);it.L=+(r.L+0.6).toFixed(2);it.W=+(r.D+0.6).toFixed(2);saveSurvey(s);const y=scrollY;render();scrollTo(0,y)}return}
+  if(t.id==='skAdd'||t.id==='skText'||t.id==='skDim'||t.id==='skHS'){const it=skDefault(s,t.id==='skText'?'text':t.id==='skDim'?'dim':t.id==='skHS'?'hs':$('#skType').value);if(it.t==='hs')s.sk.items.unshift(it);else s.sk.items.push(it);UI.skSel=it.id;saveSurvey(s);const y=scrollY;render();scrollTo(0,y);if(it.t==='text'){const l=$('#skLabel');l&&(l.focus(),l.select())}return}
   if(t.id==='skSite'){const have=new Set(s.sk.items.map(x=>x.t));skFromSite(s).filter(k=>!have.has(k)).forEach(k=>s.sk.items.push(skDefault(s,k)));saveSurvey(s);const y=scrollY;render();scrollTo(0,y);toast('Added – drag them to where they are on site');return}
   if(t.id==='skUnhide'){s.sk.hide=[];saveSurvey(s);const y=scrollY;render();scrollTo(0,y);return}
   if(t.id==='skResetPos'){s.sk.off={};saveSurvey(s);const y=scrollY;render();scrollTo(0,y);return}
@@ -1577,6 +1597,11 @@ $('#main').addEventListener('change',async e=>{const t=e.target,s=cur();if(t.id=
   if(t.dataset.rk){const it=s.rams.items.find(x=>x.id===t.dataset.rid);if(!it)return;const k=t.dataset.rk;if(k==='on')it.on=t.checked;else if(k==='ctl')it.ctl=t.value;else it[k]=+t.value;saveSurvey(s);if(k!=='ctl'){const y=scrollY;render();scrollTo(0,y)}return}
   if(t.id==='skZ'||t.id==='skCol'||t.id==='skBg'||t.id==='skSz'||t.id==='skDimBg'){const it=s.sk.items.find(x=>x.id===UI.skSel);if(it){if(t.id==='skZ')it.z=+t.value;if(t.id==='skCol')it.col=t.value;if(t.id==='skBg')it.bg=t.value;if(t.id==='skSz')it.size=+t.value;if(t.id==='skDimBg')it.nb=!!t.value;saveSurvey(s);skRedraw(s)}return}
   if(t.id==='skNB'){s.sk.dimNoBg=t.checked;saveSurvey(s);skRedraw(s);return}
+  if(['hsSurf','hsSlab','hsSlabC','hsL','hsW'].includes(t.id)){const it=s.sk.items.find(x=>x.id===UI.skSel);if(!it)return;
+    if(t.id==='hsSurf'){it.surf=t.value;if(/Block|setts/.test(it.surf)&&!/^(200x100|200x200|100x100|300x200)$/.test(it.slab||''))it.slab='200x100';if(/flags|Caithness/.test(it.surf)&&/^(200x100|200x200|100x100|300x200)$/.test(it.slab||''))it.slab='600x600'}
+    if(t.id==='hsSlab'&&t.value!=='custom')it.slab=t.value;if(t.id==='hsSlabC'){const m=t.value.replace(/\s/g,'').match(/^(\d{2,4})[x×*](\d{2,4})$/i);if(m)it.slab=m[1]+'x'+m[2];else return toast('Type the size as width x length in mm, e.g. 600x900')}
+    if(t.id==='hsL'||t.id==='hsW'){const v=parseFloat(t.value.replace(',','.'));if(v>0.2&&v<50)it[t.id==='hsL'?'L':'W']=+v.toFixed(2)}
+    saveSurvey(s);const y=scrollY;render();scrollTo(0,y);return}
   if(t.id==='skCaps'){s.sk.noCaps=!t.checked;s.sk.items.forEach(x=>delete x.cap);saveSurvey(s);skRedraw(s);return}
   if(t.id==='skCap'){const it=s.sk.items.find(x=>x.id===UI.skSel);if(it){it.cap=t.checked;saveSurvey(s);skRedraw(s)}return}
   if(t.id==='rMethod'){s.rams.method=t.value;saveSurvey(s);return}if(t.id==='rPPE'){s.rams.ppe=t.value;saveSurvey(s);return}
@@ -2231,7 +2256,7 @@ function installHelp(){const ua=navigator.userAgent,ios=/iPad|iPhone|iPod/.test(
    <li>Or <b>Apps › Android › Add › Web link</b> with the same URL (opens in the managed browser).</li>
    <li>Allow these sites in the browser policy: jakubext.github.io, cdnjs.cloudflare.com, fonts.googleapis.com, fonts.gstatic.com, tile.openstreetmap.org, www.google.com; and allow Location and Bluetooth for jakubext.github.io.</li></ol></details>
   <div class="posrow" style="margin:0"><button class="btn ghost sm" type="button" id="copyUrl">Copy the address</button></div>`,async e=>{if(e.target.id==='copyUrl'){try{await navigator.clipboard.writeText(url);toast('Address copied')}catch(err){toast(url,8000)}}})}
-const APP_VER='2026-12-28.9';let SWREG=null,UPD=false;
+const APP_VER='2026-12-28.10';let SWREG=null,UPD=false;
 if(!inArtifact&&'serviceWorker'in navigator&&(location.protocol==='https:'||location.hostname==='localhost')){const had=!!navigator.serviceWorker.controller;
   navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>{SWREG=r}).catch(()=>{});
   navigator.serviceWorker.addEventListener('controllerchange',()=>{if(had&&!UPD){UPD=true;location.reload()}})}
