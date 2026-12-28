@@ -84,7 +84,7 @@ textarea.ctl{min-height:84px;resize:vertical}
  .chips{flex-wrap:nowrap!important;overflow-x:auto;margin-left:0!important;width:100%;padding-bottom:2px;scrollbar-width:none}.chips::-webkit-scrollbar{display:none}.chips>*{flex:0 0 auto}#syncBtn{display:none}}
 body.big{font-size:18px}body.big .op{font-size:17px;min-height:54px}body.big .btn{font-size:17px;min-height:52px}body.big .ctl{font-size:19px;min-height:54px}body.big .nm,body.big .hint{font-size:15px}body.big .lb,body.big label{font-size:16px}
 body.hc{--mute:#1d2427;--page:#fff}body.hc .op,body.hc .ctl,body.hc .card,body.hc .sec{border-width:2px;border-color:#1d2427}body.hc .nm,body.hc .hint{color:#1d2427}body.hc .op[aria-pressed=true]{outline:3px solid #000}
-</style>
+#vzReal[aria-pressed=true]{background:#caff01;color:#000;border-color:#caff01}</style>
 </head>
 <body>
 <style>
@@ -701,7 +701,7 @@ async function vizOpen(s,pid,col,prev){const p=(PH[s.id]||[]).find(x=>x.id===pid
   if(!g.h){const ld=propLD(pr),ab=Math.hypot(g.B[0]-g.A[0],g.B[1]-g.A[1]);g.h=ab*ld.H/ld.L;g.dv=[ab*0.16,-ab*0.16]}
   Object.assign(VZ,{s,p,img,iw,ih,g,col,cfg:{bays:pr.bays,roof:pr.roof,format:pr.format,panels:pr.panels,seat:pr.seat,family:pr.family,real:!RLX.fail,sun:40,light:'Sunny'},stats:null,drag:null,orig:prev?p:null});
   let el=$('#viz');if(!el){el=document.createElement('div');el.id='viz';document.body.appendChild(el)}el.hidden=false;
-  el.innerHTML=`<div class="at"><b>Visualisation – ${esc(propName(pr))}</b><span class="nm" style="color:#ddd">${esc(col.name)}</span><button class="btn ghost sm" id="vzReal" type="button" aria-pressed="${VZ.cfg.real?'true':'false'}">Photoreal</button><button class="btn ghost sm" id="vzCol" type="button">Colour</button><button class="btn ghost sm" id="vzCancel" type="button">Cancel</button><button class="btn sm" id="vzSave" type="button">Save visualisation</button></div>
+  el.innerHTML=`<div class="at"><b>Visualisation – ${esc(propName(pr))}</b><span class="nm" style="color:#ddd">${esc(col.name)}</span><span class="nm" id="vzRS" style="color:#caff01"></span><button class="btn ghost sm" id="vzReal" type="button" aria-pressed="${VZ.cfg.real?'true':'false'}">Photoreal</button><button class="btn ghost sm" id="vzCol" type="button">Colour</button><button class="btn ghost sm" id="vzCancel" type="button">Cancel</button><button class="btn sm" id="vzSave" type="button">Save visualisation</button></div>
    <canvas id="vcv"></canvas>
    <div class="ap"><div class="nm" style="grid-column:1/-1">Drag the <b style="color:#caff01">● handles</b>: the two at the bottom are the <b>front legs</b> on the ground (bus side), <b>▲</b> sets the <b>height</b>, <b>◆</b> the <b>depth</b> (towards the back of the footway). Bays, roof and panels below.</div>
    <label>Bays<select class="ctl" id="vzB">${MONO.bays.map(n=>`<option ${VZ.cfg.bays==n?'selected':''}>${n}</option>`).join('')}</select></label>
@@ -831,7 +831,8 @@ async function realRender(o){const T=await loadLib(THREE_URL,'THREE');
   pm.dispose();env.dispose();etex.dispose();scene.traverse(m=>{if(m.geometry)m.geometry.dispose();if(m.material){(Array.isArray(m.material)?m.material:[m.material]).forEach(mm=>{if(mm.map)mm.map.dispose();mm.dispose()})}});
   return out}
 function realKey(){return JSON.stringify([VZ.g,VZ.cfg,VZ.col,VZ.iw])}
-function realQueue(){clearTimeout(RLX.timer);RLX.timer=setTimeout(async()=>{const k=realKey();if(RLX.key===k&&RLX.out)return;try{VZ.stats=VZ.stats||realStats(VZ.img);const out=await realRender({img:VZ.img,iw:VZ.iw,ih:VZ.ih,g:VZ.g,cfg:VZ.cfg,col:VZ.col,pr:VZ.s.prop,stats:VZ.stats});if(realKey()===k){RLX.out=out;RLX.key=k;vizDraw()}}catch(e){RLX.fail=true;VZ.cfg.real=false;const b=$('#vzReal');if(b)b.setAttribute('aria-pressed','false');toast('Photoreal view needs WebGL and an internet connection the first time – showing the simple drawing');vizDraw()}},140)}
+function realSt(m){const e=$('#vzRS');if(e)e.textContent=m}
+function realQueue(){clearTimeout(RLX.timer);realSt('Rendering 3D…');RLX.timer=setTimeout(async()=>{const k=realKey();if(RLX.key===k&&RLX.out){realSt('');return}try{VZ.stats=VZ.stats||realStats(VZ.img);const out=await realRender({img:VZ.img,iw:VZ.iw,ih:VZ.ih,g:VZ.g,cfg:VZ.cfg,col:VZ.col,pr:VZ.s.prop,stats:VZ.stats});if(realKey()===k){RLX.out=out;RLX.key=k;realSt('');vizDraw()}}catch(e){realSt('3D unavailable: '+(e&&e.message||e));console.error(e);RLX.fail=true;VZ.cfg.real=false;const b=$('#vzReal');if(b)b.setAttribute('aria-pressed','false');toast('Photoreal 3D could not start ('+(e&&e.message||'no WebGL')+') – showing the simple drawing');vizDraw()}},140)}
 
 async function vizSave(){const{s,p,img,iw,ih,g,cfg,col}=VZ;const c=document.createElement('canvas');c.width=iw;c.height=ih;const x=c.getContext('2d');x.drawImage(img,0,0);let realOk=false;
   if(cfg.real){try{VZ.stats=VZ.stats||realStats(img);const o=(RLX.out&&RLX.key===realKey())?RLX.out:await realRender({img,iw,ih,g,cfg,col,pr:s.prop,stats:VZ.stats});x.drawImage(o,0,0,iw,ih);realOk=true}catch(e){}}
@@ -2338,7 +2339,7 @@ function installHelp(){const ua=navigator.userAgent,ios=/iPad|iPhone|iPod/.test(
    <li>Or <b>Apps › Android › Add › Web link</b> with the same URL (opens in the managed browser).</li>
    <li>Allow these sites in the browser policy: jakubext.github.io, cdnjs.cloudflare.com, fonts.googleapis.com, fonts.gstatic.com, tile.openstreetmap.org, www.google.com; and allow Location and Bluetooth for jakubext.github.io.</li></ol></details>
   <div class="posrow" style="margin:0"><button class="btn ghost sm" type="button" id="copyUrl">Copy the address</button></div>`,async e=>{if(e.target.id==='copyUrl'){try{await navigator.clipboard.writeText(url);toast('Address copied')}catch(err){toast(url,8000)}}})}
-const APP_VER='2026-12-28.11';let SWREG=null,UPD=false;
+const APP_VER='2026-12-28.12';let SWREG=null,UPD=false;
 if(!inArtifact&&'serviceWorker'in navigator&&(location.protocol==='https:'||location.hostname==='localhost')){const had=!!navigator.serviceWorker.controller;
   navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>{SWREG=r}).catch(()=>{});
   navigator.serviceWorker.addEventListener('controllerchange',()=>{if(had&&!UPD){UPD=true;location.reload()}})}
