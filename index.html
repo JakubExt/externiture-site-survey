@@ -1085,7 +1085,7 @@ async function realSite(s,r,view,W,H){const T=await realLib();
     hydrant:(x,y)=>rsCyl(T,scene,.1,.12,.9,new T.MeshStandardMaterial({color:0xf2c200,roughness:.5}),x,y,.12),
     tpole:(x,y)=>{rsCyl(T,scene,.12,.15,8,new T.MeshStandardMaterial({color:0x6b4a2b,roughness:1}),x,y,.12);rsBox(T,scene,1.2,.08,.08,new T.MeshStandardMaterial({color:0x6b4a2b}),x,y,7.4)},
     signal:(x,y)=>{rsCyl(T,scene,.07,.07,2.6,grey,x,y,.12);rsBox(T,scene,.3,.9,.25,new T.MeshStandardMaterial({color:0x222222}),x,y,2.6)},
-    pole:(x,y)=>{rsCyl(T,scene,.045,.045,2.95,grey,x,y,.12);const fl=realTex(T,256,320,(c,w,h)=>{c.fillStyle='#fff';c.fillRect(0,0,w,h);c.strokeStyle='#c42b30';c.lineWidth=14;c.strokeRect(7,7,w-14,h-14);c.fillStyle='#c42b30';c.font='700 64px Arial';c.textAlign='center';c.fillText('BUS',w/2,140);c.fillText('STOP',w/2,220)});const p=new T.Mesh(new T.BoxGeometry(.03,.6,.48),[grey,grey,grey,grey,new T.MeshStandardMaterial({map:fl,roughness:.5}),new T.MeshStandardMaterial({map:fl,roughness:.5})]);p.position.set(x,2.75,-(y-.26));p.rotation.y=Math.PI/2;p.castShadow=true;scene.add(p)}};
+    pole:(x,y)=>{rsCyl(T,scene,.06,.06,2.95,grey,x,y,.12);const fl=realTex(T,256,320,(c,w,h)=>{c.fillStyle='#fff';c.fillRect(0,0,w,h);c.strokeStyle='#c42b30';c.lineWidth=14;c.strokeRect(7,7,w-14,h-14);c.fillStyle='#c42b30';c.font='700 64px Arial';c.textAlign='center';c.fillText('BUS',w/2,140);c.fillText('STOP',w/2,220)});const p=new T.Mesh(new T.BoxGeometry(.03,.6,.48),[grey,grey,grey,grey,new T.MeshStandardMaterial({map:fl,roughness:.5}),new T.MeshStandardMaterial({map:fl,roughness:.5})]);p.position.set(x,2.75,-(y-.26));p.rotation.y=Math.PI/2;p.castShadow=true;scene.add(p)}};
   (s.sk&&s.sk.items||[]).forEach(it=>{if(EL3[it.t])EL3[it.t](it.x,it.y)});
   if(poleX!=null)EL3.pole(poleX,poleY);
   // the shelter
@@ -1281,7 +1281,7 @@ function siteSketchSVG(s,Wpx,opt){Wpx=Wpx||980;opt=opt||{};const m=s.m,f=s.f,p=s
     hydrant:(x,y,k)=>{line([x,y,0.12],[x,y,0.9],'#f2c200',5,1,k);box(x-0.12,x+0.12,y-0.05,y+0.05,0.95,1.2,'#f2c200','#f2c200','#d9ad00','#333',k)},
     tpole:(x,y,k)=>{line([x,y,0.12],[x,y,8],'#6b4a2b',5,1,k);line([x-0.6,y,7.5],[x+0.6,y,7.5],'#6b4a2b',3,1,k)},
     signal:(x,y,k)=>{line([x,y,0.12],[x,y,3.2],'#333',3,1,k);box(x-0.15,x+0.15,y-0.15,y+0.1,2.3,3.2,'#222','#222','#111','#000',k)},
-    pole:(x,y,k)=>{line([x,y,0.12],[x,y,3.0],'#7a8084',3,1,k);poly([[x,y,2.4],[x,y,3.0],[x-0.05,y-0.45,3.0],[x-0.05,y-0.45,2.4]],'#fff','#c42b30',1.5,1,k)}};
+    pole:(x,y,k)=>{circ([x,y,0.125],0.2,'#313a3f','#caff01',k);line([x,y,0.12],[x,y,3.05],'#1d2427',8,1,k);line([x,y,0.12],[x,y,3.05],'#9aa3a8',5,1,k);line([x,y,2.1],[x,y,2.2],'#caff01',6,1,k);poly([[x,y,2.3],[x,y,3.0],[x-0.06,y-0.55,3.0],[x-0.06,y-0.55,2.3]],'#fff','#c42b30',2.6,1,k);circ([x-0.03,y-0.27,2.78],0.11,'#c42b30','#c42b30',k)}};
   const SK=s.sk&&s.sk.items;const o=f.obs||[];
   const CAPZ={tree:0.3,lamp:0.3,bin:1.25,bench:0.75,post:1.35,bollard:1.25,sign:2.85,postbox:1.7,cabinet:1.55,chamber:0.35,hydrant:1.45,tpole:0.3,signal:3.45,pole:3.25};
   const capOn=it=>it.cap!==false&&!(s.sk&&s.sk.noCaps&&it.cap!==true);
@@ -1334,7 +1334,7 @@ function siteSketchSVG(s,Wpx,opt){Wpx=Wpx||980;opt=opt||{};const m=s.m,f=s.f,p=s
   if(p.light&&p.light!=='None')line([xs+0.2,ys+0.25,zr-0.03],[xs+L-0.2,ys+0.25,zr-0.03],'#fff7a8',4,1);
   SKI=null;
   // stop pole with flag
-  if(!HID('pole')){const [dx,dy]=OFF('pole');EL.pole(xp+dx,0.45+dy,'a:pole');txt([xp+dx,0.2+dy,2.75],'BUS',10,'#c42b30','a:pole')}
+  if(!HID('pole')){const [dx,dy]=OFF('pole');EL.pole(xp+dx,0.45+dy,'a:pole');txt([xp+dx,0.18+dy,2.5],'BUS',11,'#c42b30','a:pole')}
   // ---- dimensions ----
   if(m.fw!=null)adim('fw',[x0+0.6,0,0.15],[x0+0.6,fw,0.15],fmtM(MALL.find(q=>q.k==='fw'),m.fw),'footway');
   if(m.len!=null)adim('len',[0,fw+0.35,0.15],[m.len,fw+0.35,0.15],fmtM(MALL.find(q=>q.k==='len'),m.len),'usable length');
@@ -2800,7 +2800,7 @@ function installHelp(){const ua=navigator.userAgent,ios=/iPad|iPhone|iPod/.test(
    <li>Or <b>Apps › Android › Add › Web link</b> with the same URL (opens in the managed browser).</li>
    <li>Allow these sites in the browser policy: jakubext.github.io, cdnjs.cloudflare.com, fonts.googleapis.com, fonts.gstatic.com, tile.openstreetmap.org, www.google.com; and allow Location and Bluetooth for jakubext.github.io.</li></ol></details>
   <div class="posrow" style="margin:0"><button class="btn ghost sm" type="button" id="copyUrl">Copy the address</button></div>`,async e=>{if(e.target.id==='copyUrl'){try{await navigator.clipboard.writeText(url);toast('Address copied')}catch(err){toast(url,8000)}}})}
-const APP_VER='2026-12-29.30';let SWREG=null,UPD=false;
+const APP_VER='2026-12-29.31';let SWREG=null,UPD=false;
 if(!inArtifact&&'serviceWorker'in navigator&&(location.protocol==='https:'||location.hostname==='localhost')){const had=!!navigator.serviceWorker.controller;
   navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>{SWREG=r}).catch(()=>{});
   navigator.serviceWorker.addEventListener('controllerchange',()=>{if(had&&!UPD){UPD=true;location.reload()}})}
