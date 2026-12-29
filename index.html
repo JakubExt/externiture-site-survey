@@ -329,13 +329,13 @@ stop:[
  {k:'layout',l:'Stop layout / location type',t:'one',o:['Kerbside','Bus lay-by (full depth)','Bus lay-by (half-width)','Bus boarder / build-out','Bus station stance','Hail & ride – no stop'],req:1},
  {k:'bearing',l:'Direction of travel on site',t:'one',o:BEARINGS,hint:'Bus direction at the stop – compared with the NaPTAN bearing'},
  {k:'pole',l:'Stop pole / flag',t:'one',o:['Pole & flag','Flag on lamp column','Flag on shelter','Missing']},
- {k:'flagName',l:'Name on flag matches NaPTAN?',t:'one',o:['Yes','No','No flag'],c:['g','r','a'],show:s=>s.f.pole!=='Missing'},
- {k:'flagInd',l:'Indicator / stop letter on flag',t:'text',ph:'e.g. Stop K, opp, nr',show:s=>s.f.pole!=='Missing'},
- {k:'smsCode',l:'NaPTAN / SMS code on flag',t:'one',o:['Matches','Different','Not shown'],c:['g','r','a'],show:s=>s.f.pole!=='Missing'},
+ {k:'flagName',l:'Name on flag matches NaPTAN?',t:'one',o:['Yes','No','No flag'],c:['g','r','a'],show:s=>!fHas(s.f.pole,'Missing')},
+ {k:'flagInd',l:'Indicator / stop letter on flag',t:'text',ph:'e.g. Stop K, opp, nr',show:s=>!fHas(s.f.pole,'Missing')},
+ {k:'smsCode',l:'NaPTAN / SMS code on flag',t:'one',o:['Matches','Different','Not shown'],c:['g','r','a'],show:s=>!fHas(s.f.pole,'Missing')},
  {k:'cage',l:'Bus stop cage (road marking)',t:'one',o:['Good','Worn','None'],show:s=>!/stance|Hail/.test(s.f.layout||'')},
  {k:'clearway',l:'Clearway sign / time plate',t:'one',o:['Yes','No'],show:s=>!/stance|Hail/.test(s.f.layout||'')},
  {k:'shelter',l:'Existing shelter',t:'one',o:['None','Keep','Remove / replace','Damaged'],req:1},
- {k:'owner',l:'Existing shelter owner',t:'one',o:['SPT','Council','JCDecaux','Clear Channel','Other','Unknown'],show:s=>s.f.shelter&&s.f.shelter!=='None'},
+ {k:'owner',l:'Existing shelter owner',t:'one',o:['SPT','Council','JCDecaux','Clear Channel','Other','Unknown'],show:s=>s.f.shelter&&!fHas(s.f.shelter,'None')},
  {k:'rti',l:'Real-time display',t:'one',o:['None','On pole','On shelter','Other']},
  {k:'locNote',l:'Location description',t:'area',ph:'e.g. outside No. 23, opposite the school gates, 15 m after the junction with Hill Street',wide:1}],
 site:[
@@ -343,7 +343,7 @@ site:[
  {k:'surface',l:'Footway surface',t:'one',o:['Asphalt','Concrete slabs','Block paving','Concrete','Caithness slabs','Granite setts','Grass / verge','Gravel / unmade'],req:1},
  {k:'surfCond',l:'Surface condition',t:'one',o:['Good','Fair','Poor'],c:['g','a','r']},
  {k:'baseSurf',l:'Shelter base surface',t:'one',o:['Same as footway','Asphalt','Concrete slabs','Block paving','Concrete','Caithness slabs','Granite setts','Grass / verge','Gravel / unmade','Soil / planting bed']},
- {k:'baseCond',l:'Shelter base surface condition',t:'one',o:['Good','Fair','Poor'],c:['g','a','r'],show:s=>s.f.baseSurf&&s.f.baseSurf!=='Same as footway'},
+ {k:'baseCond',l:'Shelter base surface condition',t:'one',o:['Good','Fair','Poor'],c:['g','a','r'],show:s=>s.f.baseSurf&&!fHas(s.f.baseSurf,'Same as footway')},
  {k:'kerb',l:'Kerb',t:'one',o:['Standard','Raised / Kassel-type','Dropped / flush','Damaged','No kerb']},
  {k:'boundary',l:'Back of footway',t:'one',o:['Building line','Wall','Fence / railings','Hedge','Open / grass verge','Car park / forecourt']},
  {k:'verge',l:'Verge',t:'one',o:['None','Kerb side','Back of footway']},
@@ -402,7 +402,7 @@ const M=[
  {g:'Levels',items:[
   {k:'gx',l:'Cross-fall',h:'across the footway',u:'%'},
   {k:'gl',l:'Long-fall',h:'along the footway',u:'%'}]},
- {g:'Existing shelter',show:s=>s.f.shelter&&s.f.shelter!=='None',items:[
+ {g:'Existing shelter',show:s=>s.f.shelter&&!fHas(s.f.shelter,'None'),items:[
   {k:'exL',l:'Existing shelter length',u:'m'},
   {k:'exD',l:'Existing shelter depth',u:'m'}]}];
 const MALL=M.flatMap(g=>g.items);
@@ -751,26 +751,26 @@ function recommend(s){const f=s.f,m=s.m,P=SET,R=[];const rev=/Kerbside/.test(f.o
   let demand=/High|Very/.test(f.foot||'')?4:/Medium/.test(f.foot||'')?3:2;if((f.landuse||[]).some(x=>/Shops|Hospital|Transport|School/.test(x)))demand++;if(/Very high/.test(f.volume||''))demand++;demand=Math.min(5,demand);
   const pitch='1175';let maxB=availL!=null?Math.floor((availL-0.1)/(+pitch/1000)):6;maxB=Math.max(0,Math.min(6,maxB));
   let bays=Math.max(2,Math.min(demand,maxB||2));
-  if(f.shelter==='Remove / replace'&&m.exL!=null){const eb=Math.round((m.exL-0.1)/1.175);if(eb>=2&&eb<=maxB&&eb>bays){bays=eb;R.push(`Matches the length of the existing shelter (${m.exL} m) – ${eb} bays.`)}}
+  if(fHas(f.shelter,'Remove / replace')&&m.exL!=null){const eb=Math.round((m.exL-0.1)/1.175);if(eb>=2&&eb<=maxB&&eb>bays){bays=eb;R.push(`Matches the length of the existing shelter (${m.exL} m) – ${eb} bays.`)}}
   if(availL!=null)R.push(maxB>=2?`Usable length ${m.len} m allows up to ${maxB} bays (${monoLen(maxB,pitch)} m incl. ${P.endGap} m each end); demand from footfall and land use suggests ${demand}.`:`Usable length ${m.len} m is too short even for 2 bays (${monoLen(2,pitch)} m + ${P.endGap} m each end).`);
   else R.push(`Usable length not measured – ${bays} bays from footfall and land use.`);
-  const fam=f.layout==='Bus station stance'?'Mono SuperHub':(bays>=3&&((f.landuse||[]).some(x=>/Shops|Transport/.test(x))||/High/.test(f.foot||'')))?'Mono Neighbourhood':'Mono Standard';
+  const fam=fHas(f.layout,'Bus station stance')?'Mono SuperHub':(bays>=3&&((f.landuse||[]).some(x=>/Shops|Transport/.test(x))||/High/.test(f.foot||'')))?'Mono Neighbourhood':'Mono Standard';
   if(fam!=='Mono Standard')R.push(`${fam}: busy multi-service location (${(f.landuse||[]).join(', ')||f.foot||'footfall'}).`);
   const narrow=availD!=null&&availD<monoDep()+0.15;const exposed=/Rural/.test((f.landuse||[]).join())||(+f.speed>=40);
   const format=narrow?'Cantilever ends – no end panels':exposed?'Half end panels (660 mm)':'Quarter end panels (460 mm)';
   R.push(narrow?'Tight footway: cantilever ends (no end panels) keep the footway around the shelter clear.':exposed?`Exposed site (${+f.speed>=40?f.speed+' mph road':'rural'}) – half end panels for wind and spray protection.`:'Quarter end panels give weather protection without blocking sight lines to approaching buses.');
   const pw=(f.power||[]).some(x=>/Lamp column|Feeder|Existing supply/.test(x));const light=pw?'Mains LED + PIR':'Solar LED + PIR';
   R.push(pw?`Power available (${(f.power||[]).filter(x=>!/None/.test(x)).join(', ')}) – mains LED lighting with PIR.`:'No power source nearby – solar LED lighting with PIR, no cabling or excavation for power.');
-  if(f.light==='No lighting')R.push('Stop is unlit at night – shelter lighting strongly recommended for personal safety.');
+  if(fHas(f.light,'No lighting'))R.push('Stop is unlit at night – shelter lighting strongly recommended for personal safety.');
   const panels=/Rural/.test((f.landuse||[]).join())?'Polycarbonate 6 mm UV':'Toughened glass 6–10 mm';if(/Poly/.test(panels))R.push('Remote site: polycarbonate panels – lighter, cheaper to replace if damaged.');
   const seat=narrow?'Perch seat':'Bench with handles';
-  const extras=['Double Royal timetable case','Contrasting mid-rail'];if(f.rti&&f.rti!=='None'){extras.push(f.rti==='On shelter'?'Integrated RTI':'RTI provision only');R.push(`RTI ${f.rti.toLowerCase()} now – ${f.rti==='On shelter'?'integrated RTI in the new shelter':'cable route provided for the display'}.`)}
+  const extras=['Double Royal timetable case','Contrasting mid-rail'];if(f.rti&&!fHas(f.rti,'None')){extras.push(fHas(f.rti,'On shelter')?'Integrated RTI':'RTI provision only');R.push(`RTI ${f.rti.toLowerCase()} now – ${fHas(f.rti,'On shelter')?'integrated RTI in the new shelter':'cable route provided for the display'}.`)}
   if(light.startsWith('Solar'))extras.push('Solar panels on roof');
-  const action=f.shelter==='Remove / replace'||f.shelter==='Damaged'?'Replace existing shelter':f.shelter==='Keep'?'Refurbish existing shelter':'New installation';
-  if(f.shelter==='Damaged')R.push('Existing shelter damaged – replacement proposed; refurbishment is an option if the frame is sound.');
-  if(f.shelter==='Keep')R.push('Existing shelter to be kept – refurbishment (and optional green roof retrofit) instead of a new shelter.');
-  if(f.shelter==='Remove / replace'&&f.owner&&f.owner!=='Unknown')R.push(`Existing shelter owned by ${f.owner} – agree removal before the install date.`);
-  const height=(f.cycle&&/track|Shared/.test(f.cycle))||f.rti==='On shelter'?'Standard 2720 mm':'Standard 2720 mm';
+  const action=fHas(f.shelter,'Remove / replace')||fHas(f.shelter,'Damaged')?'Replace existing shelter':fHas(f.shelter,'Keep')?'Refurbish existing shelter':'New installation';
+  if(fHas(f.shelter,'Damaged'))R.push('Existing shelter damaged – replacement proposed; refurbishment is an option if the frame is sound.');
+  if(fHas(f.shelter,'Keep'))R.push('Existing shelter to be kept – refurbishment (and optional green roof retrofit) instead of a new shelter.');
+  if(fHas(f.shelter,'Remove / replace')&&f.owner&&!fHas(f.owner,'Unknown'))R.push(`Existing shelter owned by ${f.owner} – agree removal before the install date.`);
+  const height=(f.cycle&&/track|Shared/.test(f.cycle))||fHas(f.rti,'On shelter')?'Standard 2720 mm':'Standard 2720 mm';
   return{family:fam,bays,pitch,height,format,roof:fam==='Mono Neighbourhood'?'Hub roof':'Flat',panels,seat,light,extras,action,reasons:R,ok:!(availD!=null&&availD<monoDep())&&maxB>=2}}
 const propName=p=>`${p.family} ${p.bays}-bay (${p.pitch} bay)`;
 const propLD=p=>({L:monoLen(p.bays,p.pitch),D:monoDep(),H:monoH(p.height)});
@@ -787,13 +787,13 @@ function genRams(s){const f=s.f,m=s.m,o=f.obs||[],hz=f.hazards||[],out=[];const 
   if(o.includes('Overhead cables'))add('Overhead cables','Operatives',3,5,'Measure clearance; no lifting under lines without DNO advice; goal posts or exclusion zone; use non-conductive equipment.','Overhead cables noted');
   add('Manual handling of shelter parts (roof, glazing, frame)','Operatives',3,3,'Two-person lifts, glass carriers and lifting aids; nothing over 25 kg per person; toolbox talk before work.');
   if(s.prop&&/glass/i.test(s.prop.panels))add('Glass breakage while fitting','Operatives, public',2,4,'Cut-resistant gloves and eye protection; glass stored upright in racks; exclusion zone while glazing.');
-  if(f.shelter==='Remove / replace'||f.shelter==='Damaged')add('Removing the existing shelter','Operatives, public',3,4,`Electrics isolated and proven dead by a qualified electrician first; dismantle in reverse order; secure loose glazing; exclusion zone; ${f.owner&&f.owner!=='Unknown'?'removal agreed with '+f.owner:'owner confirmed before removal'}.`,`Existing shelter: ${f.shelter}`);
+  if(fHas(f.shelter,'Remove / replace')||fHas(f.shelter,'Damaged'))add('Removing the existing shelter','Operatives, public',3,4,`Electrics isolated and proven dead by a qualified electrician first; dismantle in reverse order; secure loose glazing; exclusion zone; ${f.owner&&!fHas(f.owner,'Unknown')?'removal agreed with '+f.owner:'owner confirmed before removal'}.`,`Existing shelter: ${f.shelter}`);
   if(s.prop&&/Mains/.test(s.prop.light)||(f.power||[]).some(x=>/Existing supply/.test(x)))add('Electrical connection for lighting','Operatives, public',2,5,'Qualified electrician (BS 7671), safe isolation and lock-off, DNO / council street-lighting permit, test certificate on completion.');
-  const base=f.baseSurf&&f.baseSurf!=='Same as footway'?f.baseSurf:f.surface;if(/Concrete|Asphalt|slabs|flags|Caithness|setts|Block/i.test(base||''))add('Breaking out the surface – vibration, dust and noise','Operatives, public',3,3,'HAV-rated tools and exposure log; water suppression for dust; FFP3 masks; ear defenders; work in normal hours near homes.',`Base surface: ${base}`);
+  const base=f.baseSurf&&!fHas(f.baseSurf,'Same as footway')?f.baseSurf:f.surface;if(/Concrete|Asphalt|slabs|flags|Caithness|setts|Block/i.test(base||''))add('Breaking out the surface – vibration, dust and noise','Operatives, public',3,3,'HAV-rated tools and exposure log; water suppression for dust; FFP3 masks; ear defenders; work in normal hours near homes.',`Base surface: ${base}`);
   add('Open excavations for foundations','Operatives, public',3,4,'Shallow pits (under 1.2 m) only; covered or barriered whenever unattended; spoil kept away from edges; backfill the same day.');
-  if((f.surfCond==='Poor'||f.baseCond==='Poor'||f.drain==='Ponding'))add('Slips and trips on uneven or wet surfaces','Operatives, public',3,2,'Keep the work area tidy; mark defects; temporary ramps and covers; extra care in wet weather.',[f.surfCond==='Poor'?'poor surface':'',f.drain==='Ponding'?'ponding':''].filter(Boolean).join(', '));
+  if((fHas(f.surfCond,'Poor')||fHas(f.baseCond,'Poor')||fHas(f.drain,'Ponding')))add('Slips and trips on uneven or wet surfaces','Operatives, public',3,2,'Keep the work area tidy; mark defects; temporary ramps and covers; extra care in wet weather.',[fHas(f.surfCond,'Poor')?'poor surface':'',fHas(f.drain,'Ponding')?'ponding':''].filter(Boolean).join(', '));
   if(o.includes('Trees / roots'))add('Damage to tree roots and branches','Trees, operatives',2,2,'Hand dig within the root zone; no cutting of roots over 25 mm without arboricultural advice; protect branches when lifting the roof.','Trees noted');
-  if(f.vis==='Bend or crest')add('Poor visibility – stop on a bend or crest','Operatives, drivers',4,5,'Extended advance signing; consider lane closure or convoy; additional lookout.','Bend or crest');
+  if(fHas(f.vis,'Bend or crest'))add('Poor visibility – stop on a bend or crest','Operatives, drivers',4,5,'Extended advance signing; consider lane closure or convoy; additional lookout.','Bend or crest');
   if(/Night/.test(f.tmTime||''))add('Working at night','Operatives',3,4,'Task lighting; reflective clothing; fatigue management; nearby residents informed.');
   if(/Rural/.test((f.landuse||[]).join()))add('Remote site – lone working and emergency response','Operatives',2,3,'Minimum two-person team; check mobile signal; check-in calls; first-aid kit and nearest A&E noted.');
   add('Bad weather – wind while lifting roof or panels','Operatives',2,3,'Check the forecast; stop lifting large panels in strong wind; secure materials.');
@@ -802,14 +802,14 @@ function genRams(s){const f=s.f,m=s.m,o=f.obs||[],hz=f.hazards||[],out=[];const 
   return out}
 function genMethod(s){const f=s.f,p=s.prop||{},st=[];
   st.push('Pre-start: RAMS briefed and signed; permits (street works, dig, electrical) in place; utility plans on site.');
-  st.push(`Set out traffic management – ${f.tm||'as agreed'}${f.tmTime&&f.tmTime!=='Any time'?' ('+f.tmTime.toLowerCase()+')':''}; pedestrian route or diversion signed.`);
+  st.push(`Set out traffic management – ${f.tm||'as agreed'}${f.tmTime&&!fHas(f.tmTime,'Any time')?' ('+f.tmTime.toLowerCase()+')':''}; pedestrian route or diversion signed.`);
   st.push('Bus stop suspended or moved to the temporary position as agreed with the council and operators.');
   st.push('CAT & Genny scan of the footprint; mark services; hand-dig trial holes.');
   if(/Replace|Refurbish/.test(p.action||''))st.push(p.action==='Refurbish existing shelter'?'Refurbish the existing shelter: clean, replace damaged panels and parts, repaint/repair as specified.':'Isolate electrics (qualified electrician); remove the existing shelter in reverse order of assembly; take away for recycling.');
   if(p.action!=='Refurbish existing shelter'){
-    const base=f.baseSurf&&f.baseSurf!=='Same as footway'?f.baseSurf:f.surface;
+    const base=f.baseSurf&&!fHas(f.baseSurf,'Same as footway')?f.baseSurf:f.surface;
     st.push(`Break out ${base?base.toLowerCase():'the surface'} at the leg positions${/Grass|Gravel|Soil/.test(base||'')?' and lay a new shelter base':''}.`);
-    st.push(`${f.fix==='Base plate on existing'?'Drill and fix base plates to the existing surface':'Excavate foundation pits and set legs (root-fixed) in concrete'} for ${p.family?propName(p):'the new shelter'}; check level and line; protect until cured.`);
+    st.push(`${fHas(f.fix,'Base plate on existing')?'Drill and fix base plates to the existing surface':'Excavate foundation pits and set legs (root-fixed) in concrete'} for ${p.family?propName(p):'the new shelter'}; check level and line; protect until cured.`);
     st.push(`Assemble frame, roof (${(p.roof||'flat').toLowerCase()}), ${p.format?p.format.toLowerCase():'end panels'} and ${p.panels?p.panels.toLowerCase():'glazing'}; fit ${p.seat?p.seat.toLowerCase():'seating'} and ${(p.extras||[]).join(', ').toLowerCase()||'accessories'}.`);
     if(/Mains/.test(p.light||''))st.push('Electrical connection by a qualified electrician; test and certify; lighting checked.');else if(/Solar/.test(p.light||''))st.push('Fit solar panel and battery unit; test lighting and PIR.');}
   st.push('Reinstate the surface to match; tactile paving and kerbs as specified.');
@@ -1393,7 +1393,7 @@ const hsNo=(s,it)=>(s.sk.items.filter(x=>x.t==='hs').indexOf(it)+1)||'';
 function hsSum(it){const a=it.L*it.W,ty=it.type||HSTYPE[0];if(/Existing/.test(ty))return`${a.toFixed(2)} m² · no new base`;if(/Pads/.test(ty))return`${a.toFixed(2)} m² area · pads only`;const v=a*(+(it.d??150))/1000;return`${a.toFixed(2)} m² · concrete ≈ ${v.toFixed(2)} m³`}
 function hsRows(s){return((s.sk&&s.sk.items)||[]).filter(x=>x.t==='hs').map((x,i)=>[`Shelter base ${i+1}`,`${x.L.toFixed(2)} × ${x.W.toFixed(2)} m · ${x.type||HSTYPE[0]}${/concrete|Pads/i.test(x.type||HSTYPE[0])?`, ${x.d??150} mm deep`:''} · finish ${x.surf}${x.slab&&/slabs|flags|Caithness|Block|setts/.test(x.surf)?' '+x.slab.replace('x','×')+' mm':''} · ${hsSum(x)} · ${(+x.x).toFixed(2)} m along the kerb, ${(+x.y).toFixed(2)} m from the kerb face`])}
 const HSURF=['Concrete','Asphalt','Concrete slabs','Block paving','Caithness slabs','Granite setts','Resin-bound gravel','Grass / verge','Gravel / unmade'];
-function hsDefaultSurf(s){const b=s.f.baseSurf&&s.f.baseSurf!=='Same as footway'?s.f.baseSurf:s.f.surface||'';const m=HSURF.find(o=>b&&o.toLowerCase().startsWith(b.toLowerCase().slice(0,6)));return m&&!/Grass|Gravel/.test(m)?m:'Concrete'}
+function hsDefaultSurf(s){const b=s.f.baseSurf&&!fHas(s.f.baseSurf,'Same as footway')?s.f.baseSurf:s.f.surface||'';const m=HSURF.find(o=>b&&o.toLowerCase().startsWith(b.toLowerCase().slice(0,6)));return m&&!/Grass|Gravel/.test(m)?m:'Concrete'}
 function skDefault(s,t,k){const r=UI._skT||siteSketchSVG(s,980),n=s.sk.items.length;if(t==='ak'){const a=AKK[k]||AKK.rk,x0=a.kerb||k==='wa'?r.xs+r.L/2-a.L/2:r.xs+r.L+1;return{id:uid(),t,k:k||'rk',x:+Math.max(0,x0).toFixed(2),y:k==='wa'?0:k==='sp'?+(r.fw-a.W).toFixed(2):0,L:a.L,W:a.W,h:a.h??null}}if(t==='hs'){const sf=hsDefaultSurf(s);return{id:uid(),t,x:+(r.xs-0.3).toFixed(2),y:+Math.max(0,r.ys-0.3).toFixed(2),L:+(r.L+0.6).toFixed(2),W:+(r.D+0.6).toFixed(2),type:HSTYPE[0],d:150,surf:sf,slab:sf==='Block paving'||sf==='Granite setts'?'200x100':'600x600'}}if(t==='text')return{id:uid(),t,label:'BUS STOP',col:'#ffd400',bg:'',size:16,x:r.xs+r.L/2,y:r.fw/2,z:0.3};if(t==='dim')return{id:uid(),t,label:'',v:'',x:r.xs,y:r.fw*0.5,x2:r.xs+2,y2:r.fw*0.5};
   return{id:uid(),t,x:Math.min(r.x1-0.8,Math.max(r.x0+0.8,r.xs+r.L+1.2+(n%4)*1.1)),y:t==='lamp'||t==='sign'||t==='bollard'||t==='post'?0.35:r.fw-0.45}}
 /* ---------- map view to scale: a picture of the map around the stop with known metres per pixel ---------- */
@@ -1587,13 +1587,13 @@ function moveInfo(s){if(!s.gps||!s.nap)return null;const d=dist(s.nap.lat,s.nap.
 function fitSuggest(s){const r=fitCheck(s);if(r.v==='q')return null;const rows=r.rows,bad=k=>rows.some(x=>x[0]!=='y'&&x[1].startsWith(k));
   const rec={y:'Suitable',w:'Suitable with works',n:(s.m.len!=null&&rows.some(x=>x[0]==='n'&&x[1].startsWith('Width')))&&!rows.some(x=>x[0]==='n'&&x[1].startsWith('Length'))?'Alternative position needed':'Alternative position needed'}[r.v];
   const works=new Set();const o=s.f.obs||[];
-  if(s.f.shelter==='Remove / replace')works.add('Remove existing shelter');
+  if(fHas(s.f.shelter,'Remove / replace'))works.add('Remove existing shelter');
   if(bad('Obstruction')&&o.includes('Trees / roots'))works.add('Tree works');
   if(rows.some(x=>/Chambers or cabinets/.test(x[1])))works.add('Utility diversion');
   if(bad('Driveway'))works.add('Kerb works');
-  if(bad('Cross-fall')||bad('Long-fall')||/Grass|Gravel|Soil/.test(s.f.baseSurf&&s.f.baseSurf!=='Same as footway'?s.f.baseSurf:(s.f.surface||'')))works.add('New shelter base');
-  if(s.f.kerb==='Damaged')works.add('Kerb works');
-  if((s.f.baseSurf&&s.f.baseSurf!=='Same as footway'?s.f.baseCond:s.f.surfCond)==='Poor')works.add('Break out & reinstate');
+  if(bad('Cross-fall')||bad('Long-fall')||/Grass|Gravel|Soil/.test(s.f.baseSurf&&!fHas(s.f.baseSurf,'Same as footway')?s.f.baseSurf:(s.f.surface||'')))works.add('New shelter base');
+  if(fHas(s.f.kerb,'Damaged'))works.add('Kerb works');
+  if((s.f.baseSurf&&!fHas(s.f.baseSurf,'Same as footway')?s.f.baseCond:s.f.surfCond)==='Poor')works.add('Break out & reinstate');
   if(s.m.dPole!=null&&r.mod&&s.m.dPole<r.mod.L/2)works.add('Move stop pole');
   if(rec==='Suitable'&&!works.size)works.add('No civils');
   const why=rows.filter(x=>x[0]==='n'||x[0]==='w').map(x=>x[1]+(x[2]?' ('+x[2]+')':''));
@@ -1614,7 +1614,7 @@ function fitCheck(s){const m=s.m,mod=models().find(x=>x.n===s.model),P=SET,out=[
   if(m.dObs!=null&&m.dObs<0.5)out.push(['w','Obstruction close to the shelter footprint',`${m.dObs.toFixed(2)} m`]);
   if(m.dDrive!=null&&m.dDrive<1)out.push(['w','Driveway / dropped kerb at the shelter',`${m.dDrive.toFixed(2)} m`]);
   if((s.f.obs||[]).some(o=>/chamber|covers|cabinet/i.test(o)))out.push(['w','Chambers or cabinets noted – check the footprint is clear','see Site description']);
-  if(s.f.shelter==='Remove / replace')out.push(['w','Existing shelter to be removed first','']);
+  if(fHas(s.f.shelter,'Remove / replace'))out.push(['w','Existing shelter to be removed first','']);
   const n=out.filter(r=>r[0]==='n').length,q=out.filter(r=>r[0]==='q').length,w=out.filter(r=>r[0]==='w').length;
   return{v:n?'n':q?'q':w?'w':'y',t:n?`${mod.n} does not fit as measured`:q?'Measure the footway to check the fit':w?`${mod.n} fits – with points to check`:`${mod.n} fits`,rows:out,mod}}
 function a11yCheck(s){const m=s.m,mod=models().find(x=>x.n===s.model),P=SET,out=[],rev=/Kerbside/.test(s.f.orient||'');
@@ -1668,7 +1668,8 @@ function renderHome(){if(UI.home==='map')return renderMapView();if(UI.home==='ro
      <div class="bar" title="${p}% filled in"><i style="width:${p}%"></i></div></button>`}).join('')}</div>`
    :`<div class="empty"><h3 style="color:#000;margin-bottom:6px">${SV.length?'No surveys match':'No surveys yet'}</h3>${SV.length?'Clear the search or status filter.':'Tap <b>+ New survey</b>, find the stop by NaPTAN code, name or “Nearest to me”, and start with the flag photo.'}</div>`}`}
 
-function chips(f,v){const many=f.t==='many',arr=many?(v||[]):[v];return`<div class="ops" role="group" aria-label="${esc(f.l)}">${f.o.map((o,i)=>`<button type="button" class="op ${f.c?f.c[i]:''}" data-chip="${f.k}" data-v="${esc(o)}" aria-pressed="${arr.includes(o)}">${esc(o)}</button>`).join('')}</div>`}
+const fSplit=v=>v==null||v===''?[]:Array.isArray(v)?v:String(v).split('; ').filter(Boolean);const fHas=(v,o)=>fSplit(v).includes(o);
+function chips(f,v){const many=f.t==='many',arr=many?(v||[]):fSplit(v);return`<div class="ops" role="group" aria-label="${esc(f.l)}">${f.o.map((o,i)=>`<button type="button" class="op ${f.c?f.c[i]:''}" data-chip="${f.k}" data-v="${esc(o)}" aria-pressed="${arr.includes(o)}">${esc(o)}</button>`).join('')}</div>`}
 const KEEP=new Set(['jobNo','locNote','siteNote','volume','foot','newName','newBearing','newStreet','newTown']);
 const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
 const INFO={
@@ -1988,7 +1989,7 @@ $('#main').addEventListener('click',async e=>{const t=e.target,s=cur();
   if(t.id==='sugUse'){applySuggest(s,true);saveSurvey(s);const y=scrollY;render();scrollTo(0,y);return}
   const ch=t.closest('[data-chip]');if(ch){const f=Object.values(F).flat().find(x=>x.k===ch.dataset.chip),v=ch.dataset.v;if(f.k==='rec')s.recAuto=false;if(f.k==='works')s.worksAuto=false;
     if(f.t==='many'){const a=s.f[f.k]||[];s.f[f.k]=a.includes(v)?a.filter(x=>x!==v):[...a,v];ch.setAttribute('aria-pressed',s.f[f.k].includes(v))}
-    else{s.f[f.k]=s.f[f.k]===v?'':v;ch.parentElement.querySelectorAll('.op').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===s.f[f.k]))}
+    else{const a=fSplit(s.f[f.k]);const n=a.includes(v)?a.filter(x=>x!==v):[...a,v];s.f[f.k]=n.join('; ');ch.parentElement.querySelectorAll('.op').forEach(b=>b.setAttribute('aria-pressed',n.includes(b.dataset.v)))}
     saveSurvey(s);if(['shelter','layout','exists','pole','baseSurf','power'].includes(f.k)){const y=scrollY;render();scrollTo(0,y)}else updDerived();return}
   const md=t.closest('[data-model]');if(md){s.model=s.model===md.dataset.model?'':md.dataset.model;$$('[data-model]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.model===s.model));saveSurvey(s);updDerived();return}
   const tg=t.closest('[data-tg]');if(tg){setTarget(tg.dataset.tg);const i=$(`[data-m="${tg.dataset.tg}"]`);if(!LZ.dev&&i)i.focus();return}
@@ -2726,7 +2727,7 @@ function installHelp(){const ua=navigator.userAgent,ios=/iPad|iPhone|iPod/.test(
    <li>Or <b>Apps › Android › Add › Web link</b> with the same URL (opens in the managed browser).</li>
    <li>Allow these sites in the browser policy: jakubext.github.io, cdnjs.cloudflare.com, fonts.googleapis.com, fonts.gstatic.com, tile.openstreetmap.org, www.google.com; and allow Location and Bluetooth for jakubext.github.io.</li></ol></details>
   <div class="posrow" style="margin:0"><button class="btn ghost sm" type="button" id="copyUrl">Copy the address</button></div>`,async e=>{if(e.target.id==='copyUrl'){try{await navigator.clipboard.writeText(url);toast('Address copied')}catch(err){toast(url,8000)}}})}
-const APP_VER='2026-12-29.26';let SWREG=null,UPD=false;
+const APP_VER='2026-12-29.27';let SWREG=null,UPD=false;
 if(!inArtifact&&'serviceWorker'in navigator&&(location.protocol==='https:'||location.hostname==='localhost')){const had=!!navigator.serviceWorker.controller;
   navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>{SWREG=r}).catch(()=>{});
   navigator.serviceWorker.addEventListener('controllerchange',()=>{if(had&&!UPD){UPD=true;location.reload()}})}
