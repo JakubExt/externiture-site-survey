@@ -1320,7 +1320,7 @@ function siteSketchSVG(s,Wpx,opt){Wpx=Wpx||980;opt=opt||{};const m=s.m,f=s.f,p=s
     else{const z=0.15;poly([[x,y,z],[x+L,y,z],[x+L,y+W,z],[x,y+W,z]],a.c,it.k==='wa'||it.k==='sp'?'#2191ff':'#4b5154',1.4,0,k0);
       if(it.k==='tb'){let n=0;for(let p=x+0.05;p<x+L&&n<900;p+=0.1)for(let q=y+0.05;q<y+W&&n<900;q+=0.1,n++)line([p,q,z],[p+0.015,q+0.015,z],'#9b7a2a',1.4,0,k0)}
       if(it.k==='tc'){for(let q=y+0.05;q<y+W;q+=0.05)line([x,q,z],[x+L,q,z],'#8f8f8a',0.6,0,k0)}}
-    const dy=a.kerb?-1.1:y+W+0.35-y;dim([x,y+(a.kerb?-2.7:W+0.35),0.15],[x+L,y+(a.kerb?-2.7:W+0.35),0.15],`${L.toFixed(2)} m`,a.l.split(' (')[0].split(' –')[0].toLowerCase()+(a.kerb&&it.h!=null?` ${it.h} mm`:''),k0,it.nb||NB);if(W>=0.5)dim([x+L+0.25,y,0.15],[x+L+0.25,y+W,0.15],`${W.toFixed(2)} m`,'',k0,it.nb||NB)});
+    const dy=a.kerb?-1.1:y+W+0.35-y;dim([x,y+(a.kerb?-1.15-y:W+0.35),0.02],[x+L,y+(a.kerb?-1.15-y:W+0.35),0.02],`${L.toFixed(2)} m`,a.l.split(' (')[0].split(' –')[0].toLowerCase()+(a.kerb&&it.h!=null?` ${it.h} mm`:''),k0,it.nb||NB);if(W>=0.5)dim([x+L+0.25,y,0.15],[x+L+0.25,y+W,0.15],`${W.toFixed(2)} m`,'',k0,it.nb||NB)});
   poly([[xs,ys,0.15],[xs+L,ys,0.15],[xs+L,ye,0.15],[xs,ye,0.15]],'rgba(0,0,0,.16)',null,1,0);
   if(SK)SK.forEach(it=>{if(it.t==='hs'||it.t==='ak')return;if(it.t==='text')txt([it.x,it.y,it.z??2.2],it.label||'Text',it.size||16,it.col||'#ffd400',it.id,it.bg||'',true);else if(it.t==='dim'){const d=Math.hypot(it.x2-it.x,it.y2-it.y);dim([it.x,it.y,0.15],[it.x2,it.y2,0.15],it.v?it.v:d.toFixed(2)+' m',it.label||'',it.id,it.nb||NB)}else if(EL[it.t]){EL[it.t](it.x,it.y,it.id);if(capOn(it)){const nm=it.label||(SKT.find(q=>q[0]===it.t)||[,it.t])[1];O.push({t:'cap',q:[pr(it.x,it.y,CAPZ[it.t]??1.2)],txt:nm,ski:it.id})}}});
   // ---- shelter ----
@@ -1356,8 +1356,8 @@ function siteSketchSVG(s,Wpx,opt){Wpx=Wpx||980;opt=opt||{};const m=s.m,f=s.f,p=s
   if(!HID('pole')){const [dx,dy]=OFF('pole');EL.pole(xp+dx,0.45+dy,'a:pole');0}
   // ---- dimensions ----
   if(m.fw!=null)adim('fw',[x0+0.6,0,0.15],[x0+0.6,fw,0.15],fmtM(MALL.find(q=>q.k==='fw'),m.fw),'footway');
-  if(m.len!=null)adim('len',[0,fw+0.35,0.15],[m.len,fw+0.35,0.15],fmtM(MALL.find(q=>q.k==='len'),m.len),'usable length');
-  adim('shL',[xs,-0.6,0.02],[xs+L,-0.6,0.02],`${L.toFixed(2)} m`,`${p.family} ${n}-bay`);
+  if(m.len!=null)adim('len',[0,-0.35,0.02],[m.len,-0.35,0.02],fmtM(MALL.find(q=>q.k==='len'),m.len),'usable length');
+  adim('shL',[xs,-0.75,0.02],[xs+L,-0.75,0.02],`${L.toFixed(2)} m`,`${p.family} ${n}-bay`);
   adim('shD',[xs+L+0.45,ys,0.15],[xs+L+0.45,ye,0.15],`${D.toFixed(2)} m`,'depth');
   if(cy1-cy0>0.3&&!HID('clear')){const [dx,dy]=OFF('clear');lab([xs-1.1+dx,(cy0+cy1)/2+dy,0.2],`${(cy1-cy0).toFixed(2)} m`,'clear path',null,'a:clear',NB)}
   if(m.dPole!=null||SMOVED)adim('dPole',[xs+L,0.25,0.15],[xp,0.25,0.15],SMOVED?`${Math.abs(xp-(xs+L)).toFixed(2)} m`:fmtM(MALL.find(q=>q.k==='dPole'),m.dPole),SMOVED&&xp<xs+L?'shelter past the pole':'to pole');
@@ -2821,7 +2821,7 @@ function installHelp(){const ua=navigator.userAgent,ios=/iPad|iPhone|iPod/.test(
    <li>Or <b>Apps › Android › Add › Web link</b> with the same URL (opens in the managed browser).</li>
    <li>Allow these sites in the browser policy: jakubext.github.io, cdnjs.cloudflare.com, fonts.googleapis.com, fonts.gstatic.com, tile.openstreetmap.org, www.google.com; and allow Location and Bluetooth for jakubext.github.io.</li></ol></details>
   <div class="posrow" style="margin:0"><button class="btn ghost sm" type="button" id="copyUrl">Copy the address</button></div>`,async e=>{if(e.target.id==='copyUrl'){try{await navigator.clipboard.writeText(url);toast('Address copied')}catch(err){toast(url,8000)}}})}
-const APP_VER='2026-12-29.46';let SWREG=null,UPD=false;
+const APP_VER='2026-12-29.47';let SWREG=null,UPD=false;
 if(!inArtifact&&'serviceWorker'in navigator&&(location.protocol==='https:'||location.hostname==='localhost')){const had=!!navigator.serviceWorker.controller;
   navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>{SWREG=r}).catch(()=>{});
   navigator.serviceWorker.addEventListener('controllerchange',()=>{if(had&&!UPD){UPD=true;location.reload()}})}
