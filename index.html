@@ -1262,12 +1262,13 @@ function siteSketchSVG(s,Wpx,opt){Wpx=Wpx||980;opt=opt||{};const m=s.m,f=s.f,p=s
   const arrow=(xa,y,dir)=>{line([xa,y,0],[xa+dir*3.2,y,0],'#fff',3,0);poly([[xa+dir*3.6,y,0],[xa+dir*3.0,y-0.35,0],[xa+dir*3.0,y+0.35,0]],'#fff',null,1,0)};
   const yN=-(lbD+cw/4),yF=-(lbD+cw*3/4);arrow(x0+1.2,yN,1);arrow(len*0.55,yN,1);arrow(len*0.45,yF,-1);arrow(x1-1.4,yF,-1);
   if(!HID('dir')){const [dx,dy]=OFF('dir');txt([x0+0.6+dx,yN-1.1+dy,0],`bus → ${f.bearing||(s.nap&&s.nap.bearing)||''} (UK: keep left)`,12,'#caff01','a:dir')}
+  const KJ=0.8;/* kerb units 800 mm */
   {const hs=Math.min(0.15,Math.max(0.06,(m.kerbH!=null&&+m.kerbH<160?+m.kerbH:125)/1000)),cut=[];
    ((s.sk&&s.sk.items)||[]).filter(it=>it.t==='ak'&&it.k==='rk').forEach(it=>{const t=it.tr||'Both ends',a=+it.x,b=+it.x+(+it.L),h=Math.max(hs,(it.h??160)/1000);cut.push([a-(/Both|Upstream/.test(t)?1:0),b+(/Both|Downstream/.test(t)?1:0)]);
      const ramp=(xa,xb,za,zb)=>{poly([[xa,-0.15,0],[xb,-0.15,0],[xb,-0.15,zb],[xa,-0.15,za]],'#a3a9aa','#2f3538',1.1,0);poly([[xa,-0.15,za],[xb,-0.15,zb],[xb,0.02,zb],[xa,0.02,za]],'#eef0ee','#2f3538',1.1,0)};
      if(/Both|Upstream/.test(t))ramp(a-1,a,hs,h);if(/Both|Downstream/.test(t))ramp(b,b+1,h,hs)});
    let segs=[[x0,x1]];cut.forEach(([a,b])=>{segs=segs.flatMap(([p,q])=>b<=p||a>=q?[[p,q]]:[...(a>p?[[p,a]]:[]),...(b<q?[[b,q]]:[])])});
-   segs.forEach(([p,q])=>{poly([[p,-0.15,0],[q,-0.15,0],[q,-0.15,hs],[p,-0.15,hs]],'#a9aeae','#2f3538',1.1,0);poly([[p,-0.15,hs],[q,-0.15,hs],[q,0.02,hs],[p,0.02,hs]],'#eef0ee','#2f3538',1.2,0)})}
+   segs.forEach(([p,q])=>{poly([[p,-0.15,0],[q,-0.15,0],[q,-0.15,hs],[p,-0.15,hs]],'#a9aeae','#2f3538',1.1,0);poly([[p,-0.15,hs],[q,-0.15,hs],[q,0.02,hs],[p,0.02,hs]],'#eef0ee','#2f3538',1.2,0);for(let j=Math.ceil(p/KJ)*KJ;j<q-0.05;j+=KJ){if(j<=p+0.05)continue;line([j,-0.15,0],[j,-0.15,hs],'#2f3538',0.9,0);line([j,-0.15,hs],[j,0.02,hs],'#2f3538',0.9,0)}})}
   {const fs=FWSURF(f.surface);poly([[x0,0,0.12],[x1,0,0.12],[x1,fw,0.12],[x0,fw,0.12]],fs.c,'#8d9295',1,0);let n=0;
    if(fs.p==='grid'){for(let x=Math.ceil(x0/fs.a)*fs.a;x<x1&&n<400;x+=fs.a,n++)line([x,0,0.12],[x,fw,0.12],fs.j,0.7,0);for(let y=fs.b;y<fw-0.01&&n<500;y+=fs.b,n++)line([x0,y,0.12],[x1,y,0.12],fs.j,0.7,0)}
    else if(fs.p==='bond'){let r=0;for(let y=0;y<fw-0.01&&n<1800;y+=fs.b,r++){if(y>0)line([x0,y,0.12],[x1,y,0.12],fs.j,0.5,0);for(let x=Math.ceil(x0/fs.a)*fs.a+(r%2?fs.a/2:0);x<x1&&n<1800;x+=fs.a,n++)line([x,y,0.12],[x,Math.min(fw,y+fs.b),0.12],fs.j,0.5,0)}}
@@ -1312,7 +1313,7 @@ function siteSketchSVG(s,Wpx,opt){Wpx=Wpx||980;opt=opt||{};const m=s.m,f=s.f,p=s
     dim([x,y-0.25,0.15],[x+Lh,y-0.25,0.15],`${Lh.toFixed(2)} m`,'shelter base',k0,it.nb||NB);dim([x-0.25,y,0.15],[x-0.25,y+Wh,0.15],`${Wh.toFixed(2)} m`,'base width · '+sub,k0,it.nb||NB)};
   if(SK)SK.filter(it=>it.t==='hs').forEach(HS);
   if(SK)SK.filter(it=>it.t==='ak').forEach(it=>{const a=AKK[it.k]||AKK.rk,x=+it.x,y=+it.y,L=Math.max(0.2,+it.L),W=Math.max(0.1,+it.W),k0=it.id;
-    if(a.kerb){const zt=Math.max(0.01,(it.h??a.h)/1000),y0=y===0?-0.15:y,y1=y0+W;box(x,x+L,y0,y1,0,zt,it.k==='rk'?'#f4f2ec':a.c,it.k==='rk'?'#b9b3a6':FX0(a.c,-.12),FX0(a.c,-.2),'#2f3538',k0);if(it.k==='rk')line([x,y0,zt],[x+L,y0,zt],'#caff01',2.2,0,k0);if(it.k==='tr')line([x,y,zt],[x+L,y,0.12],'#4b5154',1.2,0,k0)}
+    if(a.kerb){const zt=Math.max(0.01,(it.h??a.h)/1000),y0=y===0?-0.15:y,y1=y0+W;box(x,x+L,y0,y1,0,zt,it.k==='rk'?'#f4f2ec':a.c,it.k==='rk'?'#b9b3a6':FX0(a.c,-.12),FX0(a.c,-.2),'#2f3538',k0);if(it.k==='rk'){line([x,y0,zt],[x+L,y0,zt],'#caff01',2.2,0,k0);for(let j=x+0.8;j<x+L-0.05;j+=0.8){line([j,y0-0.02,0],[j,y0-0.02,zt],'#2f3538',1,2,k0);line([j,y0-0.02,zt+0.004],[j,y1,zt+0.004],'#2f3538',1,2,k0)}}if(it.k==='tr')line([x,y,zt],[x+L,y,0.12],'#4b5154',1.2,0,k0)}
     else{const z=0.15;poly([[x,y,z],[x+L,y,z],[x+L,y+W,z],[x,y+W,z]],a.c,it.k==='wa'||it.k==='sp'?'#2191ff':'#4b5154',1.4,0,k0);
       if(it.k==='tb'){let n=0;for(let p=x+0.05;p<x+L&&n<900;p+=0.1)for(let q=y+0.05;q<y+W&&n<900;q+=0.1,n++)line([p,q,z],[p+0.015,q+0.015,z],'#9b7a2a',1.4,0,k0)}
       if(it.k==='tc'){for(let q=y+0.05;q<y+W;q+=0.05)line([x,q,z],[x+L,q,z],'#8f8f8a',0.6,0,k0)}}
@@ -2817,7 +2818,7 @@ function installHelp(){const ua=navigator.userAgent,ios=/iPad|iPhone|iPod/.test(
    <li>Or <b>Apps › Android › Add › Web link</b> with the same URL (opens in the managed browser).</li>
    <li>Allow these sites in the browser policy: jakubext.github.io, cdnjs.cloudflare.com, fonts.googleapis.com, fonts.gstatic.com, tile.openstreetmap.org, www.google.com; and allow Location and Bluetooth for jakubext.github.io.</li></ol></details>
   <div class="posrow" style="margin:0"><button class="btn ghost sm" type="button" id="copyUrl">Copy the address</button></div>`,async e=>{if(e.target.id==='copyUrl'){try{await navigator.clipboard.writeText(url);toast('Address copied')}catch(err){toast(url,8000)}}})}
-const APP_VER='2026-12-29.38';let SWREG=null,UPD=false;
+const APP_VER='2026-12-29.39';let SWREG=null,UPD=false;
 if(!inArtifact&&'serviceWorker'in navigator&&(location.protocol==='https:'||location.hostname==='localhost')){const had=!!navigator.serviceWorker.controller;
   navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>{SWREG=r}).catch(()=>{});
   navigator.serviceWorker.addEventListener('controllerchange',()=>{if(had&&!UPD){UPD=true;location.reload()}})}
