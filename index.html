@@ -1262,14 +1262,14 @@ function siteSketchSVG(s,Wpx,opt){Wpx=Wpx||980;opt=opt||{};const m=s.m,f=s.f,p=s
   const arrow=(xa,y,dir)=>{line([xa,y,0],[xa+dir*3.2,y,0],'#fff',3,0);poly([[xa+dir*3.6,y,0],[xa+dir*3.0,y-0.35,0],[xa+dir*3.0,y+0.35,0]],'#fff',null,1,0)};
   const yN=-(lbD+cw/4),yF=-(lbD+cw*3/4);arrow(x0+1.2,yN,1);arrow(len*0.55,yN,1);arrow(len*0.45,yF,-1);arrow(x1-1.4,yF,-1);
   if(!HID('dir')){const [dx,dy]=OFF('dir');txt([x0+0.6+dx,yN-1.1+dy,0],`bus → ${f.bearing||(s.nap&&s.nap.bearing)||''} (UK: keep left)`,12,'#caff01','a:dir')}
-  const KJ=0.8;/* kerb units 800 mm */
+  const KJ=0.8,KMT='#d8c7a4',KMF='#b29f7b';/* kerb units 800 mm; raised and dropped kerbs in dark magnolia */
   {const hs=Math.min(0.15,Math.max(0.06,(m.kerbH!=null&&+m.kerbH<160?+m.kerbH:125)/1000)),cut=[];
    /* one kerb run from p to q, height za at p rising/falling to zb at q, in 800 mm units */
    const kseg=(p,q,za,zb,top,face,wa,wb)=>{const ya=-0.15+(wa||0.17),yb=-0.15+(wb||0.17);poly([[p,-0.15,0],[q,-0.15,0],[q,-0.15,zb],[p,-0.15,za]],face||'#a9aeae','#2f3538',1.1,0);poly([[p,-0.15,za],[q,-0.15,zb],[q,yb,zb],[p,ya,za]],top||'#eef0ee','#2f3538',1.2,0);
      for(let j=p+KJ;j<q-0.05;j+=KJ){const z=za+(zb-za)*(j-p)/(q-p);line([j,-0.16,0],[j,-0.16,z],'#2f3538',0.9,0);line([j,-0.16,z+0.003],[j,0.02,z+0.003],'#2f3538',0.9,0)}};
    ((s.sk&&s.sk.items)||[]).filter(it=>it.t==='ak'&&(it.k==='rk'||it.k==='dk')).forEach(it=>{const t=it.tr||'Both ends',a=+it.x,b=+it.x+(+it.L),up=/Both|Upstream/.test(t),dn=/Both|Downstream/.test(t);
-     if(it.k==='rk'){const h=Math.max(hs,(it.h??160)/1000),w=Math.max(0.17,+it.W||0.3);cut.push([a-(up?1:0),b+(dn?1:0)]);const RT='#f2efe6',RF='#c9c3b6';if(up)kseg(a-1,a,hs,h,RT,RF,0.17,w);kseg(a,b,h,h,RT,RF,w,w);line([a,-0.135,h+0.002],[b,-0.135,h+0.002],'#ffffff',1.6,0);if(dn)kseg(b,b+1,h,hs,RT,RF,w,0.17)}
-     else{const h=Math.max(0.004,Math.min(hs,(it.h??6)/1000));cut.push([a-(up?1:0),b+(dn?1:0)]);if(up)kseg(a-1,a,hs,h);kseg(a,b,h,h,'#dcd8cf','#b9b4aa');if(dn)kseg(b,b+1,h,hs)}});
+     if(it.k==='rk'){const h=Math.max(hs,(it.h??160)/1000),w=Math.max(0.17,+it.W||0.3);cut.push([a-(up?1:0),b+(dn?1:0)]);const RT=KMT,RF=KMF;if(up)kseg(a-1,a,hs,h,RT,RF,0.17,w);kseg(a,b,h,h,RT,RF,w,w);line([a,-0.135,h+0.002],[b,-0.135,h+0.002],'#e9dcc0',1.4,0);if(dn)kseg(b,b+1,h,hs,RT,RF,w,0.17)}
+     else{const h=Math.max(0.004,Math.min(hs,(it.h??6)/1000));cut.push([a-(up?1:0),b+(dn?1:0)]);if(up)kseg(a-1,a,hs,h,KMT,KMF);kseg(a,b,h,h,KMT,KMF);if(dn)kseg(b,b+1,h,hs,KMT,KMF)}});
    let segs=[[x0,x1]];cut.forEach(([a,b])=>{segs=segs.flatMap(([p,q])=>b<=p||a>=q?[[p,q]]:[...(a>p?[[p,a]]:[]),...(b<q?[[b,q]]:[])])});
    segs.forEach(([p,q])=>kseg(p,q,hs,hs))}
   {const fs=FWSURF(f.surface);poly([[x0,0,0.12],[x1,0,0.12],[x1,fw,0.12],[x0,fw,0.12]],fs.c,'#8d9295',1,0);let n=0;
@@ -1463,11 +1463,11 @@ document.addEventListener('pointerup',()=>{const D=UI.skDrag;if(!D)return;UI.skD
 const FWSURF=k=>({'Asphalt':{c:'#6e7477',p:'dots',j:'#858b8e'},'Concrete slabs':{c:'#e2ddd4',p:'grid',a:0.6,b:0.6,j:'#bdb6aa'},'Concrete flags':{c:'#e2ddd4',p:'grid',a:0.6,b:0.6,j:'#bdb6aa'},'Caithness slabs':{c:'#9aa4a9',p:'grid',a:0.9,b:0.6,j:'#7c868b'},'Block paving':{c:'#b0705a',p:'bond',a:0.2,b:0.1,j:'#7d4a3a'},'Granite setts':{c:'#8f9294',p:'bond',a:0.2,b:0.2,j:'#6a6d70'},'Concrete':{c:'#d3d4d0',p:null},'Grass / verge':{c:'#9cc27a',p:null},'Gravel / unmade':{c:'#cfc4aa',p:'dots',j:'#a99c7f'}}[k]||{c:'#e7e3dc',p:'grid',a:1,b:99,j:'#d4cfc6'});
 const FX0=(h,k)=>{if(!/^#/.test(h))return h;const n=parseInt(h.slice(1),16),f=c=>Math.max(0,Math.min(255,Math.round(c*(1+k))));return'#'+[n>>16,(n>>8)&255,n&255].map(f).map(v=>v.toString(16).padStart(2,'0')).join('')};
 const AKK={
- rk:{l:'Raised kerb (Kassel / bus boarding)',L:6,W:0.3,h:160,c:'#d6d1c6',kerb:1},
- dk:{l:'Dropped kerb / crossing',L:2.4,W:0.9,h:6,c:'#bfbab0',kerb:1},
+ rk:{l:'Raised kerb (Kassel / bus boarding)',L:6,W:0.3,h:160,c:'#d8c7a4',kerb:1},
+ dk:{l:'Dropped kerb / crossing',L:2.4,W:0.9,h:6,c:'#d8c7a4',kerb:1},
  tb:{l:'Tactile – blister (crossing)',L:2.4,W:0.8,c:'#d9b25a'},
  tc:{l:'Tactile – corduroy (hazard)',L:2.4,W:0.8,c:'#bdbdb8'},
- tr:{l:'Transition kerb (ramp)',L:0.9,W:0.3,h:160,c:'#cdc7ba',kerb:1},
+ tr:{l:'Transition kerb (ramp)',L:0.9,W:0.3,h:160,c:'#d8c7a4',kerb:1},
  wa:{l:'Wheelchair boarding area',L:2,W:2,c:'rgba(33,145,255,.18)'},
  sp:{l:'Clear path / access route',L:6,W:1.5,c:'rgba(202,255,1,.25)'}};
 const akName=it=>(AKK[it.k]||AKK.rk).l;
@@ -2821,7 +2821,7 @@ function installHelp(){const ua=navigator.userAgent,ios=/iPad|iPhone|iPod/.test(
    <li>Or <b>Apps › Android › Add › Web link</b> with the same URL (opens in the managed browser).</li>
    <li>Allow these sites in the browser policy: jakubext.github.io, cdnjs.cloudflare.com, fonts.googleapis.com, fonts.gstatic.com, tile.openstreetmap.org, www.google.com; and allow Location and Bluetooth for jakubext.github.io.</li></ol></details>
   <div class="posrow" style="margin:0"><button class="btn ghost sm" type="button" id="copyUrl">Copy the address</button></div>`,async e=>{if(e.target.id==='copyUrl'){try{await navigator.clipboard.writeText(url);toast('Address copied')}catch(err){toast(url,8000)}}})}
-const APP_VER='2026-12-29.43';let SWREG=null,UPD=false;
+const APP_VER='2026-12-29.44';let SWREG=null,UPD=false;
 if(!inArtifact&&'serviceWorker'in navigator&&(location.protocol==='https:'||location.hostname==='localhost')){const had=!!navigator.serviceWorker.controller;
   navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>{SWREG=r}).catch(()=>{});
   navigator.serviceWorker.addEventListener('controllerchange',()=>{if(had&&!UPD){UPD=true;location.reload()}})}
