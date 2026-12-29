@@ -1023,7 +1023,7 @@ function realShelterBuild(T,scene,o2){const {cfg,pr,L,D,H,n}=o2,o={col:o2.col};
   for(let i=0;i<n;i++){const cx=xs(i)+bayW/2,ph=top-.2-base-.06;box(bayW-.08,ph,.012,mPanel,cx,base+.03+ph/2,D-.04,aluP);box(bayW-.08,.12,.03,mLime,cx,1.05,D-.065)}
   // end panels
   if(ef)[0,L].forEach(x0=>{const w=(D-.08)*ef,ph=top-.2-base-.06;box(.012,ph,w,mPanel,x0<1?xs(0):xs(n),base+.03+ph/2,D-.04-w/2,aluP);box(.03,.12,w,mLime,x0<1?xs(0)+.02:xs(n)-.02,1.05,D-.04-w/2)});
-  if(/front panels/.test(cfg.format))for(let i=0;i<n;i++){const ph=top-.2-base-.06;box(bayW*.84,ph,.012,mPanel,xs(i)+bayW/2,base+.03+ph/2,.04,aluP)}
+  if(/front panels/.test(cfg.format))for(let i=0;i<n;i++){const ph=top-.2-base-.06;box(bayW*.84,ph,.012,mPanel,xs(i)+bayW/2,base+.03+ph/2,.04,aluP);box(bayW*.8,.12,.03,mLime,xs(i)+bayW/2,1.05,.065)}
   // seat
   if(cfg.seat&&cfg.seat!=='None'){const sw=Math.min(bayW*1.2,1.8),sh=/Perch/.test(cfg.seat)?.75:.45;box(sw,.04,/Perch/.test(cfg.seat)?.14:.34,mSeat,xs(0)+bayW*.55,sh,D-.27);box(.04,.3,.04,mSeat,xs(0)+bayW*.55-sw/2+.1,sh-.15,D-.12);box(.04,.3,.04,mSeat,xs(0)+bayW*.55+sw/2-.1,sh-.15,D-.12)}
   // roof
@@ -1330,6 +1330,7 @@ function siteSketchSVG(s,Wpx,opt){Wpx=Wpx||980;opt=opt||{};const m=s.m,f=s.f,p=s
   for(let i=0;i<=n;i++){line([xq(i),ye,0.12],[xq(i),ye,zr],leg,3.2,1);line([xq(i),ys,0.12],[xq(i),ys,zr],leg,3.6,1)}
   const ef=/Quarter/.test(p.format||'')?460/1248:/Half/.test(p.format||'')?660/1248:/Full/.test(p.format||'')?1:0;
   if(ef)[xs+0.05,xs+L-0.05].forEach(x=>{poly([[x,ye,0.25],[x,ye-D*ef,0.25],[x,ye-D*ef,zr-0.1],[x,ye,zr-0.1]],glass||frame+'dd','rgba(255,255,255,.75)',0.8,1);if(MR)poly([[x,ye-0.03,MRz0],[x,ye-D*ef+0.03,MRz0],[x,ye-D*ef+0.03,MRz1],[x,ye-0.03,MRz1]],'#caff01','#1d2427',1.3,1)});
+  if(/front panels/.test(p.format||''))for(let i=0;i<n;i++){const bw=xq(i+1)-xq(i),a=xq(i)+bw*0.08,b=xq(i+1)-bw*0.08;poly([[a,ys,0.25],[b,ys,0.25],[b,ys,zr-0.1],[a,ys,zr-0.1]],glass||frame+'dd','rgba(255,255,255,.75)',0.8,1);if(MR){poly([[a+0.02,ys+0.03,MRz0],[b-0.02,ys+0.03,MRz0],[b-0.02,ys+0.03,MRz1],[a+0.02,ys+0.03,MRz1]],'#caff01','#1d2427',1.3,1);line([a+0.02,ys+0.035,(MRz0+MRz1)/2],[b-0.02,ys+0.035,(MRz0+MRz1)/2],'#9ccc00',0.8,1)}}
   if(/front panels/.test(p.format||''))for(let i=0;i<n;i++)poly([[xq(i)+0.08,ys,0.25],[xq(i+1)-0.08,ys,0.25],[xq(i+1)-0.08,ys,zr-0.1],[xq(i)+0.08,ys,zr-0.1]],glass||frame+'dd','rgba(255,255,255,.75)',0.8,1);
   if(p.seat&&p.seat!=='None'){const zs=/Perch/.test(p.seat)?0.75:0.45,sx1=xs+0.3,sx2=xs+0.3+Math.min(L-0.6,(n>2?n-1:n)*1.1);box(sx1,sx2,ye-0.45,ye-0.1,zs-0.05,zs,frame,frame,frame,'#000')}
   const ra=xs-0.05,rb=xs+L+0.05,rf=ys-0.08,rk=ye+0.05;
@@ -2808,7 +2809,7 @@ function installHelp(){const ua=navigator.userAgent,ios=/iPad|iPhone|iPod/.test(
    <li>Or <b>Apps › Android › Add › Web link</b> with the same URL (opens in the managed browser).</li>
    <li>Allow these sites in the browser policy: jakubext.github.io, cdnjs.cloudflare.com, fonts.googleapis.com, fonts.gstatic.com, tile.openstreetmap.org, www.google.com; and allow Location and Bluetooth for jakubext.github.io.</li></ol></details>
   <div class="posrow" style="margin:0"><button class="btn ghost sm" type="button" id="copyUrl">Copy the address</button></div>`,async e=>{if(e.target.id==='copyUrl'){try{await navigator.clipboard.writeText(url);toast('Address copied')}catch(err){toast(url,8000)}}})}
-const APP_VER='2026-12-29.35';let SWREG=null,UPD=false;
+const APP_VER='2026-12-29.36';let SWREG=null,UPD=false;
 if(!inArtifact&&'serviceWorker'in navigator&&(location.protocol==='https:'||location.hostname==='localhost')){const had=!!navigator.serviceWorker.controller;
   navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>{SWREG=r}).catch(()=>{});
   navigator.serviceWorker.addEventListener('controllerchange',()=>{if(had&&!UPD){UPD=true;location.reload()}})}
