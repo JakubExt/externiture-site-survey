@@ -1014,7 +1014,7 @@ function realShelterBuild(T,scene,o2){const {cfg,pr,L,D,H,n}=o2,o={col:o2.col};
   if(perfMap){perfMap.wrapS=perfMap.wrapT=T.RepeatWrapping;perfMap.repeat.set(10,14)}
   const mAlu=new T.MeshStandardMaterial({color:fc.clone().lerp(new T.Color(1,1,1),.15),metalness:.55,roughness:.38,alphaMap:perfMap,transparent:!!perfMap,alphaTest:perfMap?.5:0,side:T.DoubleSide});
   const mPanel=aluP?mAlu:mGlass;
-  const mLime=new T.MeshStandardMaterial({color:new T.Color('#caff01').convertSRGBToLinear(),roughness:.45,metalness:.1});
+  const mLime=new T.MeshStandardMaterial({color:new T.Color('#caff01').convertSRGBToLinear(),roughness:.45,metalness:.1});const EXR=cfg.extras||[],MRon=!cfg.extras||EXR.includes('Contrasting mid-rail');
   const mSeat=new T.MeshStandardMaterial({color:fc,metalness:.4,roughness:.35});
   const box=(w,h,d,m,x,y,z,shadow=true)=>{const b=new T.Mesh(new T.BoxGeometry(w,h,d),m);b.position.set(x,y,z);b.castShadow=shadow;b.receiveShadow=true;b.frustumCulled=false;scene.add(b);return b};
   const leg=.08,xs=i=>.04+(L-.08)*i/n,bayW=(L-.08)/n,top=H,base=.12,ef=/Quarter/.test(cfg.format)?460/1248:/Half/.test(cfg.format)?660/1248:/Full/.test(cfg.format)?1:0;
@@ -1022,10 +1022,15 @@ function realShelterBuild(T,scene,o2){const {cfg,pr,L,D,H,n}=o2,o={col:o2.col};
   // rails
   box(L,.06,.06,mF,L/2,top-.2,D-.04);box(L,.05,.05,mF,L/2,base,D-.04);
   // back panels and the lime mid-rail
-  for(let i=0;i<n;i++){const cx=xs(i)+bayW/2,ph=top-.2-base-.06;box(bayW-.08,ph,.012,mPanel,cx,base+.03+ph/2,D-.04,aluP);box(bayW-.08,.12,.03,mLime,cx,1.05,D-.065)}
+  for(let i=0;i<n;i++){const cx=xs(i)+bayW/2,ph=top-.2-base-.06;box(bayW-.08,ph,.012,mPanel,cx,base+.03+ph/2,D-.04,aluP);if(MRon)box(bayW-.08,.12,.03,mLime,cx,1.05,D-.065)}
   // end panels
-  if(ef)[0,L].forEach(x0=>{const w=(D-.08)*ef,ph=top-.2-base-.06;box(.012,ph,w,mPanel,x0<1?xs(0):xs(n),base+.03+ph/2,D-.04-w/2,aluP);box(.03,.12,w,mLime,x0<1?xs(0)+.02:xs(n)-.02,1.05,D-.04-w/2)});
-  if(/front panels/.test(cfg.format))for(const [fa,fb] of entrySegs(n,cfg.entry)){const ph=top-.2-base-.06,w=(fb-fa)*n*bayW,cx=xs(0)+(fa+fb)/2*n*bayW;box(w,ph,.012,mPanel,cx,base+.03+ph/2,.04,aluP);box(w*.95,.12,.03,mLime,cx,1.05,.065)}
+  if(ef)[0,L].forEach(x0=>{const w=(D-.08)*ef,ph=top-.2-base-.06;box(.012,ph,w,mPanel,x0<1?xs(0):xs(n),base+.03+ph/2,D-.04-w/2,aluP);if(MRon)box(.03,.12,w,mLime,x0<1?xs(0)+.02:xs(n)-.02,1.05,D-.04-w/2)});
+  if(/front panels/.test(cfg.format))for(const [fa,fb] of entrySegs(n,cfg.entry)){const ph=top-.2-base-.06,w=(fb-fa)*n*bayW,cx=xs(0)+(fa+fb)/2*n*bayW;box(w,ph,.012,mPanel,cx,base+.03+ph/2,.04,aluP);if(MRon)box(w*.95,.12,.03,mLime,cx,1.05,.065)}
+  // timetable case, RTI, advertising panel and solar panels – as in the site sketch
+  if(EXR.includes('Double Royal timetable case')){const cx=xs(n)-.2-.32;box(.68,1.06,.04,new T.MeshStandardMaterial({color:0x313a3f,metalness:.4,roughness:.4}),cx,1.41,D-.09);box(.6,.98,.01,new T.MeshStandardMaterial({map:realTex(T,128,200,(c,w,h)=>{c.fillStyle='#f7f7f2';c.fillRect(0,0,w,h);c.fillStyle='#b8c0c4';for(let y=22;y<h-12;y+=14)c.fillRect(12,y,w-24,4);c.fillStyle='#1f2b5e';c.fillRect(0,0,w,14)}),roughness:.5}),cx,1.41,D-.115)}
+  if(EXR.includes('Integrated RTI')){const rt=realTex(T,512,96,(c,w,h)=>{c.fillStyle='#0b0b0b';c.fillRect(0,0,w,h);c.fillStyle='#ffb000';c.font='700 44px monospace';c.fillText('12  Elgin   3 min',16,62)});box(.9,.3,.1,new T.MeshStandardMaterial({color:0x111111}),L/2,top-.42,.18);const sc=new T.Mesh(new T.PlaneGeometry(.84,.22),new T.MeshStandardMaterial({map:rt,emissive:0xffffff,emissiveMap:rt,emissiveIntensity:.8}));sc.position.set(L/2,top-.42,.125);sc.rotation.y=Math.PI;scene.add(sc)}
+  if(EXR.includes('Advertising panel')){box(.06,1.8,1.2,new T.MeshStandardMaterial({color:fc,metalness:.3,roughness:.4}),xs(0)+.03,1.25,D-.7);box(.02,1.6,1.0,new T.MeshStandardMaterial({color:0x5aa9e6,emissive:0x1b3d5c,roughness:.3}),xs(0)-.005,1.25,D-.7)}
+  if(EXR.includes('Solar panels on roof')||/Solar/.test(cfg.light||'')){const pw=Math.min(1.6,L*.45),sp=new T.Mesh(new T.BoxGeometry(pw,.03,D*.7),new T.MeshStandardMaterial({color:0x1d3557,metalness:.5,roughness:.25}));sp.position.set(L*.6,top+.2,D/2);sp.rotation.x=-.18;sp.castShadow=true;scene.add(sp)}
   // seat
   if(cfg.seat&&cfg.seat!=='None'){const sw=Math.min(bayW*1.2,1.8),sh=/Perch/.test(cfg.seat)?.75:.45;box(sw,.04,/Perch/.test(cfg.seat)?.14:.34,mSeat,xs(0)+bayW*.55,sh,D-.27);box(.04,.3,.04,mSeat,xs(0)+bayW*.55-sw/2+.1,sh-.15,D-.12);box(.04,.3,.04,mSeat,xs(0)+bayW*.55+sw/2-.1,sh-.15,D-.12)}
   // roof
@@ -1049,6 +1054,8 @@ function rsSurf(T,kind,sz){sz=sz||[.6,.6];
   if(/flags|slab|Caithness/i.test(kind)){const k='flag'+sz.join('x');return{map:rsTex(T,k,512,512,0,(x,w,h)=>{const r=(s=>()=>(s=(s*9301+49297)%233280)/233280)(6);const nx=4,ny=Math.max(1,Math.round(4*sz[1]/sz[0]));for(let j=0;j<ny;j++)for(let i=0;i<nx;i++){x.fillStyle=`hsl(${35+r()*8},${8+r()*6}%,${70+r()*8}%)`;x.fillRect(i*w/nx,j*h/ny,w/nx,h/ny);for(let q=0;q<500;q++){x.fillStyle=`rgba(0,0,0,${r()*.06})`;x.fillRect(i*w/nx+r()*w/nx,j*h/ny+r()*h/ny,2,2)}}x.strokeStyle='rgba(60,55,50,.55)';x.lineWidth=3;for(let i=0;i<=nx;i++){x.beginPath();x.moveTo(i*w/nx,0);x.lineTo(i*w/nx,h);x.stroke()}for(let j=0;j<=ny;j++){x.beginPath();x.moveTo(0,j*h/ny);x.lineTo(w,j*h/ny);x.stroke()}}),m:sz[0]*4,rough:.8}}
   return{map:rsTex(T,'conc',512,512,0,(x,w,h)=>rsNoise(x,w,h,'#bdbab3',.18,24000,2)),m:3,rough:.85}}
 function rsPlane(T,scene,x0,x1,y0,y1,z,surf,extra){const g=new T.PlaneGeometry(x1-x0,y1-y0);const tx=surf.map.clone();tx.needsUpdate=true;tx.repeat.set((x1-x0)/surf.m,(y1-y0)/surf.m);const m=new T.MeshStandardMaterial(Object.assign({map:tx,roughness:surf.rough,metalness:0},extra||{}));const p=new T.Mesh(g,m);p.rotation.x=-Math.PI/2;p.position.set((x0+x1)/2,z,-(y0+y1)/2);p.receiveShadow=true;scene.add(p);return p}
+/* one kerb unit as a prism: front face on the kerb line (y=-0.15), height za→zb and width wa→wb from p to q */
+function rsKerb(T,scene,p,q,za,zb,wa,wb,mat){const y0=0.15,v=[[p,0,y0],[q,0,y0],[q,zb,y0],[p,za,y0],[p,0,y0-wa],[q,0,y0-wb],[q,zb,y0-wb],[p,za,y0-wa]];const F=[[0,1,2],[0,2,3],[4,6,5],[4,7,6],[3,2,6],[3,6,7],[0,4,5],[0,5,1],[0,3,7],[0,7,4],[1,5,6],[1,6,2]];const pos=[];F.forEach(f=>f.forEach(k=>pos.push(...v[k])));const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(pos,3));const uv=[];F.forEach(()=>uv.push(0,0,1,0,1,1));g.setAttribute('uv',new T.Float32BufferAttribute(uv,2));g.computeVertexNormals();const b=new T.Mesh(g,mat);b.castShadow=true;b.receiveShadow=true;scene.add(b);return b}
 function rsBox(T,scene,w,h,d,mat,x,y,z){const b=new T.Mesh(new T.BoxGeometry(w,h,d),mat);b.position.set(x,z+h/2,-y);b.castShadow=true;b.receiveShadow=true;scene.add(b);return b}
 function rsCyl(T,scene,r1,r2,h,mat,x,y,z,seg){const b=new T.Mesh(new T.CylinderGeometry(r1,r2,h,seg||16),mat);b.position.set(x,z+h/2,-y);b.castShadow=true;b.receiveShadow=true;scene.add(b);return b}
 async function realSite(s,r,view,W,H){const T=await realLib();
@@ -1066,7 +1073,9 @@ async function realSite(s,r,view,W,H){const T=await realLib();
   for(let x=X0;x<X1;x+=6){const d=new T.Mesh(new T.PlaneGeometry(3,.12),mk);d.rotation.x=-Math.PI/2;d.position.set(x+1.5,.006,-yC);d.receiveShadow=true;scene.add(d)}
   [-(lbD)-0.35,-(lbD+cw)+0.35].forEach(y=>{const d=new T.Mesh(new T.PlaneGeometry(X1-X0,.1),mk);d.rotation.x=-Math.PI/2;d.position.set((X0+X1)/2,.006,-y);scene.add(d)});
   // kerb and footway
-  const kerbM=new T.MeshStandardMaterial({map:rsSurf(T,'Concrete').map,color:0xe6e6e2,roughness:.8});rsBox(T,scene,X1-X0,.125,.15,kerbM,(X0+X1)/2,-.075,0);
+  const kerbM=new T.MeshStandardMaterial({map:rsSurf(T,'Concrete').map,color:0xe6e6e2,roughness:.8,side:T.DoubleSide}),kerbMag=new T.MeshStandardMaterial({map:rsSurf(T,'Concrete').map,color:new T.Color('#d8c7a4').convertSRGBToLinear(),roughness:.75,side:T.DoubleSide});
+  {const KM=kerbModel(s,X0,X1);KM.runs.forEach(r=>{for(let p=r.p;p<r.q-0.01;p+=0.8){const q=Math.min(r.q,p+0.8),t0=(p-r.p)/(r.q-r.p),t1=(q-r.p)/(r.q-r.p),za=r.za+(r.zb-r.za)*t0,zb=r.za+(r.zb-r.za)*t1,wa=r.wa+(r.wb-r.wa)*t0,wb=r.wa+(r.wb-r.wa)*t1;rsKerb(T,scene,p+0.003,q-0.003,za,zb,wa,wb,r.mag?kerbMag:kerbM)}})}
+  {const jm=new T.MeshStandardMaterial({color:0x1d2124,roughness:1});rsBox(T,scene,X1-X0,.02,.02,jm,(X0+X1)/2,-.15,0)}
   const fsurf=rsSurf(T,f.surface||f.fwSurf||'Concrete slabs',[.6,.6]);const fp=rsPlane(T,scene,X0,X1,0,fw,.125,fsurf);
   // boundary
   const b=bd||'';if(/Building/.test(b))rsBox(T,scene,X1-X0,3.2,2.2,new T.MeshStandardMaterial({color:0xb9a99a,roughness:.9}),(X0+X1)/2,fw+1.1,.12);
@@ -1075,7 +1084,12 @@ async function realSite(s,r,view,W,H){const T=await realLib();
   else if(/Fence/.test(b)){const fm=new T.MeshStandardMaterial({color:0x5b5f61,metalness:.5,roughness:.5});for(let x=x0;x<x1;x+=1.8)rsBox(T,scene,.06,1.1,.06,fm,x,fw,.12);[.5,1.05].forEach(z=>rsBox(T,scene,x1-x0,.05,.04,fm,(x0+x1)/2,fw,.12+z-.02))}
   rsPlane(T,scene,X0,X1,fw,fw+30,.12,rsSurf(T,'Grass'));
   // hardstanding pads
-  (s.sk&&s.sk.items||[]).filter(it=>it.t==='ak').forEach(it=>{const a=AKK[it.k]||AKK.rk;if(/^rgba/.test(a.c))return;const mat=new T.MeshStandardMaterial({color:a.c,roughness:.9});const hh=a.kerb?Math.max(.01,(it.h??a.h)/1000):.02;rsBox(T,scene,it.L,hh,it.W,mat,it.x+it.L/2,it.y+it.W/2,a.kerb?0:.125)});
+  (s.sk&&s.sk.items||[]).filter(it=>it.t==='ak').forEach(it=>{const x=+it.x,y=+it.y,L=+it.L,W=+it.W;
+    if(it.k==='tb'){const tx=rsTex(T,'blister',256,256,0,(c,w,h)=>{c.fillStyle='#c99a3e';c.fillRect(0,0,w,h);for(let i=16;i<w;i+=32)for(let j=16;j<h;j+=32){const g=c.createRadialGradient(i-3,j-3,1,i,j,11);g.addColorStop(0,'#f2d28a');g.addColorStop(1,'#a87a28');c.fillStyle=g;c.beginPath();c.arc(i,j,10,0,7);c.fill()}});rsPlane(T,scene,x,x+L,y,y+W,.128,{map:tx,m:.4,rough:.8})}
+    else if(it.k==='tc'){const tx=rsTex(T,'cordu',256,256,0,(c,w,h)=>{c.fillStyle='#b9b9b2';c.fillRect(0,0,w,h);for(let j=0;j<h;j+=32){const g=c.createLinearGradient(0,j,0,j+24);g.addColorStop(0,'#e2e2dc');g.addColorStop(1,'#8f8f88');c.fillStyle=g;c.fillRect(0,j+4,w,20)}});rsPlane(T,scene,x,x+L,y,y+W,.128,{map:tx,m:.4,rough:.85})}
+    else if(it.k==='dk')rsPlane(T,scene,x,x+L,0.17,Math.max(0.3,W),.127,{map:rsSurf(T,'Concrete').map,m:2,rough:.85},{color:new T.Color('#e6dcc6')});
+    else if(it.k==='wa'||it.k==='sp'){const g=new T.Mesh(new T.PlaneGeometry(L,W),new T.MeshBasicMaterial({color:it.k==='wa'?0x2191ff:0xcaff01,transparent:true,opacity:.22,depthWrite:false}));g.rotation.x=-Math.PI/2;g.position.set(x+L/2,.135,-(y+W/2));scene.add(g)}
+    else if(it.k==='tr'){rsKerb(T,scene,x,x+L,(it.h??160)/1000,0.125,Math.max(0.17,W),0.17,kerbMag)}});
   (s.sk&&s.sk.items||[]).filter(it=>it.t==='hs').forEach(it=>rsPlane(T,scene,it.x,it.x+it.L,it.y,it.y+it.W,.14,rsSurf(T,it.surf||'Concrete',it.slab&&it.slab.split('x').map(v=>+v/1000))));
   // street furniture
   const grey=new T.MeshStandardMaterial({color:0x7a8084,metalness:.6,roughness:.4}),dark=new T.MeshStandardMaterial({color:0x2f3b33,roughness:.6,metalness:.2});
@@ -1092,7 +1106,7 @@ async function realSite(s,r,view,W,H){const T=await realLib();
     hydrant:(x,y)=>rsCyl(T,scene,.1,.12,.9,new T.MeshStandardMaterial({color:0xf2c200,roughness:.5}),x,y,.12),
     tpole:(x,y)=>{rsCyl(T,scene,.12,.15,8,new T.MeshStandardMaterial({color:0x6b4a2b,roughness:1}),x,y,.12);rsBox(T,scene,1.2,.08,.08,new T.MeshStandardMaterial({color:0x6b4a2b}),x,y,7.4)},
     signal:(x,y)=>{rsCyl(T,scene,.07,.07,2.6,grey,x,y,.12);rsBox(T,scene,.3,.9,.25,new T.MeshStandardMaterial({color:0x222222}),x,y,2.6)},
-    pole:(x,y)=>{rsCyl(T,scene,.06,.06,2.95,grey,x,y,.12);const fl=realTex(T,256,368,(c,w,h)=>{const code=String((s.nap&&(s.nap.code||s.nap.atco))||'');c.fillStyle='#fff';c.fillRect(0,0,w,h);c.fillStyle='#1f2b5e';c.beginPath();c.moveTo(0,0);c.lineTo(w,0);c.lineTo(w,30);c.lineTo(0,74);c.fill();c.fillStyle='#fff';c.font='700 30px Ubuntu,Arial';c.textAlign='left';c.fillText('externiture',14,40);c.fillStyle='#caff01';c.beginPath();c.arc(188,32,5,0,7);c.fill();
+    pole:(x,y)=>{rsCyl(T,scene,.06,.06,2.95,grey,x,y,.12);rsCyl(T,scene,.064,.064,.1,new T.MeshStandardMaterial({color:new T.Color('#caff01').convertSRGBToLinear(),roughness:.5}),x,y,2.1);const fl=realTex(T,256,368,(c,w,h)=>{const code=String((s.nap&&(s.nap.code||s.nap.atco))||'');c.fillStyle='#fff';c.fillRect(0,0,w,h);c.fillStyle='#1f2b5e';c.beginPath();c.moveTo(0,0);c.lineTo(w,0);c.lineTo(w,30);c.lineTo(0,74);c.fill();c.fillStyle='#fff';c.font='700 30px Ubuntu,Arial';c.textAlign='left';c.fillText('externiture',14,40);c.fillStyle='#caff01';c.beginPath();c.arc(188,32,5,0,7);c.fill();
       c.fillStyle='#111';const rr=(x,y,ww,hh,r)=>{c.beginPath();c.moveTo(x+r,y);c.arcTo(x+ww,y,x+ww,y+hh,r);c.arcTo(x+ww,y+hh,x,y+hh,r);c.arcTo(x,y+hh,x,y,r);c.arcTo(x,y,x+ww,y,r);c.fill()};rr(40,96,176,70,14);c.fillStyle='#fff';[56,96,136,176].forEach(a=>rr(a,108,30,24,4));c.fillStyle='#111';[78,180].forEach(a=>{c.beginPath();c.arc(a,168,16,0,7);c.fill()});c.fillStyle='#fff';[78,180].forEach(a=>{c.beginPath();c.arc(a,168,7,0,7);c.fill()});
       c.fillStyle='#111';c.font='700 50px Arial';c.textAlign='center';c.fillText('Bus Stop',w/2,250);c.fillRect(0,276,w,h-276);c.fillStyle='#fff';c.textAlign='right';c.font='700 18px Arial';c.fillText('Bus stop',w-14,306);c.font=`700 ${code.length>8?28:36}px Arial`;c.fillText(code,w-14,348);c.strokeStyle='#1d2427';c.lineWidth=4;c.strokeRect(2,2,w-4,h-4)});const p=new T.Mesh(new T.BoxGeometry(.03,.6,.42),[grey,grey,grey,grey,new T.MeshStandardMaterial({map:fl,roughness:.5}),new T.MeshStandardMaterial({map:fl,roughness:.5})]);p.position.set(x,2.71,-(y-.23));p.rotation.y=Math.PI/2;p.castShadow=true;scene.add(p)}};
   (s.sk&&s.sk.items||[]).forEach(it=>{if(EL3[it.t])EL3[it.t](it.x,it.y)});
@@ -1267,15 +1281,11 @@ function siteSketchSVG(s,Wpx,opt){Wpx=Wpx||980;opt=opt||{};const m=s.m,f=s.f,p=s
    else if(fs.p==='bond'){let r=0;for(let y=0;y<fw-0.01&&n<1800;y+=fs.b,r++){if(y>0)line([x0,y,0.12],[x1,y,0.12],fs.j,0.5,0);for(let x=Math.ceil(x0/fs.a)*fs.a+(r%2?fs.a/2:0);x<x1&&n<1800;x+=fs.a,n++)line([x,y,0.12],[x,Math.min(fw,y+fs.b),0.12],fs.j,0.5,0)}}
    else if(fs.p==='dots'){for(let x=Math.ceil(x0)+0.3;x<x1&&n<600;x+=0.6)for(let y=0.3;y<fw&&n<600;y+=0.6,n++)line([x,y,0.12],[x+0.03,y+0.03,0.12],fs.j,1.6,0)}}
   const KJ=0.8,KMT='#d8c7a4',KMF='#b29f7b';/* kerb units 800 mm; raised and dropped kerbs in dark magnolia */
-  {const hs=Math.min(0.15,Math.max(0.06,(m.kerbH!=null&&+m.kerbH<160?+m.kerbH:125)/1000)),cut=[];
+  {const KM=kerbModel(s,x0,x1);
    /* one kerb run from p to q, height za at p rising/falling to zb at q, in 800 mm units */
    const kseg=(p,q,za,zb,top,face,wa,wb)=>{const ya=-0.15+(wa||0.17),yb=-0.15+(wb||0.17);poly([[p,-0.15,0],[q,-0.15,0],[q,-0.15,zb],[p,-0.15,za]],face||'#a9aeae','#000',1.1,0);poly([[p,-0.15,za],[q,-0.15,zb],[q,yb,zb],[p,ya,za]],top||'#eef0ee','#000',1.2,0);
      for(let j=p+KJ;j<q-0.05;j+=KJ){const z=za+(zb-za)*(j-p)/(q-p);line([j,-0.16,0],[j,-0.16,z],'#000',0.9,0);line([j,-0.16,z+0.003],[j,ya+(yb-ya)*(j-p)/(q-p),z+0.003],'#000',0.9,0)}};
-   ((s.sk&&s.sk.items)||[]).filter(it=>it.t==='ak'&&(it.k==='rk'||it.k==='dk')).forEach(it=>{const t=it.tr||'Both ends',a=+it.x,b=+it.x+(+it.L),up=/Both|Upstream/.test(t),dn=/Both|Downstream/.test(t);
-     if(it.k==='rk'){const h=Math.max(hs,(it.h??160)/1000),w=Math.max(0.45,+it.W||0.45);cut.push([a-(up?1:0),b+(dn?1:0)]);const RT=KMT,RF=KMF;if(up)kseg(a-1,a,hs,h,RT,RF,0.17,w);kseg(a,b,h,h,RT,RF,w,w);line([a,-0.135,h+0.002],[b,-0.135,h+0.002],'#e9dcc0',1.4,0);if(dn)kseg(b,b+1,h,hs,RT,RF,w,0.17)}
-     else{const h=Math.max(0.004,Math.min(hs,(it.h??6)/1000));cut.push([a-(up?1:0),b+(dn?1:0)]);if(up)kseg(a-1,a,hs,h,KMT,KMF,0.17,0.32);kseg(a,b,h,h,KMT,KMF,0.32,0.32);if(dn)kseg(b,b+1,h,hs,KMT,KMF,0.32,0.17)}});
-   let segs=[[x0,x1]];cut.forEach(([a,b])=>{segs=segs.flatMap(([p,q])=>b<=p||a>=q?[[p,q]]:[...(a>p?[[p,a]]:[]),...(b<q?[[b,q]]:[])])});
-   segs.forEach(([p,q])=>kseg(p,q,hs,hs))}
+   KM.runs.forEach(r=>{kseg(r.p,r.q,r.za,r.zb,r.mag?KMT:null,r.mag?KMF:null,r.wa,r.wb);if(r.raised)line([r.p,-0.135,r.za+0.002],[r.q,-0.135,r.zb+0.002],'#e9dcc0',1.4,0)})}
   const cy0=rev?ye:0.0,cy1=rev?fw:ys;if(cy1-cy0>0.3)poly([[xs,cy0,0.125],[xs+L,cy0,0.125],[xs+L,cy1,0.125],[xs,cy1,0.125]],'rgba(202,255,1,.35)',null,1,0);
 
   // ---- boundary ----
@@ -1477,6 +1487,13 @@ function akAuto(s){try{const raised=/Raised|Kassel/i.test(s.f.kerb||'')||(+s.m.k
   if(s.sk.akNoAuto||L.some(x=>x.t==='ak'&&x.k==='rk'))return;const it=skDefault(s,'ak','rk');const len=s.m.len!=null?+s.m.len:null;it.L=+Math.max(6,Math.min(len||6,12)).toFixed(2);it.x=+Math.max(0,(UI._skT?UI._skT.xs+UI._skT.L/2:it.x+it.L/2)-it.L/2).toFixed(2);it.h=s.m.kerbH!=null?Math.round(+s.m.kerbH):160;it.auto=true;s.sk.items.unshift(it);saveSurvey(s)}catch(e){console.warn('akAuto',e)}}
 function akSum(it){return`${it.L.toFixed(2)} × ${it.W.toFixed(2)} m${it.h!=null&&(AKK[it.k]||{}).kerb?` · ${it.h} mm high`:''}${it.k==='rk'||it.k==='dk'?` · ${(it.tr||'Both ends')==='None'?'no transition':'1 m transition to standard kerb: '+(it.tr||'Both ends').toLowerCase()}`:''}`}
 function akRows(s){return((s.sk&&s.sk.items)||[]).filter(x=>x.t==='ak').map(x=>[akName(x),`${akSum(x)} · ${(+x.x).toFixed(2)} m along the kerb, ${(+x.y).toFixed(2)} m from the kerb face`])}
+/* kerb line model shared by the sketch and the photoreal view: standard kerb, raised (Kassel) and dropped kerbs with 1 m transitions */
+function kerbModel(s,x0,x1){const m=s.m||{},hs=Math.min(0.15,Math.max(0.06,(m.kerbH!=null&&+m.kerbH<160?+m.kerbH:125)/1000)),cut=[],runs=[];
+  ((s.sk&&s.sk.items)||[]).filter(it=>it.t==='ak'&&(it.k==='rk'||it.k==='dk')).forEach(it=>{const t=it.tr||'Both ends',a=+it.x,b=+it.x+(+it.L),up=/Both|Upstream/.test(t),dn=/Both|Downstream/.test(t);cut.push([a-(up?1:0),b+(dn?1:0)]);
+    if(it.k==='rk'){const h=Math.max(hs,(it.h??160)/1000),w=Math.max(0.45,+it.W||0.45);if(up)runs.push({p:a-1,q:a,za:hs,zb:h,wa:0.17,wb:w,mag:1});runs.push({p:a,q:b,za:h,zb:h,wa:w,wb:w,mag:1,raised:1});if(dn)runs.push({p:b,q:b+1,za:h,zb:hs,wa:w,wb:0.17,mag:1})}
+    else{const h=Math.max(0.004,Math.min(hs,(it.h??6)/1000));if(up)runs.push({p:a-1,q:a,za:hs,zb:h,wa:0.17,wb:0.32,mag:1});runs.push({p:a,q:b,za:h,zb:h,wa:0.32,wb:0.32,mag:1,dropped:1});if(dn)runs.push({p:b,q:b+1,za:h,zb:hs,wa:0.32,wb:0.17,mag:1})}});
+  let segs=[[x0,x1]];cut.forEach(([a,b])=>{segs=segs.flatMap(([p,q])=>b<=p||a>=q?[[p,q]]:[...(a>p?[[p,a]]:[]),...(b<q?[[b,q]]:[])])});
+  segs.forEach(([p,q])=>runs.push({p,q,za:hs,zb:hs,wa:0.17,wb:0.17}));return{hs,runs}}
 const HSTYPE=['Concrete slab','Paved on concrete','Pads under legs only','Existing surface – no new base'];
 const hsNo=(s,it)=>(s.sk.items.filter(x=>x.t==='hs').indexOf(it)+1)||'';
 function hsSum(it){const a=it.L*it.W,ty=it.type||HSTYPE[0];if(/Existing/.test(ty))return`${a.toFixed(2)} m² · no new base`;if(/Pads/.test(ty))return`${a.toFixed(2)} m² area · pads only`;const v=a*(+(it.d??150))/1000;return`${a.toFixed(2)} m² · concrete ≈ ${v.toFixed(2)} m³`}
@@ -2821,7 +2838,7 @@ function installHelp(){const ua=navigator.userAgent,ios=/iPad|iPhone|iPod/.test(
    <li>Or <b>Apps › Android › Add › Web link</b> with the same URL (opens in the managed browser).</li>
    <li>Allow these sites in the browser policy: jakubext.github.io, cdnjs.cloudflare.com, fonts.googleapis.com, fonts.gstatic.com, tile.openstreetmap.org, www.google.com; and allow Location and Bluetooth for jakubext.github.io.</li></ol></details>
   <div class="posrow" style="margin:0"><button class="btn ghost sm" type="button" id="copyUrl">Copy the address</button></div>`,async e=>{if(e.target.id==='copyUrl'){try{await navigator.clipboard.writeText(url);toast('Address copied')}catch(err){toast(url,8000)}}})}
-const APP_VER='2026-12-29.47';let SWREG=null,UPD=false;
+const APP_VER='2026-12-29.48';let SWREG=null,UPD=false;
 if(!inArtifact&&'serviceWorker'in navigator&&(location.protocol==='https:'||location.hostname==='localhost')){const had=!!navigator.serviceWorker.controller;
   navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>{SWREG=r}).catch(()=>{});
   navigator.serviceWorker.addEventListener('controllerchange',()=>{if(had&&!UPD){UPD=true;location.reload()}})}
