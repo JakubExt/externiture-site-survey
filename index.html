@@ -667,6 +667,8 @@ document.addEventListener('change',e=>{const t=e.target;if(t.id==='gnSrc'){if(GN
   if(t.id==='gpUse'&&t.value){const s=cur(),sel=UI.gpSel||[],P=s.gp||[],a=P.find(p=>p.id===sel[0]),b=P.find(p=>p.id===sel[1]);if(!a||!b)return;const m=MALL.find(x=>x.k===t.value);const d=dist2(a.lat,a.lon,b.lat,b.lon);s.m[m.k]=toFieldUnit(d,m.u);(s.msrc||(s.msrc={}))[m.k]='GPS';saveSurvey(s);render();toast(`<b>${esc(fmtM(m,s.m[m.k]))}</b> → ${esc(m.l)} (from GPS points)`)}});
 
 let GPD=null;
+document.addEventListener('change',e=>{const t=e.target;if(t.id!=='instDate'&&t.id!=='instTime')return;const s=cur();if(!s)return;s.inst=s.inst||{};if(t.id==='instDate')s.inst.date=t.value;else s.inst.time=t.value||'08:00';delete s.inst.wx;saveSurvey(s);if(s.inst.date)instFetch(s,true).then(()=>{if(s.rams)ramsRegen(s)});else{if(s.rams)ramsRegen(s);render()}});
+document.addEventListener('click',e=>{if(e.target.id==='instGo'){const s=cur();if(s)instFetch(s)}});
 document.addEventListener('pointerdown',e=>{const g=e.target.closest&&e.target.closest('svg[data-gpplan] g[data-gpk]');if(!g)return;const svg=g.closest('svg');GPD={id:g.dataset.gpk,x:e.clientX,y:e.clientY,svg,g,k:+svg.dataset.k,moved:false,dxs:0,dys:0}});
 document.addEventListener('pointermove',e=>{if(!GPD)return;const dx=e.clientX-GPD.x,dy=e.clientY-GPD.y;if(!GPD.moved&&Math.hypot(dx,dy)<8)return;GPD.moved=true;const r=GPD.svg.getBoundingClientRect(),sc=GPD.svg.viewBox.baseVal.width/r.width;GPD.dxs=dx*sc;GPD.dys=dy*sc;GPD.g.setAttribute('transform',`translate(${GPD.dxs.toFixed(1)},${GPD.dys.toFixed(1)})`);e.preventDefault()},{passive:false});
 document.addEventListener('pointerup',async()=>{if(!GPD)return;const d=GPD;GPD=null;if(!d.moved)return;UI.gpNoClick=Date.now();const s=cur(),p=s&&(s.gp||[]).find(x=>x.id===d.id);if(!p||!d.k)return render();const dE=d.dxs/d.k,dN=-d.dys/d.k,dist=Math.hypot(dE,dN);
@@ -837,6 +839,7 @@ function ramsHTML(s){ramsEnsure(s);UI._s=s;const p=s.prop,ld=propLD(p),r=s.rams,
   +sec('Visualisation on a photo',`<p class="nm" style="margin-top:0">Draw the proposed shelter onto a site photo – the app asks for the colour first. Mark where the front legs go, then adjust height and depth.</p>
     <div class="posrow" style="margin:0 0 8px"><button type="button" class="btn" id="vizNew">🎨 Visualise the new shelter</button></div>
     ${vz.filter(v=>!v.sketch).length?`<div class="gal">${vz.filter(v=>!v.sketch).map(v=>`<div class="ph"><img alt="Visualisation" data-vizimg="${v.id}"><div class="pb"><span class="nm">${esc(v.note||'')}</span><button type="button" class="btn ghost sm" data-vizedit="${v.id}">Edit</button></div></div>`).join('')}</div>`:''}`)
+  +sec('Proposed installation',instHTML(s))
   +sec('Site data from public sources',pubHTML(s))
   +sec('Risk assessment (RAMS)',`<div class="posrow" style="margin:0 0 8px;flex-wrap:wrap"><span class="nm" style="flex:1">${on.length} hazards · ${hi?`<b style="color:var(--red)">${hi} high before controls</b>`:'none high before controls'} · scores: likelihood × severity (1–5)</span>
      <button type="button" class="btn ghost sm" id="ramsRe">↻ Update from the survey</button>${AIok?'<button type="button" class="btn sm" id="aiGo">🤖 Analyse photos with Claude</button>':''}</div>
@@ -1163,9 +1166,48 @@ function pubHTML(s){const p=s.pub,g=s.gps||s.nap||s.plan;const links=g?[['Traffi
   if(!p.works&&links.length)h+=`<div class="posrow" style="flex-wrap:wrap;margin:0 0 8px">${links.map(l=>`<a class="btn ghost sm" href="${l[1]}" target="_blank" rel="noopener">${esc(l[0])} ↗</a>`).join('')}</div>`;
   if(p.err.length)h+=`<p class="nm">Not available: ${esc(p.err.join(' · '))}</p>`;
   return h}
+/* ===== proposed installation date + forecast 24 h before to 48 h after ===== */
+const pad2=n=>String(n).padStart(2,'0');
+function instStart(s){const d=s.inst&&s.inst.date;if(!d)return null;const t=(s.inst.time||'08:00');return new Date(`${d}T${t}:00`)}
+const isoH=d=>`${d.getFullYear()}-${pad2(d.getMonth()+1)}-${pad2(d.getDate())}T${pad2(d.getHours())}:00`;
+async function instFetch(s,quiet){const g=s.gps||s.nap||s.plan,st=instStart(s);if(!st)return;if(!g){if(!quiet)toast('No position yet – get GPS or pick the stop first');return}
+  const a=new Date(st.getTime()-864e5),b=new Date(st.getTime()+1728e5),now=Date.now();
+  if(b.getTime()<now-90*864e5){s.inst.wx={at:now,err:'The date is too far in the past for a forecast.'};saveSurvey(s);return render()}
+  if(a.getTime()>now+15.5*864e5){s.inst.wx={at:now,err:`Forecast available from ${new Date(a.getTime()-15*864e5).toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'})} (16 days ahead) – open the survey again then, or tap Refresh.`};saveSurvey(s);return render()}
+  if(!navigator.onLine){if(!quiet)toast('No connection – the forecast needs the internet');return}
+  const bt=$('#instGo');if(bt){bt.disabled=true;bt.textContent='Fetching…'}
+  try{const j=await fetchJSON(`https://api.open-meteo.com/v1/forecast?latitude=${g.lat}&longitude=${g.lon}&hourly=weather_code,temperature_2m,precipitation,precipitation_probability,wind_speed_10m,wind_gusts_10m&wind_speed_unit=mph&timezone=Europe%2FLondon&start_hour=${isoH(a)}&end_hour=${isoH(b)}`);
+    const h=j.hourly;const rows=h.time.map((t,i)=>({t,code:h.weather_code[i],temp:h.temperature_2m[i],rain:h.precipitation[i],pp:h.precipitation_probability?h.precipitation_probability[i]:null,wind:h.wind_speed_10m[i],gust:h.wind_gusts_10m[i]})).filter(r=>r.temp!=null&&r.t>=isoH(a)&&r.t<=isoH(b));
+    if(!rows.length)throw new Error('no forecast for these hours yet');
+    s.inst.wx={at:now,from:isoH(a),to:isoH(b),rows};saveSurvey(s);if(s.rams)ramsRegen(s);render();if(!quiet)toast('Installation forecast added – the RAMS has been updated',4000)}
+  catch(e){s.inst.wx={at:now,err:'Forecast not available: '+e.message};saveSurvey(s);render()}}
+function instBlocks(rows){const B=[];for(let i=0;i<rows.length;i+=6){const r=rows.slice(i,i+6);if(!r.length)break;const worst=r.reduce((m,x)=>x.code>m.code?x:m,r[0]);B.push({t:r[0].t,code:worst.code,w:WXCODE(worst.code),tmin:Math.min(...r.map(x=>x.temp)),tmax:Math.max(...r.map(x=>x.temp)),rain:r.reduce((a,x)=>a+(x.rain||0),0),pp:Math.max(...r.map(x=>x.pp??0)),gust:Math.max(...r.map(x=>x.gust))})}return B}
+function instVerdict(s){const w=s.inst&&s.inst.wx;if(!w||!w.rows)return null;const st=instStart(s),day=w.rows.filter(r=>{const t=new Date(r.t).getTime();return t>=st.getTime()&&t<st.getTime()+10*36e5});
+  const iss=[],g=Math.max(...day.map(r=>r.gust)),fr=Math.min(...w.rows.filter(r=>{const t=new Date(r.t).getTime();return t>=st.getTime()&&t<st.getTime()+48*36e5}).map(r=>r.temp)),rn=day.reduce((a,r)=>a+(r.rain||0),0),before=w.rows.filter(r=>new Date(r.t).getTime()<st.getTime()).reduce((a,r)=>a+(r.rain||0),0);
+  if(g>=40)iss.push(['n',`Gusts up to ${Math.round(g)} mph during the install – no lifting of roof or glazing`]);else if(g>=30)iss.push(['w',`Gusts up to ${Math.round(g)} mph during the install – watch the wind when lifting`]);
+  if(fr<=0)iss.push(['w',`Frost (${Math.round(fr)} °C) within 48 h after the start – protect fresh concrete`]);
+  if(rn>=10)iss.push(['w',`${rn.toFixed(1)} mm rain during the working day`]);else if(rn>=3)iss.push(['w',`Some rain during the working day (${rn.toFixed(1)} mm)`]);
+  if(before>=15)iss.push(['w',`${before.toFixed(0)} mm rain in the 24 h before – excavations may be wet`]);
+  return{v:iss.some(x=>x[0]==='n')?'n':iss.length?'w':'y',t:iss.some(x=>x[0]==='n')?'Not suitable as forecast – consider another date':iss.length?'Possible – with weather points to check':'Good weather window for installation',iss}}
+function instHTML(s){const I=s.inst||{},w=I.wx,st=instStart(s);
+  let h=`<div class="posrow" style="margin:0 0 8px;flex-wrap:wrap;align-items:end"><label class="fl" style="margin:0">Proposed installation date ${iBtn('x_inst')}<input class="ctl" type="date" id="instDate" value="${esc(I.date||'')}"></label><label class="fl" style="margin:0">Start time<input class="ctl" type="time" id="instTime" value="${esc(I.time||'08:00')}" style="max-width:130px"></label>${st?`<button type="button" class="btn sm" id="instGo">🌦 ${w&&w.rows?'Refresh':'Get'} forecast</button>`:''}</div>`;
+  if(!st)return h+`<p class="nm">Pick the date – the forecast covers 24 hours before to 48 hours after the start.</p>`;
+  h+=`<p class="nm" style="margin:0 0 6px">Forecast window: <b>${new Date(st.getTime()-864e5).toLocaleString('en-GB',{weekday:'short',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})}</b> → <b>${new Date(st.getTime()+1728e5).toLocaleString('en-GB',{weekday:'short',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})}</b>${w&&w.at?` · fetched ${fmtDT(w.at)}`:''}</p>`;
+  if(!w)return h+`<p class="nm">Tap “Get forecast”.</p>`;if(w.err)return h+`<p class="nm">${esc(w.err)}</p>`;
+  const v=instVerdict(s),B=instBlocks(w.rows),stI=isoH(st);
+  h+=`<div class="verdict ${v.v}">${esc(v.t)}</div>${v.iss.length?`<ul style="margin:4px 0 8px 18px">${v.iss.map(x=>`<li>${esc(x[1])}</li>`).join('')}</ul>`:''}`;
+  h+=`<div class="wxrow">${B.map(b=>{const d=new Date(b.t),cur=b.t<=stI&&new Date(d.getTime()+6*36e5)>st,flag=b.gust>=40?'wind':b.tmin<=0?'frost':b.rain>=5?'rain':'';const rel=Math.round((d.getTime()-st.getTime())/36e5);return`<div class="wx ${flag}"${cur?' style="outline:3px solid #caff01"':''}><b>${d.toLocaleDateString('en-GB',{weekday:'short',day:'numeric'})} ${pad2(d.getHours())}:00</b><small class="nm">${rel>=0?'+':''}${rel} h</small><span>${esc(b.w)}</span><span>${Math.round(b.tmin)}–${Math.round(b.tmax)}°C</span><span>💨 ${Math.round(b.gust)} mph</span><span>💧 ${b.rain.toFixed(1)} mm${b.pp?` · ${b.pp}%`:''}</span></div>`}).join('')}</div><p class="nm" style="margin:4px 0 0">6-hour blocks, worst weather in each block. Lime frame = installation start. Source: Open-Meteo.</p>`;
+  return h}
+function instRows(s){const I=s.inst;if(!I||!I.date)return[];const st=instStart(s),v=instVerdict(s),out=[['Proposed installation',st.toLocaleString('en-GB',{weekday:'long',day:'numeric',month:'long',year:'numeric',hour:'2-digit',minute:'2-digit'})]];
+  if(v){const B=instBlocks(I.wx.rows);out.push(['Forecast (24 h before – 48 h after)',`${v.t}${v.iss.length?': '+v.iss.map(x=>x[1]).join('; '):''}`],['Forecast detail',B.map(b=>{const d=new Date(b.t);return`${d.toLocaleDateString('en-GB',{weekday:'short',day:'numeric'})} ${pad2(d.getHours())}:00 ${b.w}, ${Math.round(b.tmin)}–${Math.round(b.tmax)}°C, gusts ${Math.round(b.gust)} mph, ${b.rain.toFixed(1)} mm`}).join(' | ')],['Forecast fetched',fmtDT(I.wx.at)+' (Open-Meteo)'])}else if(I.wx&&I.wx.err)out.push(['Forecast',I.wx.err]);return out}
 /* risks from the public data */
-function pubRisks(s,add){const p=s.pub;if(!p)return;
-  if(p.wx){const g=p.wx.filter(d=>d.gust>=40),fr=p.wx.filter(d=>d.tmin<=0),rn=p.wx.filter(d=>d.rain>=10);const ds=a=>a.map(d=>new Date(d.d).toLocaleDateString('en-GB',{day:'numeric',month:'short'})).join(', ');
+function pubRisks(s,add){const p=s.pub;const iv=instVerdict(s);
+  if(iv){const W=s.inst.wx.rows,st=instStart(s).getTime(),inW=W.filter(r=>{const t=new Date(r.t).getTime();return t>=st&&t<st+48*36e5}),g=Math.max(...W.filter(r=>{const t=new Date(r.t).getTime();return t>=st&&t<st+10*36e5}).map(r=>r.gust)),fr=Math.min(...inW.map(r=>r.temp)),rn=W.reduce((a,r)=>a+(r.rain||0),0);const when=new Date(st).toLocaleDateString('en-GB',{day:'numeric',month:'short'});
+    if(g>=30)add('Strong winds forecast for the installation','Operatives, public',g>=40?5:4,4,'No lifting of roof sections or glazing in gusts above about 30 mph; secure all materials and barriers; move the install date if gusts stay high.',`Gusts up to ${Math.round(g)} mph on ${when} (Open-Meteo, install window)`);
+    if(fr<=0)add('Frost after installation – concrete curing','Operatives, public',3,3,'Frost protection for fresh concrete (cover, insulation, accelerator); grit the work area; no reinstatement on frozen ground.',`${Math.round(fr)} °C within 48 h after the start (Open-Meteo)`);
+    if(rn>=10)add('Heavy rain around the installation','Operatives, public',3,2,'Pump out or cover pits; slip-resistant matting; delay resin or bitumen reinstatement.',`${rn.toFixed(0)} mm from 24 h before to 48 h after the start (Open-Meteo)`)}
+  if(!p)return;
+  if(p.wx&&!iv){const g=p.wx.filter(d=>d.gust>=40),fr=p.wx.filter(d=>d.tmin<=0),rn=p.wx.filter(d=>d.rain>=10);const ds=a=>a.map(d=>new Date(d.d).toLocaleDateString('en-GB',{day:'numeric',month:'short'})).join(', ');
     if(g.length)add('Strong winds forecast','Operatives, public',4,4,'No lifting of roof sections or glazing in gusts above about 30 mph; secure all materials and barriers; re-plan the install day.',`Gusts ≥ 40 mph on ${ds(g)} (Open-Meteo)`);
     if(fr.length)add('Frost or ice – slips and concrete curing','Operatives, public',3,3,'Grit the work area; frost protection for fresh concrete (cover, accelerator); no reinstatement on frozen ground.',`Frost forecast on ${ds(fr)} (Open-Meteo)`);
     if(rn.length)add('Heavy rain – wet surfaces, excavations filling','Operatives, public',3,2,'Pump out or cover pits; slip-resistant matting; delay resin or bitumen reinstatement.',`≥ 10 mm rain on ${ds(rn)} (Open-Meteo)`)}
@@ -1673,6 +1715,7 @@ function chips(f,v){const many=f.t==='many',arr=many?(v||[]):fSplit(v);return`<d
 const KEEP=new Set(['jobNo','locNote','siteNote','volume','foot','newName','newBearing','newStreet','newTown']);
 const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
 const INFO={
+x_inst:{d:'The planned day and start time of the installation. The app fetches the hourly forecast from 24 hours before to 48 hours after the start (Open-Meteo, up to 16 days ahead), flags wind for lifting, frost for concrete and rain, and puts it into the RAMS, the PDF and Excel.'},
 x_ak:{d:'Place a raised (Kassel / bus boarding) kerb, dropped kerb, transition kerb, tactile paving, the wheelchair boarding area or the clear access route on the sketch, with exact sizes and position. Raised kerbs need about 6 m length at 125–180 mm for level boarding; a dropped kerb at a crossing needs blister tactile paving. All of them go into the PDF and Excel reports and the accessibility check. When the kerb type is Raised / Kassel-type, or the kerb height is 160 mm or more, a raised kerb is placed along the shelter automatically – move or resize it to match the site.'},
 x_hs:{d:'The base the shelter stands on. Add as many as needed (e.g. one per bay, or pads), duplicate, type exact sizes and position, or delete. Type and depth give the area and the concrete volume, which go into the PDF and Excel reports.'},
 x_a11y:{d:'Checks the stop against the UK accessibility guidance (DfT Inclusive Mobility 2021, BS 8300): clear footway 2.0 m preferred, 1.5 m minimum, 1.0 m only for short pinch points; bus boarding kerb at least 125 mm (Kassel-type 160–180 mm); a 2 m × 2 m clear area at the boarding point; cross-fall 2.5 %. A guide for the survey – the council’s own standard decides.'},
@@ -2430,6 +2473,7 @@ function sections(s){const mv=moveInfo(s),c=s.tc.c,el=tcElapsed(s),r=vph(s);retu
  ['Site description',F.site.map(f=>[f.l,s.f[f.k]])],
  ['Traffic & safety',[...(el?[['3-minute count',`${c.car} cars, ${c.lgv} vans, ${c.hgv} HGV, ${c.bus} buses, ${c.cyc} cycles, ${c.ped} pedestrians`],['Per hour',`${r.veh} vehicles/h (${tcLevel(r.veh)}) · ${r.ped} pedestrians/h (${pLevel(r.ped)})`]]:[]),...F.traffic.map(f=>[f.l,s.f[f.k]])]],
  ['Measurements',[...visibleM(s).map(m=>[m.l,s.m[m.k]!=null?fmtM(m,s.m[m.k])+({laser:' (laser)',photo:' (photo)'}[(s.msrc||{})[m.k]]||''):'']),...s.mc.filter(x=>x.l).map(x=>[x.l,x.v!=null?x.v.toFixed(2)+' m':''])]],
+ ['Proposed installation',instRows(s)],
  ['Shelter fit',[['Shelter model',s.model],...F.fit.map(f=>[f.l,s.f[f.k]]),...hsRows(s),...akRows(s)]]]}
 function photoDims(s){return phSorted(s).flatMap((p,i)=>(p.ann||[]).filter(a=>a.type!=='text'&&has(a.v)).map(a=>({photo:i+1,tag:ptName(p.tag),l:a.l||'Dimension',v:+a.v,u:a.u})))}
 async function sketchPng(s){const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');svg.setAttribute('width','760');svg.style.width='760px';svg.style.position='absolute';svg.style.left='-9999px';document.body.appendChild(svg);drawSketch(s,svg);svg.removeAttribute('style');const H=+svg.getAttribute('viewBox').split(' ')[3];svg.setAttribute('height',H);try{return{png:await svgToPng(svg,760,H),h:H}}finally{svg.remove()}}
@@ -2727,7 +2771,7 @@ function installHelp(){const ua=navigator.userAgent,ios=/iPad|iPhone|iPod/.test(
    <li>Or <b>Apps › Android › Add › Web link</b> with the same URL (opens in the managed browser).</li>
    <li>Allow these sites in the browser policy: jakubext.github.io, cdnjs.cloudflare.com, fonts.googleapis.com, fonts.gstatic.com, tile.openstreetmap.org, www.google.com; and allow Location and Bluetooth for jakubext.github.io.</li></ol></details>
   <div class="posrow" style="margin:0"><button class="btn ghost sm" type="button" id="copyUrl">Copy the address</button></div>`,async e=>{if(e.target.id==='copyUrl'){try{await navigator.clipboard.writeText(url);toast('Address copied')}catch(err){toast(url,8000)}}})}
-const APP_VER='2026-12-29.27';let SWREG=null,UPD=false;
+const APP_VER='2026-12-29.28';let SWREG=null,UPD=false;
 if(!inArtifact&&'serviceWorker'in navigator&&(location.protocol==='https:'||location.hostname==='localhost')){const had=!!navigator.serviceWorker.controller;
   navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>{SWREG=r}).catch(()=>{});
   navigator.serviceWorker.addEventListener('controllerchange',()=>{if(had&&!UPD){UPD=true;location.reload()}})}
