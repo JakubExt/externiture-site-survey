@@ -752,7 +752,9 @@ const MONO={fam:['Mono Standard','Mono Standard – stainless legs','Mono Neighb
   roof:['Flat','Flat green (sedum)','Barrel vault','Pitched','Hub roof'],panels:['Toughened glass 6–10 mm','Polycarbonate 6 mm UV','Aluminium – solid','Aluminium – perforated'],
   seat:['Bench with handles','Perch seat','Formed seats','None'],light:['Solar LED + PIR','Mains LED + PIR','None'],
   extras:['Double Royal timetable case','Integrated RTI','RTI provision only','Solar panels on roof','Advertising panel','Wireless charging','Contrasting mid-rail'],
-  action:['New installation','Replace existing shelter','Refurbish existing shelter']};
+  action:['New installation','Replace existing shelter','Refurbish existing shelter'],entry:['Left','Centre','Right']};
+/* front panels: pieces along the shelter (0–1) leaving the entrance open – left / centre / right as seen from the road */
+function entrySegs(n,entry){const e=entry||'Centre',oa=e==='Left'?0:e==='Right'?1-1/n:0.5-0.5/n,ob=oa+1/n,out=[];for(let i=0;i<n;i++){const a=(i+0.06)/n,b=(i+0.94)/n;if(b<=oa||a>=ob){out.push([a,b]);continue}if(a<oa-0.01)out.push([a,oa-0.01]);if(b>ob+0.01)out.push([ob+0.01,b])}return out.filter(([a,b])=>b-a>0.03)}
 const monoLen=(b,p)=>+(b*(+p/1000)+0.1).toFixed(3),monoDep=()=>1.3,monoH=h=>/Cycle/.test(h||'')?2.97:2.72;
 function recommend(s){const f=s.f,m=s.m,P=SET,R=[];const rev=/Kerbside/.test(f.orient||'');
   const availD=m.fw!=null?(rev?m.fw-P.kerbOff-P.clear:m.fw-Math.max(P.clear,P.kerbOff)):null,availL=m.len!=null?m.len-2*P.endGap:null;
@@ -839,7 +841,7 @@ function ramsHTML(s){ramsEnsure(s);UI._s=s;const p=s.prop,ld=propLD(p),r=s.rams,
     ${p.ok?'':'<p class="flag bad">The measurements do not allow a standard Mono shelter here – consider another position or a cantilever / bespoke design.</p>'}
     <details class="sec" style="margin:8px 0"><summary style="cursor:pointer;font-weight:700">Why this configuration (${p.reasons.length})</summary><ul style="margin:6px 0 0 18px">${p.reasons.map(x=>`<li>${esc(x)}</li>`).join('')}</ul></details>
     ${p.ai?`<div class="sug y" style="margin:6px 0 10px"><b>Claude suggests (from the photos): ${esc(p.ai.family||'')}${p.ai.bays?' '+p.ai.bays+'-bay':''}</b><small>${esc([p.ai.format,p.ai.roof,p.ai.panels,p.ai.seat,p.ai.lighting].filter(Boolean).join(' · '))}</small><span>${esc(p.ai.notes||'')}</span><button type="button" class="btn ghost sm" id="aiPropUse">Use Claude’s suggestion</button></div>`:''}
-    <div class="fgrid">${[['family','Shelter family',MONO.fam],['bays','Bays',MONO.bays],['pitch','Bay width',MONO.pitch],['height','Height',MONO.height],['format','Format / end panels',MONO.format],['roof','Roof',MONO.roof],['panels','Panels',MONO.panels],['seat','Seating',MONO.seat],['light','Lighting',MONO.light],['action','Work',MONO.action]].map(([k,l,o])=>`<div class="fld ${k==='format'||k==='family'?'wide':''}"><span class="lb">${l}</span>${propChips(k,o)}</div>`).join('')}
+    <div class="fgrid">${[['family','Shelter family',MONO.fam],['bays','Bays',MONO.bays],['pitch','Bay width',MONO.pitch],['height','Height',MONO.height],['format','Format / end panels',MONO.format],...(/front panels/.test((UI._s&&UI._s.prop&&UI._s.prop.format)||'')?[['entry','Entrance (front panels)',MONO.entry]]:[]),['roof','Roof',MONO.roof],['panels','Panels',MONO.panels],['seat','Seating',MONO.seat],['light','Lighting',MONO.light],['action','Work',MONO.action]].map(([k,l,o])=>`<div class="fld ${k==='format'||k==='family'?'wide':''}"><span class="lb">${l}</span>${propChips(k,o)}</div>`).join('')}
     <div class="fld wide"><span class="lb">Extras</span>${propChips('extras',MONO.extras,1)}</div></div>
     <p class="nm">Sizes from externiture.com and the Mono brochure: length = bays × bay width + 100 mm; depth ≈ 1.3 m (full end panel 1248 mm); height 2720 / 2970 mm. Frame in any RAL or BS colour.</p>`)
   +sec('Site sketch',`<p class="nm" style="margin-top:0">Drawn automatically from the measurements and the proposed shelter – it changes as soon as you change the proposal above. UK traffic keeps left; the pole is at the downstream end.</p>
@@ -900,7 +902,7 @@ async function vizOpen(s,pid,col,prev){const p=(PH[s.id]||[]).find(x=>x.id===pid
   const iw=img.width,ih=img.height;let g=prev||{A:[iw*0.3,ih*0.78],B:[iw*0.72,ih*0.8],h:null,dv:null};
   if(!prev&&p.tag==='map'&&p.mpp>0){const ld0=propLD(pr),Lp=ld0.L/p.mpp,Dp=ld0.D/p.mpp,cx=iw/2,cy=ih/2;g={A:[cx-Lp/2,cy+Dp/2],B:[cx+Lp/2,cy+Dp/2],h:Math.max(24,0.35*ld0.H/p.mpp),dv:[0,-Dp]}}
   if(!g.h){const ld=propLD(pr),ab=Math.hypot(g.B[0]-g.A[0],g.B[1]-g.A[1]);g.h=ab*ld.H/ld.L;g.dv=[ab*0.16,-ab*0.16]}
-  Object.assign(VZ,{s,p,img,iw,ih,g,col,cfg:{bays:pr.bays,roof:pr.roof,format:pr.format,panels:pr.panels,seat:pr.seat,family:pr.family,real:!RLX.fail,sun:40,light:'Sunny'},stats:null,drag:null,orig:prev?p:null});
+  Object.assign(VZ,{s,p,img,iw,ih,g,col,cfg:{bays:pr.bays,roof:pr.roof,format:pr.format,entry:pr.entry,panels:pr.panels,seat:pr.seat,family:pr.family,real:!RLX.fail,sun:40,light:'Sunny'},stats:null,drag:null,orig:prev?p:null});
   let el=$('#viz');if(!el){el=document.createElement('div');el.id='viz';document.body.appendChild(el)}el.hidden=false;
   el.innerHTML=`<div class="at"><b>Visualisation – ${esc(propName(pr))}</b><span class="nm" style="color:#ddd">${esc(col.name)}</span><span class="nm" id="vzRS" style="color:#caff01"></span><button class="btn ghost sm" id="vzReal" type="button" aria-pressed="${VZ.cfg.real?'true':'false'}">Photoreal</button><button class="btn ghost sm" id="vzCol" type="button">Colour</button><button class="btn ghost sm" id="vzCancel" type="button">Cancel</button><button class="btn sm" id="vzSave" type="button">Save visualisation</button></div>
    <canvas id="vcv"></canvas>
@@ -944,7 +946,7 @@ function drawShelter(x,g,cfg,col,iw){const n=cfg.bays,A=g.A,B=g.B,dv=g.dv,kb=0.9
   // end panels
   const ef=/Quarter/.test(cfg.format)?460/1248:/Half/.test(cfg.format)?660/1248:/Full/.test(cfg.format)?1:0;
   if(ef)[0,n].forEach(i=>{const b=bk(i),f=fr(i),m=L(b,f,ef);const q=[up(b,kb*0.92),up(m,(kb+(1-kb)*ef)*0.92),[m[0],m[1]-H*0.05],[b[0],b[1]-H*0.05]];poly(q,alu?frame+'cc':glass||'rgba(200,220,230,.4)','rgba(255,255,255,.6)',lw*0.4)});
-  if(/front panels/.test(cfg.format))for(let i=0;i<n;i++){const a=fr(i),b=fr(i+1),m1=L(a,b,0.08),m2=L(a,b,0.92);poly([up(m1,0.92),up(m2,0.92),[m2[0],m2[1]-H*0.05],[m1[0],m1[1]-H*0.05]],glass||'rgba(200,220,230,.35)','rgba(255,255,255,.6)',lw*0.4)}
+  if(/front panels/.test(cfg.format))for(const [fa,fb] of entrySegs(n,cfg.entry)){const a=fr(0),b=fr(n),m1=L(a,b,fa),m2=L(a,b,fb);poly([up(m1,0.92),up(m2,0.92),[m2[0],m2[1]-H*0.05],[m1[0],m1[1]-H*0.05]],glass||'rgba(200,220,230,.35)','rgba(255,255,255,.6)',lw*0.4)}
   // roof
   const rf=[up(fr(0)),up(fr(n)),up(bk(n),kb),up(bk(0),kb)];const ov=0.04;const ex=(p,q,t)=>[p[0]+(p[0]-q[0])*t,p[1]+(p[1]-q[1])*t];
   const R=[ex(rf[0],rf[1],ov),ex(rf[1],rf[0],ov),ex(rf[2],rf[3],ov),ex(rf[3],rf[2],ov)];
@@ -1023,7 +1025,7 @@ function realShelterBuild(T,scene,o2){const {cfg,pr,L,D,H,n}=o2,o={col:o2.col};
   for(let i=0;i<n;i++){const cx=xs(i)+bayW/2,ph=top-.2-base-.06;box(bayW-.08,ph,.012,mPanel,cx,base+.03+ph/2,D-.04,aluP);box(bayW-.08,.12,.03,mLime,cx,1.05,D-.065)}
   // end panels
   if(ef)[0,L].forEach(x0=>{const w=(D-.08)*ef,ph=top-.2-base-.06;box(.012,ph,w,mPanel,x0<1?xs(0):xs(n),base+.03+ph/2,D-.04-w/2,aluP);box(.03,.12,w,mLime,x0<1?xs(0)+.02:xs(n)-.02,1.05,D-.04-w/2)});
-  if(/front panels/.test(cfg.format))for(let i=0;i<n;i++){const ph=top-.2-base-.06;box(bayW*.84,ph,.012,mPanel,xs(i)+bayW/2,base+.03+ph/2,.04,aluP);box(bayW*.8,.12,.03,mLime,xs(i)+bayW/2,1.05,.065)}
+  if(/front panels/.test(cfg.format))for(const [fa,fb] of entrySegs(n,cfg.entry)){const ph=top-.2-base-.06,w=(fb-fa)*n*bayW,cx=xs(0)+(fa+fb)/2*n*bayW;box(w,ph,.012,mPanel,cx,base+.03+ph/2,.04,aluP);box(w*.95,.12,.03,mLime,cx,1.05,.065)}
   // seat
   if(cfg.seat&&cfg.seat!=='None'){const sw=Math.min(bayW*1.2,1.8),sh=/Perch/.test(cfg.seat)?.75:.45;box(sw,.04,/Perch/.test(cfg.seat)?.14:.34,mSeat,xs(0)+bayW*.55,sh,D-.27);box(.04,.3,.04,mSeat,xs(0)+bayW*.55-sw/2+.1,sh-.15,D-.12);box(.04,.3,.04,mSeat,xs(0)+bayW*.55+sw/2-.1,sh-.15,D-.12)}
   // roof
@@ -1330,7 +1332,7 @@ function siteSketchSVG(s,Wpx,opt){Wpx=Wpx||980;opt=opt||{};const m=s.m,f=s.f,p=s
   for(let i=0;i<=n;i++){line([xq(i),ye,0.12],[xq(i),ye,zr],leg,3.2,1);line([xq(i),ys,0.12],[xq(i),ys,zr],leg,3.6,1)}
   const ef=/Quarter/.test(p.format||'')?460/1248:/Half/.test(p.format||'')?660/1248:/Full/.test(p.format||'')?1:0;
   if(ef)[xs+0.05,xs+L-0.05].forEach(x=>{poly([[x,ye,0.25],[x,ye-D*ef,0.25],[x,ye-D*ef,zr-0.1],[x,ye,zr-0.1]],glass||frame+'dd','rgba(255,255,255,.75)',0.8,1);if(MR)poly([[x,ye-0.03,MRz0],[x,ye-D*ef+0.03,MRz0],[x,ye-D*ef+0.03,MRz1],[x,ye-0.03,MRz1]],'#caff01','#1d2427',1.3,1)});
-  if(/front panels/.test(p.format||''))for(let i=0;i<n;i++){const bw=xq(i+1)-xq(i),a=xq(i)+bw*0.08,b=xq(i+1)-bw*0.08;poly([[a,ys,0.25],[b,ys,0.25],[b,ys,zr-0.1],[a,ys,zr-0.1]],glass||frame+'dd','rgba(255,255,255,.75)',0.8,1);if(MR){poly([[a+0.02,ys+0.03,MRz0],[b-0.02,ys+0.03,MRz0],[b-0.02,ys+0.03,MRz1],[a+0.02,ys+0.03,MRz1]],'#caff01','#1d2427',1.3,1);line([a+0.02,ys+0.035,(MRz0+MRz1)/2],[b-0.02,ys+0.035,(MRz0+MRz1)/2],'#9ccc00',0.8,1)}}
+  if(/front panels/.test(p.format||''))for(const [fa,fb] of entrySegs(n,p.entry)){const a=xq(0)+(xq(n)-xq(0))*fa,b=xq(0)+(xq(n)-xq(0))*fb;poly([[a,ys,0.25],[b,ys,0.25],[b,ys,zr-0.1],[a,ys,zr-0.1]],glass||frame+'dd','rgba(255,255,255,.75)',0.8,1);if(MR){poly([[a+0.02,ys+0.03,MRz0],[b-0.02,ys+0.03,MRz0],[b-0.02,ys+0.03,MRz1],[a+0.02,ys+0.03,MRz1]],'#caff01','#1d2427',1.3,1);line([a+0.02,ys+0.035,(MRz0+MRz1)/2],[b-0.02,ys+0.035,(MRz0+MRz1)/2],'#9ccc00',0.8,1)}}
   if(/front panels/.test(p.format||''))for(let i=0;i<n;i++)poly([[xq(i)+0.08,ys,0.25],[xq(i+1)-0.08,ys,0.25],[xq(i+1)-0.08,ys,zr-0.1],[xq(i)+0.08,ys,zr-0.1]],glass||frame+'dd','rgba(255,255,255,.75)',0.8,1);
   if(p.seat&&p.seat!=='None'){const zs=/Perch/.test(p.seat)?0.75:0.45,sx1=xs+0.3,sx2=xs+0.3+Math.min(L-0.6,(n>2?n-1:n)*1.1);box(sx1,sx2,ye-0.45,ye-0.1,zs-0.05,zs,frame,frame,frame,'#000')}
   const ra=xs-0.05,rb=xs+L+0.05,rf=ys-0.08,rk=ye+0.05;
@@ -2540,7 +2542,7 @@ async function pdfReport(list){if(!list.length)return toast('Choose at least one
       if(t==='Measurements'){const pd=photoDims(s);if(pd.length){doc.setFont('helvetica','bold');need(6);doc.text('Measured on photos',Mg,y);y+=5;doc.setFont('helvetica','normal');kv(pd.map(d=>[`${d.l} (photo ${d.photo})`,annText(d)]))}
         try{const sk=await sketchPng(s),sw=125,h=sw*sk.h/760;need(h+4);doc.addImage(sk.png,'PNG',Mg,y,sw,h);y+=h+4}catch(e){console.warn('sketch',e&&e.message||e)}}
       if(t==='Shelter fit'){const ac=a11yCheck(s);fc.rows.push(['q','— Accessibility: '+ac.t,''],...ac.rows);fc.rows.forEach(r=>{const l=doc.splitTextToSize(T(`${{y:'OK',n:'FAIL',w:'CHECK',q:'?'}[r[0]]}  ${r[1]}  ${r[2]}`),W-2*Mg);need(l.length*4.5);doc.setTextColor(...({y:[61,97,0],n:[163,25,30],w:[122,74,0],q:[90,90,90]}[r[0]]));doc.text(l,Mg,y);y+=l.length*4.5});doc.setTextColor(0);y+=3}}
-    if(s.prop&&s.rams){const p=s.prop,ld=propLD(p);h2('Proposed shelter');kv([['Shelter',propName(p)],['Footprint',`${ld.L} × ${ld.D} m, ${ld.H} m high`],['Work',p.action],['Format',p.format],['Roof',p.roof],['Panels',p.panels],['Seating',p.seat],['Lighting',p.light],['Extras',(p.extras||[]).join(', ')],['Frame colour',s.vizColour||'to be confirmed']]);
+    if(s.prop&&s.rams){const p=s.prop,ld=propLD(p);h2('Proposed shelter');kv([['Shelter',propName(p)],['Footprint',`${ld.L} × ${ld.D} m, ${ld.H} m high`],['Work',p.action],['Format',p.format+(/front panels/.test(p.format||'')?` – entrance ${(p.entry||'Centre').toLowerCase()}`:'')],['Roof',p.roof],['Panels',p.panels],['Seating',p.seat],['Lighting',p.light],['Extras',(p.extras||[]).join(', ')],['Frame colour',s.vizColour||'to be confirmed']]);
       p.reasons.forEach(r=>{const l=doc.splitTextToSize(T('• '+r),W-2*Mg);need(l.length*4.3);doc.text(l,Mg,y);y+=l.length*4.3});y+=3;
       for(const vw of[{yaw:330,el:30},{yaw:0,el:90}]){try{const r=await siteSketchPng(s,1100,vw),sw=W-2*Mg,h=Math.min(150,sw*r.h/r.w),w2=h*r.w/r.h;need(h+4);doc.addImage(r.c.toDataURL('image/jpeg',0.9),'JPEG',Mg+(sw-w2)/2,y,w2,h);y+=h+5}catch(e){console.warn('site sketch',e)}}
       const it=s.rams.items.filter(x=>x.on);h2(`Risk assessment (${it.length} hazards)`);const cw=[52,30,14,70,16];const hd=['Hazard','Who','L×S','Controls','Residual'];
@@ -2809,7 +2811,7 @@ function installHelp(){const ua=navigator.userAgent,ios=/iPad|iPhone|iPod/.test(
    <li>Or <b>Apps › Android › Add › Web link</b> with the same URL (opens in the managed browser).</li>
    <li>Allow these sites in the browser policy: jakubext.github.io, cdnjs.cloudflare.com, fonts.googleapis.com, fonts.gstatic.com, tile.openstreetmap.org, www.google.com; and allow Location and Bluetooth for jakubext.github.io.</li></ol></details>
   <div class="posrow" style="margin:0"><button class="btn ghost sm" type="button" id="copyUrl">Copy the address</button></div>`,async e=>{if(e.target.id==='copyUrl'){try{await navigator.clipboard.writeText(url);toast('Address copied')}catch(err){toast(url,8000)}}})}
-const APP_VER='2026-12-29.36';let SWREG=null,UPD=false;
+const APP_VER='2026-12-29.37';let SWREG=null,UPD=false;
 if(!inArtifact&&'serviceWorker'in navigator&&(location.protocol==='https:'||location.hostname==='localhost')){const had=!!navigator.serviceWorker.controller;
   navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>{SWREG=r}).catch(()=>{});
   navigator.serviceWorker.addEventListener('controllerchange',()=>{if(had&&!UPD){UPD=true;location.reload()}})}
