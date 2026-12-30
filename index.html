@@ -419,7 +419,7 @@ const M=[
   {k:'exL',l:'Existing shelter length',u:'m'},
   {k:'exD',l:'Existing shelter depth',u:'m'}]}];
 const MALL=M.flatMap(g=>g.items);
-const PT=[['flag','Flag / pole (start)',1],['up','Looking upstream',1],['down','Looking downstream',1],['road','From across the road',1],['footway','Footway & kerb',1],['pos','Shelter position',1],['obs','Obstructions & services',0],['power','Power source',0],['exist','Existing shelter',0],['layby','Lay-by',0],['issue','Issue',0],['map','Map view (to scale)',0],['viz','Visualisation – new shelter',0],['other','Other',0]];
+const PT=[['flag','Flag / pole (start)',1],['up','Looking upstream',1],['down','Looking downstream',1],['road','From across the road',1],['back','View from back of the shelter',0],['footway','Footway & kerb',1],['pos','Shelter position',1],['obs','Obstructions & services',0],['power','Power source',0],['exist','Existing shelter',0],['layby','Lay-by',0],['issue','Issue',0],['map','Map view (to scale)',0],['viz','Visualisation – new shelter',0],['other','Other',0]];
 const DEF={by:'',kerbOff:0.5,clear:1.5,endGap:0.3,maxX:2.5,maxL:5,moveWarn:15,keepOrig:true,photoFolder:'Shared libraries › Externiture › Documents › Planner – Site surveys › Moray survay',thr:[300,800,1500],pthr:[60,300],odFolder:'Shared libraries › Externiture › Documents › Planner – Site surveys › Moray survay',
  models:'Standard 2-bay; 2.7; 1.4\nStandard 3-bay; 4.0; 1.4\nStandard 4-bay; 5.3; 1.4\nNarrow 2-bay (cantilever); 2.7; 1.0\nNarrow 3-bay (cantilever); 4.0; 1.0'};
 
@@ -549,7 +549,7 @@ const repPx=n=>{const N=Math.max(REP_N,n);return N<=30?1000:N<=80?800:N<=200?640
 async function repCount(list){let n=0;for(const s of list){await loadPhotos(s.id);n+=(PH[s.id]||[]).length}REP_N=n}
 /* ===== Field kit: guided camera, photo quality check, laser series feedback, keep-screen-on, completion check, crew status, tablet live preview ===== */
 const GC={st:null,tag:null,tilt:0,on:false};
-const GCHINT={flag:'Bus stop flag and pole – whole pole in the frame',up:'Looking upstream – kerb along the lower guide line',down:'Looking downstream – kerb along the lower guide line',road:'From across the road – the whole stop, shelter position in the box',footway:'Footway & kerb – kerb edge on the lower guide line',pos:'Shelter position – stand back, show the full footway width',obs:'Obstructions & services – get close, fill the frame',power:'Power source – show the cabinet or column and its label',old:'Existing shelter – whole shelter, square on',layby:'Lay-by – the whole length from one end'};
+const GCHINT={back:'View from the back of the shelter towards the road – footway, kerb and road in the frame',flag:'Bus stop flag and pole – whole pole in the frame',up:'Looking upstream – kerb along the lower guide line',down:'Looking downstream – kerb along the lower guide line',road:'From across the road – the whole stop, shelter position in the box',footway:'Footway & kerb – kerb edge on the lower guide line',pos:'Shelter position – stand back, show the full footway width',obs:'Obstructions & services – get close, fill the frame',power:'Power source – show the cabinet or column and its label',old:'Existing shelter – whole shelter, square on',layby:'Lay-by – the whole length from one end'};
 function gcOrient(e){const a=(screen.orientation&&screen.orientation.angle)||window.orientation||0;GC.tilt=Math.abs(a)===90?(e.beta||0)*(a===90?1:-1):(e.gamma||0)}
 async function gcOpen(tag){const s=cur();if(!s)return;if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){toast('This browser has no camera access here – use Take photo');return}
   try{GC.st=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'},width:{ideal:4032},height:{ideal:3024}},audio:false})}catch(e){toast('Camera not allowed – '+esc(e.message||e.name));return}
@@ -1790,7 +1790,7 @@ function assignNo(s){if(s.no)return s.no;const pre=prjCode(s.project);const m=St
   const used=new Set(SV.filter(x=>x!==s&&x.no&&x.no.startsWith(pre+'-')).map(x=>+x.no.split('-').pop()));if(!n||used.has(n)){n=Math.max(0,...used)+1}s.no=`${pre}-${String(n).padStart(3,'0')}`;return s.no}
 const noOf=s=>s.no||assignNo(s);
 const photoBase=s=>fileSafe((s.f&&s.f.jobNo)||(s.nap&&(s.nap.code||s.nap.atco))||s.f&&s.f.newAtco||noOf(s)).replace(/\s+/g,'-');
-const tagShort=t=>({flag:'Flag',up:'Upstream',down:'Downstream',road:'From-road',footway:'Footway',pos:'Shelter-position',obs:'Obstructions',power:'Power',exist:'Existing-shelter',layby:'Lay-by',issue:'Issue',other:'Other'}[t]||'Photo');
+const tagShort=t=>({flag:'Flag',up:'Upstream',down:'Downstream',road:'From-road',back:'From-back',footway:'Footway',pos:'Shelter-position',obs:'Obstructions',power:'Power',exist:'Existing-shelter',layby:'Lay-by',issue:'Issue',other:'Other'}[t]||'Photo');
 const extOf=type=>/png/.test(type)?'png':/heic|heif/.test(type)?'heic':/webp/.test(type)?'webp':'jpg';
 const stopTitle=s=>s.nap?`${s.nap.name}${s.nap.ind?' ('+s.nap.ind+')':''}`:(s.f.newName||'New stop')+(s.f.newBearing?' ('+s.f.newBearing+')':'');
 const models=()=>SET.models.split('\n').map(l=>l.split(';').map(x=>x.trim())).filter(x=>x[0]&&+x[1]>0&&+x[2]>0).map(x=>({n:x[0],L:+x[1],D:+x[2]}));
@@ -2960,7 +2960,7 @@ function installHelp(){const ua=navigator.userAgent,ios=/iPad|iPhone|iPod/.test(
    <li>Or <b>Apps › Android › Add › Web link</b> with the same URL (opens in the managed browser).</li>
    <li>Allow these sites in the browser policy: jakubext.github.io, cdnjs.cloudflare.com, fonts.googleapis.com, fonts.gstatic.com, tile.openstreetmap.org, www.google.com; and allow Location and Bluetooth for jakubext.github.io.</li></ol></details>
   <div class="posrow" style="margin:0"><button class="btn ghost sm" type="button" id="copyUrl">Copy the address</button></div>`,async e=>{if(e.target.id==='copyUrl'){try{await navigator.clipboard.writeText(url);toast('Address copied')}catch(err){toast(url,8000)}}})}
-const APP_VER='2026-12-30.51';let SWREG=null,UPD=false;
+const APP_VER='2026-12-30.52';let SWREG=null,UPD=false;
 if(!inArtifact&&'serviceWorker'in navigator&&(location.protocol==='https:'||location.hostname==='localhost')){const had=!!navigator.serviceWorker.controller;
   navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>{SWREG=r}).catch(()=>{});
   navigator.serviceWorker.addEventListener('controllerchange',()=>{if(had&&!UPD){UPD=true;location.reload()}})}
