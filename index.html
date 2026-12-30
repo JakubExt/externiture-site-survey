@@ -114,6 +114,15 @@ svg[data-gpplan] g[data-gpk]{touch-action:none}
 .revic{position:absolute;right:6px;top:6px;z-index:3;display:flex;flex-direction:column;gap:6px}.revic button{width:38px;height:38px;border-radius:50%;border:2px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.45);font:900 17px/1 system-ui;cursor:pointer;display:flex;align-items:center;justify-content:center;padding:0}
 .revic .re{background:#ffc400;color:#313a3f}.revic .rd{background:#d0021b;color:#fff}.revic .ra{background:#1e9e4a;color:#fff}.revic button:focus-visible{outline:3px solid #313a3f}
 .ph.rev{outline:3px solid #d0021b;outline-offset:-3px}
+.iphead{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;align-items:flex-start;background:#313a3f;color:#fff;padding:14px 16px;border-radius:10px;margin-bottom:12px}.iphead .nm{color:#caff01}
+.iptbl{width:100%;border-collapse:collapse;margin:4px 0 8px}.iptbl th{text-align:left;width:38%;font-weight:600;color:#555;padding:4px 8px 4px 0;vertical-align:top}.iptbl td{padding:4px 0;font-weight:600}.iptbl tr{border-bottom:1px solid #e6e6e6}
+.ipcon{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,380px),1fr));gap:6px}.ipcon>div{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;border:1px solid #e2e2e2;border-radius:8px;padding:8px 10px;background:#fff}.ipcon span{font-weight:600;flex:1 1 180px;min-width:0}.ipcon small{display:block;font-weight:400;color:#666;font-size:12px}.ipcon a,.ipcon b{font:800 17px var(--hf);white-space:nowrap;color:#a00016;text-decoration:none}.ipcon>div:first-child{background:#fff1f1;border-color:#d0021b}
+.iphosp{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;align-items:center}.iptime{display:flex;gap:18px;margin:6px 0;font-size:18px}
+.ipperm{display:grid;grid-template-columns:1fr minmax(160px,220px);gap:2px 10px;padding:8px 0;border-bottom:1px solid #eee}.ipperm small{grid-column:1}.ipperm input.ctl{grid-column:2;grid-row:1/3;align-self:center}
+.ipchk{display:flex;gap:8px;align-items:flex-start;font-weight:600}.ipchk input{width:20px;height:20px;flex:none;margin-top:1px}.ipkit{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:8px 16px}
+.ipworks li{margin:4px 0}.ipsk{margin:10px 0}.ipsk svg{width:100%;height:auto}.ippre{white-space:pre-wrap;font:13px/1.45 system-ui;background:#f6f6f6;padding:10px;border-radius:6px}.ipnote{white-space:pre-wrap;background:#f6f6f6;padding:8px 10px;border-radius:6px}
+.ipph{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:10px}.ipph figure{margin:0}.ipph img{width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:6px;background:#ddd}.ipph figcaption{font-size:13px}
+@media print{body *{visibility:hidden!important}#ipack,#ipack *{visibility:visible!important}#ipack{position:absolute;left:0;top:0;width:100%}.noprint,#ipack .noprint{display:none!important}#ipack .sec{break-inside:avoid-page;box-shadow:none;border:1px solid #ccc}#ipack details{display:block}#ipack details>*{display:block}.ipph{grid-template-columns:repeat(3,1fr)}.iphead{background:#313a3f!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}}
 </style>
 </head>
 <body>
@@ -334,7 +343,7 @@ const MCOL={todo:'#1e6fe0',draft:'#ff3ea5',done:'#2eaa3f',issue:'#e0262d'};/* ma
 const MYC='#7a3fd1';/* your own position: purple, so it is not mistaken for a stop */;
 const BEARINGS=['N','NE','E','SE','S','SW','W','NW'];
 const LAYBY=s=>/lay-by/i.test(s.f.layout||'');
-const STEPS=[['stop','Stop & location'],['site','Site description'],['traffic','Traffic & safety'],['meas','Measurements'],['photos','Photos'],['fit','Shelter fit'],['rams','RAMS & proposal'],['sign','Completion']];
+const STEPS=[['stop','Stop & location'],['site','Site description'],['traffic','Traffic & safety'],['meas','Measurements'],['photos','Photos'],['fit','Shelter fit'],['rams','RAMS & proposal'],['inst','Installer pack'],['sign','Completion']];
 const F={
 stop:[
  {k:'jobNo',l:'Job number',t:'text',ph:'e.g. EX26-1310 – used to name the photos',wide:0},
@@ -747,6 +756,108 @@ async function phImpRun(){const P=PIMP,jobs=[];P.rows.forEach(r=>{if(!r.sid)retu
     catch(e){failed++}
     if(done%3===0||done===jobs.length){const tx=$('#piTxt'),b=$('#piBar');if(tx)tx.textContent=`${done} / ${jobs.length} · ${noOf(SV.find(x=>x.id===r.sid)||{})} · ${f.name}`;if(b)b.style.width=(100*done/jobs.length).toFixed(1)+'%'}}
   PIMP=null;stCheck(true);render();modal(`<div class="boxh"><h3>📁 Photos imported</h3><button class="btn ghost sm" data-x>✕</button></div><p><b>${saved}</b> photos saved${skipped?`, ${skipped} already imported skipped`:''}${failed?`, <b>${failed} could not be read</b>`:''}${stop?' – stopped before the end':''}.</p><p class="nm">Open a survey › Photos to see them and change their tags. The originals stay in their folder.</p>`,e=>{if(e.target.dataset.x!=null)$('#modal').hidden=true})}
+/* ===== Installer pack (everything the installation crew needs for one stop) ===== */
+const tagName=t=>(PT.find(x=>x[0]===t)||[0,'Photo'])[1];
+document.addEventListener('click',e=>{const t=e.target;if(t.id==='ipPrint'){window.print();return}if(t.id==='ipHospGo'){const s=cur();if(s)ipHosp(s,true)}});
+document.addEventListener('change',e=>{const t=e.target,s=cur();if(!s||!t.closest||!t.closest('#ipack'))return;s.ip=s.ip||{};
+  if(t.dataset.ipchk){const[g,k]=t.dataset.ipchk.split(/\|(.*)/s);s.ip[g]=s.ip[g]||{};s.ip[g][k]=t.checked;saveSurvey(s)}
+  else if(t.dataset.ipref){s.ip.ref=s.ip.ref||{};s.ip.ref[t.dataset.ipref]=t.value;saveSurvey(s)}
+  else if(t.id==='ipXtra'){s.ip.xtra=t.value;saveSurvey(s)}
+  else if(t.id==='ipCo'){SET.ipCo=t.value;saveSet();const y=scrollY;render();scrollTo(0,y)}});
+const ipG=s=>s.gps||s.nap||s.plan||null;
+const ipV=v=>Array.isArray(v)?v.join(', '):(v==null?'':String(v));
+function ipArea(s){const a=String((s.nap&&s.nap.atco)||s.f.newAtco||''),g=ipG(s);const sc=/^6/.test(a)||(!a&&g&&(g.lat>=55.8||(g.lat>=55&&g.lon<-2.1)));
+  const C={'638':{n:'Moray Council',day:'0300 123 4561',ooh:'03457 565656',mail:'roadspermits@moray.gov.uk',trunk:'Amey (Transport Scotland trunk roads in Moray) 08000 830084'}}[a.slice(0,3)]||null;return{sc,c:C}}
+function ipTrunk(s){const o=s.pub&&s.pub.osm;return!!(o&&/trunk/.test(o.cls||''))||/^A(9|96|95)\b/.test((s.nap&&s.nap.street)||'')&&ipArea(s).c&&ipArea(s).c.n==='Moray Council'}
+function ipContacts(s){const A=ipArea(s),c=A.c,L=[];
+  L.push(['🚨 Fire, ambulance, police (emergency)','999','112 also works from any mobile','999']);
+  if(A.sc){L.push(['NHS 24 (urgent, not life-threatening)','111','','111'],['Police Scotland (non-emergency)','101','','101'])}else L.push(['NHS (urgent, not life-threatening)','111','','111'],['Police (non-emergency)','101','','101']);
+  L.push(['🔥 Gas emergency – smell of gas or a gas pipe hit','0800 111 999','National Gas Emergency Service, 24/7 – call even if the pipe is only touched','08001111999'],
+    ['⚡ Power cut or damaged electricity cable / equipment','105',A.sc?'Connects to the local network operator: SSEN (north of Scotland) or SP Energy Networks (central & southern Scotland). Keep 5 m from fallen lines.':'Connects to the local electricity network operator','105']);
+  if(A.sc)L.push(['💧 Scottish Water – burst main, damaged pipe or cover (24/7)','0800 0778 778','','08000778778']);else L.push(['💧 Water company – burst main or damaged pipe','see the local water company','','']);
+  L.push(['☎ Openreach – damaged telecom cable, pole, cabinet or chamber','0800 023 2023 (option 1)','','08000232023']);
+  if(A.sc)L.push(['SGN – advice before digging near gas pipes (plant protection)','0800 912 1722','','08009121722']);
+  if(c){L.push([`${c.n} – roads (office hours)`,c.day,c.mail,c.day.replace(/\s/g,'')],[`${c.n} – out of hours emergencies`,c.ooh,'','0'+c.ooh.replace(/\D/g,'').slice(1)]);if(ipTrunk(s))L.push(['Trunk road operator',c.trunk.replace(/^.*\) /,''),c.trunk.replace(/ \d.*$/,''),c.trunk.replace(/\D/g,'')])}
+  else L.push(['Local roads authority','see the council website','Road permits, faults and out of hours','']);
+  return L}
+function ipPermits(s){const A=ipArea(s),c=A.c,f=s.f,P=[],has=(k,re)=>re.test(ipV(f[k])),ex=ipV(s.prop&&s.prop.extras);const sp=+String(f.speed||'').replace(/\D/g,'')||0;
+  const auth=c?c.n:'the local roads authority';
+  if(ipTrunk(s))P.push(['trunk','Trunk road permission',`The stop looks to be on a trunk road – permission comes from Transport Scotland’s operating company${c&&c.trunk?' ('+c.trunk.replace(/ \d.*$/,'')+')':''}, not the council.`]);
+  P.push(['open',A.sc?'Consent to dig in the road / footway (Section 56, Roads (Scotland) Act 1984) – road opening permit':'Permit / licence to dig in the highway',`From ${auth}${c&&c.mail?' – '+c.mail:''}. Needed for footings, kerbs and any excavation. The authority tells you which utilities may be affected.`]);
+  P.push(['occ','Road occupation permit (materials, plant, welfare on the road or footway)',`From ${auth}. Allow at least 5 working days.`]);
+  if(sp>=40||has('lanes',/one lane|single/i)||has('parking',/block|loading/i))P.push(['ttl','Temporary traffic lights / lane closure permission',`From ${auth}. Traffic management to the Safety at Street Works and Road Works Code of Practice (Chapter 8).`]);
+  if(has('parking',/block|parking|loading/i))P.push(['ttro','Temporary parking suspension / traffic restriction','Apply early – Moray asks for at least 14 days for short restrictions.']);
+  P.push(['lsbud','Utility searches before digging','Free LSBUD search (lsbud.co.uk) plus plans from any operator not on LSBUD (Openreach, Virgin Media, Scottish Water, SGN as needed). Print the plans for the crew and scan with CAT & Genny on site.']);
+  if(has('power',/./)&&!has('power',/^none|no power/i)||/solar|lighting|RTI/i.test(ex))P.push(['dno','Electricity connection','Connection or disconnection by the network operator (SSEN / SPEN) or an approved electrician – book in advance.']);
+  if(/advert/i.test(ex))P.push(['adv','Advertisement consent','For an advertising panel – check with the planning authority.']);
+  if(has('boundary',/private|garden|wall|fence/i))P.push(['land','Landowner agreement','If any part of the work is off the adopted footway (wall, fence, garden or private land).']);
+  P.push(['cli','Client order / approval of the final design',`Approved layout and shelter configuration from ${s.project||'the client'}.`]);
+  return P}
+function ipKit(s){const f=s.f,p=s.prop||{},sk=(s.sk&&s.sk.items)||[],has=(k,re)=>re.test(ipV(f[k])),ex=ipV(p.extras),rm=has('shelter',/remove|replace/i);
+  const ak=k=>sk.filter(x=>x.t==='ak'&&x.k===k),len=k=>ak(k).reduce((a,x)=>a+(+x.L||0),0),bases=sk.filter(x=>x.t==='hs');
+  const raised=len('rk')||(/Raised|Kassel/i.test(f.kerb||'')?6:0),dropped=len('dk'),surf=ipV(f.surface);
+  const T=['Cable avoidance tool (CAT) + signal generator (Genny) – scan before any digging','Traffic management to the plan: cones, barriers, signs, lamps, pedestrian walkway','Hand tools: spades, shovels, pick, crowbar, wheelbarrow, brushes','Laser or spirit level, tape and laser measure, string line, marker paint','SDS drill and bits for the fixings, torque wrench, socket and Allen key sets','Glass suction lifters (2), step ladders or podium for the roof','Mixing tubs or mixer, buckets, trowels, float','Generator or battery packs, leads with RCD','First aid kit, eye wash, fire extinguisher, spill kit, welfare'];
+  if(rm)T.push('Disc cutter / grinder with water suppression to cut old fixings','Breaker for the old footings','Van or trailer to take the old shelter away');
+  if(/asphalt|tarmac|bitumen/i.test(surf))T.push('Disc cutter with water suppression to cut the surface','Plate compactor, rake, tamper (and roller or heater for hot lay)');
+  if(/slab|flag|block|sett/i.test(surf))T.push('Slab / block lifter, rubber mallet, block splitter or saw for cuts','Plate compactor with rubber mat');
+  if(raised||dropped||ak('tr').length)T.push('Kerb lifter or clamps – no manual lifting of heavy kerbs','Haunching tools, mortar board');
+  if(/solar|lighting|RTI/i.test(ex)||has('power',/supply|feeder|lamp/i))T.push('Electrical test kit and lock-off kit (electrician)');
+  const M=[`Shelter kit: ${p.family?propName(p):'as ordered'} – frame, roof, panels, seats and fixings (check against the delivery note)`,`Frame colour: ${p.colour||p.color||'as ordered'} – touch-up paint`,'Foundations / fixings as per the Externiture Mono installation guide','Concrete for the footings (frost protection if below 3 °C)','Sub-base (Type 1) and sand for bedding','Sealant / mastic, spare fixings, cable ties, protective film'];
+  bases.forEach((b,i)=>M.push(`Shelter base ${i+1}: ${(+b.L||0).toFixed(1)} × ${(+b.W||0).toFixed(1)} m in ${b.surf||'concrete'}${b.slab?' ('+b.slab+' mm units)':''}`));
+  if(raised)M.push(`Raised (Kassel-type) bus-stop kerbs: about ${Math.ceil(raised/0.8)} units × 0.8 m (${raised.toFixed(1)} m) + 2 transition kerbs`);
+  if(dropped)M.push(`Dropped kerbs: about ${Math.ceil(dropped/0.8)} units × 0.8 m + transition kerbs`);
+  ak('tb').concat(ak('tc')).forEach(x=>M.push(`${akName(x)}: ${(+x.L||0).toFixed(1)} × ${(+x.W||0).toFixed(1)} m of tactile paving`));
+  if(/asphalt|tarmac|bitumen/i.test(surf))M.push('Asphalt for reinstatement (hot or approved cold-lay) + bond coat');
+  if(/slab|flag/i.test(surf))M.push('Matching footway slabs for reinstatement (allow spares for breakages)');
+  if(/block/i.test(surf))M.push('Matching blocks for reinstatement + jointing sand');
+  if(/solar|lighting|RTI/i.test(ex)||has('power',/supply|feeder/i))M.push('Duct with draw cord, armoured cable, glands, isolator (for the electrician)');
+  ['Timetable case','RTI','Advertising','Solar','Bin','Map case'].forEach(k=>{if(new RegExp(k,'i').test(ex))M.push(k+' unit(s) as specified')});
+  return{T,M}}
+function ipWorks(s){const f=s.f,p=s.prop||{},sk=(s.sk&&s.sk.items)||[],W=[],has=(k,re)=>re.test(ipV(f[k]));
+  if(has('shelter',/remove|replace/i))W.push('Disconnect any supply, dismantle and remove the existing shelter; cut or core out old fixings and make good.');
+  sk.filter(x=>x.t==='hs').forEach((b,i)=>W.push(`Form shelter base ${i+1}: ${(+b.L||0).toFixed(1)} × ${(+b.W||0).toFixed(1)} m in ${b.surf||'concrete'}.`));
+  sk.filter(x=>x.t==='ak').forEach(x=>W.push(`${akName(x)}: ${(+x.L||0).toFixed(1)} m${x.auto?' (from the kerb survey)':''}.`));
+  if(p.family){const ld=propLD(p);W.push(`Install ${propName(p)}${p.format?', '+p.format:''}${p.entry?', entrance '+p.entry:''} – footprint ${ld.L} × ${ld.D} m, ${ld.H} m high, set back from the kerb face as on the sketch.`);if(ipV(p.extras))W.push('Fit extras: '+ipV(p.extras)+'.')}
+  if(/solar|lighting|RTI/i.test(ipV(p.extras))||has('power',/supply|feeder/i))W.push('Electrical connection and test by the electrician / network operator.');
+  W.push('Reinstate the footway to match the existing surface; clean up, remove all waste and traffic management; take completion photos.');return W}
+async function ipHosp(s,force){const g=ipG(s);if(!g)return;s.ip=s.ip||{};if(s.ip.hosp&&!force)return;if(!navigator.onLine)return toast('No connection – the hospital search needs the internet');
+  const b=$('#ipHospGo');if(b){b.disabled=true;b.textContent='Searching…'}
+  let H=[];try{const q=`[out:json][timeout:25];nwr(around:70000,${g.lat},${g.lon})[amenity=hospital][emergency=yes];out center tags;`;const j=await fetchJSON('https://overpass-api.de/api/interpreter',{method:'POST',body:'data='+encodeURIComponent(q),headers:{'Content-Type':'application/x-www-form-urlencoded'}});
+    H=(j.elements||[]).map(e=>({name:(e.tags&&e.tags.name)||'Hospital',lat:e.lat||(e.center&&e.center.lat),lon:e.lon||(e.center&&e.center.lon),phone:e.tags&&(e.tags.phone||e.tags['contact:phone'])||'',addr:e.tags?[e.tags['addr:street'],e.tags['addr:city'],e.tags['addr:postcode']].filter(Boolean).join(', '):''})).filter(h=>h.lat)}catch(e){}
+  const KNOWN=[{name:"Dr Gray's Hospital (A&E, 24 h)",lat:57.64578,lon:-3.32937,phone:'0345 456 6000',addr:'Elgin IV30 1SN'}];
+  if(!H.length)H=KNOWN;H.forEach(h=>h.d=dist2(g.lat,g.lon,h.lat,h.lon));H.sort((a,b)=>a.d-b.d);H=H.slice(0,3);
+  for(const h of H){try{const r=await fetchJSON(`https://router.project-osrm.org/route/v1/driving/${g.lon},${g.lat};${h.lon},${h.lat}?overview=false`);const rt=r.routes&&r.routes[0];if(rt){h.km=rt.distance/1000;h.min=rt.duration/60;h.src='road route (OSRM, no traffic)'}}catch(e){}
+    if(h.km==null){h.km=h.d/1000*1.35;h.min=h.km/50*60;h.src='estimate from straight-line distance'}}
+  H.sort((a,b)=>a.min-b.min);s.ip.hosp={...H[0],alt:H.slice(1).map(h=>({name:h.name,km:h.km,min:h.min})),at:Date.now()};saveSurvey(s);const y=scrollY;render();scrollTo(0,y)}
+function ipHospHTML(s){const h=s.ip&&s.ip.hosp;if(!h)return`<p class="nm">Finding the nearest hospital with A&E… <button type="button" class="btn ghost sm noprint" id="ipHospGo">🏥 Find now</button></p>`;
+  return`<div class="iphosp"><div><b style="font-size:18px">🏥 ${esc(h.name)}</b><div>${esc(h.addr||'')}${h.phone?` · <a href="tel:${esc(h.phone.replace(/[^\d+]/g,''))}">${esc(h.phone)}</a>`:''}</div>
+   <div class="iptime"><span><b>${h.km.toFixed(1)} km</b> (${(h.km*0.621).toFixed(1)} miles)</span><span><b>${Math.round(h.min)} min</b> by car</span></div><small class="nm">${esc(h.src)} · checked ${fmtDT(h.at)}${h.alt&&h.alt.length?' · next: '+h.alt.map(a=>`${esc(a.name)} ${Math.round(a.min)} min`).join(', '):''}</small></div>
+   <div class="noprint" style="display:flex;flex-direction:column;gap:6px"><a class="btn" href="${navUrl(h.lat,h.lon)}" target="_blank" rel="noopener">🧭 Navigate to hospital</a><button type="button" class="btn ghost sm" id="ipHospGo">↻ Check again</button></div></div>
+   <p class="nm" style="margin:6px 0 0">For a serious injury call <b>999</b> first – do not drive a casualty yourself unless told to.</p>`}
+function instPackHTML(s){try{ramsEnsure(s)}catch(e){}s.ip=s.ip||{};const g=ipG(s),n=s.nap||{},p=s.prop||{},A=ipArea(s),K=ipKit(s),ip=s.ip;ip.perm=ip.perm||{};ip.ref=ip.ref||{};ip.kit=ip.kit||{};
+  const rows=r=>`<table class="iptbl">${r.filter(x=>x[1]!==''&&x[1]!=null).map(x=>`<tr><th>${esc(x[0])}</th><td>${x[2]?x[1]:esc(x[1])}</td></tr>`).join('')}</table>`;
+  const flds=['stop','site','traffic'].flatMap(st=>F[st].filter(f=>(!f.show||f.show(s))&&ipV(s.f[f.k])!==''&&f.k!=='newName').map(f=>[f.l,ipV(s.f[f.k])]));
+  const meas=M.flatMap(gr=>(!gr.show||gr.show(s))?gr.items.filter(m=>s.m[m.k]!=null&&s.m[m.k]!=='').map(m=>[m.l,s.m[m.k]+(m.u?' '+m.u:'')]):[]);
+  const ph=phSorted(s).filter(x=>x.tag!=='viz'&&!(x.rev&&x.rev.k==='del'&&!x.revOk));
+  const hz=s.rams&&s.rams.items?s.rams.items.filter(x=>x.on).sort((a,b)=>b.L*b.S-a.L*a.S):[];
+  const chk=(grp,key,label)=>`<label class="ipchk"><input type="checkbox" data-ipchk="${grp}|${esc(key)}" ${ip[grp][key]?'checked':''}> <span>${esc(label)}</span></label>`;
+  let sk='';try{sk=siteSketchSVG(s,980,{}).svg}catch(e){sk='<p class="nm">Sketch not available yet – add the measurements.</p>'}
+  return`<div id="ipack">
+  <div class="iphead"><div><div class="nm">INSTALLER PACK · ${esc(s.project||'')}</div><h2 style="margin:2px 0">${esc(noOf(s))} · ${esc(stopTitle(s))}</h2><div>${esc([n.street,n.loc].filter(Boolean).join(', '))}${n.code?' · NaPTAN '+esc(n.code):''}${n.atco?' · ATCO '+esc(n.atco):''}</div></div>
+   <div class="noprint" style="display:flex;gap:8px;flex-wrap:wrap">${g?`<a class="btn" href="${navUrl(g.lat,g.lon)}" target="_blank" rel="noopener">🧭 Navigate to site</a><a class="btn ghost" href="https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=${g.lat},${g.lon}" target="_blank" rel="noopener">Street View</a>`:''}<button type="button" class="btn ghost" id="ipPrint">🖨 Print / save PDF</button></div></div>
+  ${sec('🚨 Emergency and key contacts',`<div class="ipcon">${ipContacts(s).map(c=>`<div><span>${esc(c[0])}${c[2]?`<small>${esc(c[2])}</small>`:''}</span>${c[3]?`<a href="tel:${c[3]}">${esc(c[1])}</a>`:`<b>${esc(c[1])}</b>`}</div>`).join('')}</div>
+    <label class="fl" style="margin-top:10px">Company and site contacts (supervisor, office, client, electrician – one per line)<textarea class="ctl" id="ipCo" rows="3" placeholder="Site supervisor | 07…">${esc(SET.ipCo||'')}</textarea></label>${SET.ipCo?`<div class="ipcon" style="margin-top:6px">${SET.ipCo.split('\n').filter(x=>x.trim()).map(l=>{const[a,b]=l.split('|').map(x=>(x||'').trim());return`<div><span>${esc(a)}</span>${b?`<a href="tel:${esc(b.replace(/[^\d+]/g,''))}">${esc(b)}</a>`:''}</div>`}).join('')}</div>`:''}`)}
+  ${sec('🏥 Nearest hospital with A&E',ipHospHTML(s))}
+  ${sec('📍 Site',rows([['Stop',noOf(s)+' · '+stopTitle(s)],['Bus direction',n.bearing||s.f.newBearing||''],['Street / locality',[...new Set([n.street,n.loc,n.parent].filter(Boolean))].join(', ')],['GPS',g?`${(+g.lat).toFixed(6)}, ${(+g.lon).toFixed(6)}`:''],['Roads authority',A.c?A.c.n:''],['Surveyed',s.by?`${s.by}${s.t?' · '+fmtDT(s.t):''}`:''],['Proposed shelter',p.family?`${propName(p)}${p.format?' · '+p.format:''}${p.entry?' · entrance '+p.entry:''}`:'']])+(meas.length?`<h4>Measurements</h4>${rows(meas)}`:'')+(flds.length?`<details><summary><b>All site details (${flds.length})</b></summary>${rows(flds)}</details>`:'')+(s.f.siteNote||s.f.locNote?`<p class="ipnote">${esc([s.f.locNote,s.f.siteNote].filter(Boolean).join('\n'))}</p>`:''))}
+  ${sec('📅 Dates and weather',instHTML(s))}
+  ${sec('📝 Permits and permissions',`<p class="nm" style="margin-top:0">Tick when obtained and add the reference – no excavation until the permits and utility plans are on site.</p>${ipPermits(s).map(x=>`<div class="ipperm">${chk('perm',x[0],x[1])}<small class="nm">${esc(x[2])}</small><input class="ctl" data-ipref="${x[0]}" placeholder="Reference / date" value="${esc(ip.ref[x[0]]||'')}"></div>`).join('')}`)}
+  ${sec('🛠 Works to do',`<ol class="ipworks">${ipWorks(s).map(w=>`<li>${esc(w)}</li>`).join('')}</ol><div class="sk3 ipsk">${sk}</div>${s.rams&&s.rams.method?`<details><summary><b>Method statement</b></summary><pre class="ippre">${esc(s.rams.method)}</pre></details>`:''}${s.rams&&s.rams.ppe?`<p><b>PPE:</b> ${esc(s.rams.ppe)}</p>`:''}`)}
+  ${hz.length?sec('⚠ Main hazards and controls',`<ul class="iphz">${hz.slice(0,8).map(x=>`<li><b>${esc(x.h)}</b> – ${esc(x.ctl)}</li>`).join('')}</ul>${hz.length>8?`<p class="nm">${hz.length-8} more in the RAMS.</p>`:''}`):''}
+  ${sec('🧰 Tools and equipment',`<div class="ipkit">${K.T.map(t=>chk('kit','t:'+t,t)).join('')}</div>`)}
+  ${sec('📦 Installation materials',`<div class="ipkit">${K.M.map(t=>chk('kit','m:'+t,t)).join('')}</div><label class="fl" style="margin-top:8px">Other items for this site<textarea class="ctl" id="ipXtra" rows="2">${esc(ip.xtra||'')}</textarea></label>`)}
+  ${sec(`📷 Photos (${ph.length})`,ph.length?`<div class="ipph">${ph.map(x=>`<figure><img alt="${esc(tagName(x.tag))}" data-ipimg="${x.id}"><figcaption><b>${esc(tagName(x.tag))}</b>${x.note?' – '+esc(x.note):''}</figcaption></figure>`).join('')}</div>`:'<p class="nm">No photos in this survey on this device.</p>')}
+  </div>`}
+
 /* ===== Photo findings (filled in by Claude from the survey photos) ===== */
 const REVTRI='<svg viewBox="-12 -12 124 112" aria-hidden="true"><defs><filter id="rvBlur" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="5"/></filter></defs><polygon points="50,2 98,88 2,88" fill="#ff1a1a" filter="url(#rvBlur)" opacity=".95"/><polygon points="50,12 89,82 11,82" fill="#d0021b" opacity=".9"/><rect x="45" y="32" width="10" height="30" rx="4" fill="#fff"/><circle cx="50" cy="72" r="6" fill="#fff"/></svg>';
 function phRev(p){if(p.rev&&!p.revOk)return{k:p.rev.k,why:p.rev.why};if(p.qc&&p.qc.length&&!p.qcOk&&!p.revOk)return{k:'fix',why:'Photo check: '+p.qc.join(', ')+' – retake or keep'};return null}
@@ -2061,6 +2172,7 @@ fit:s=>{const ms=models();return sec('Proposed shelter',`<div class="fgrid"><div
   +sec('Fit check',`<div id="fitBox"></div><h3 style="font-size:16px;margin:14px 0 6px">Accessibility ${iBtn('x_a11y')}</h3><div id="a11yBox" class="a11y"></div><p class="nm">Rules: shelter ${SET.kerbOff} m from the kerb face, ${SET.clear} m clear footway, ${SET.endGap} m at each end, cross-fall ≤ ${SET.maxX} %, long-fall ≤ ${SET.maxL} %. Change them in Settings to match the client’s specification.</p>`)
   +sec('Recommendation',`<div id="sugBox"></div><div class="fgrid">${F.fit.slice(3).map(f=>fieldHTML(s,f)).join('')}</div>`)},
 rams:s=>ramsHTML(s),
+inst:s=>instPackHTML(s),
 sign:s=>{const miss=missing(s);return reviewHTML(s)+(miss.length?`<details class="sec"><summary style="font:700 17px var(--hf);cursor:pointer;min-height:40px">Not filled in (${miss.length}) – all fields are optional, you can finish now</summary><ul class="miss">${miss.map(m=>`<li><button class="lnk" data-step="${m[0]}" type="button" style="color:var(--mute)">${esc(m[1])}</button></li>`).join('')}</ul></details>`:'')
   +sec('Completion',`<div class="fgrid"><div class="fld req"><label for="by">Survey completed by</label><input class="ctl" id="by" value="${esc(s.by)}" autocomplete="name" placeholder="Name and surname"></div>
    <div class="fld req"><label for="doneAt">Completion date & time</label><input class="ctl" id="doneAt" type="datetime-local" value="${s.signedAt?dtLocal(s.signedAt):''}"><span class="hint">${s.signedAt?'':'Filled in automatically when you press ✓ Completed or ⚠ Issue – you can correct it.'}</span></div>
@@ -2096,6 +2208,7 @@ let SMAP=null;
 function afterStep(s){if(UI.step==='stop'&&SET.gKey&&!GM&&!GMtry)loadGoogle().then(g=>{if(g&&UI.view==='survey'&&UI.step==='stop'){const y=scrollY;render();scrollTo(0,y)}});SMAP&&SMAP.kill();SMAP=null;if(UI.step==='stop'&&$('#smap')){const g=s.gps||s.nap||s.plan;SMAP=createMap($('#smap'),{lat:g.lat,lon:g.lon,z:18,mini:true,survey:s.id,onTap:(lat,lon)=>setPosByMap(s,lat,lon)})}
 clearInterval(tcInt);if(UI.step==='traffic'&&s.tc.run){tcInt=setInterval(()=>tcTick(s),500);tcTick(s)}
   if(UI.step==='photos')(PH[s.id]||[]).forEach(p=>thumbURL(p).then(u=>{const i=$(`img[data-annp="${p.id}"]`);if(i)i.src=u}));
+  if(UI.step==='inst'){(PH[s.id]||[]).forEach(p=>thumbURL(p).then(u=>{const i=$(`img[data-ipimg="${p.id}"]`);if(i)i.src=u}));if(!(s.ip&&s.ip.hosp)&&navigator.onLine&&UI.ipTry!==s.id){UI.ipTry=s.id;ipHosp(s)}}
   if(UI.step==='meas')(PH[s.id]||[]).forEach(p=>thumbURL(p).then(u=>{const i=$(`img[data-annimg="${p.id}"]`);if(i)i.src=u}));
   if(UI.step==='rams')(PH[s.id]||[]).filter(p=>p.tag==='viz').forEach(p=>thumbURL(p).then(u=>{const i=$(`img[data-vizimg="${p.id}"]`);if(i)i.src=u}));
   if(UI.step==='sign')sigSetup(s);updDerived()}
@@ -2960,7 +3073,7 @@ function installHelp(){const ua=navigator.userAgent,ios=/iPad|iPhone|iPod/.test(
    <li>Or <b>Apps › Android › Add › Web link</b> with the same URL (opens in the managed browser).</li>
    <li>Allow these sites in the browser policy: jakubext.github.io, cdnjs.cloudflare.com, fonts.googleapis.com, fonts.gstatic.com, tile.openstreetmap.org, www.google.com; and allow Location and Bluetooth for jakubext.github.io.</li></ol></details>
   <div class="posrow" style="margin:0"><button class="btn ghost sm" type="button" id="copyUrl">Copy the address</button></div>`,async e=>{if(e.target.id==='copyUrl'){try{await navigator.clipboard.writeText(url);toast('Address copied')}catch(err){toast(url,8000)}}})}
-const APP_VER='2026-12-30.53';let SWREG=null,UPD=false;
+const APP_VER='2026-12-30.54';let SWREG=null,UPD=false;
 if(!inArtifact&&'serviceWorker'in navigator&&(location.protocol==='https:'||location.hostname==='localhost')){const had=!!navigator.serviceWorker.controller;
   navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>{SWREG=r}).catch(()=>{});
   navigator.serviceWorker.addEventListener('controllerchange',()=>{if(had&&!UPD){UPD=true;location.reload()}})}
