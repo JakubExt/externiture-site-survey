@@ -425,6 +425,8 @@ const DEF={by:'',kerbOff:0.5,clear:1.5,endGap:0.3,maxX:2.5,maxL:5,moveWarn:15,ke
 
 /* ---------- state ---------- */
 let SET={...DEF};try{Object.assign(SET,JSON.parse(localStorage.getItem('ext-svy-set')||'{}'))}catch(e){}
+/* company Google Maps key (browser key – restrict it to the app's web addresses in Google Cloud) */
+const G_KEY='AIzaSyBccuHF1LVGEZvzYA1KN_nb6UxlPRERj_Q';if(!SET.gKey)SET.gKey=G_KEY;
 if(/MY PHOTOS/.test(SET.photoFolder||''))SET.photoFolder=DEF.photoFolder;if(/^Externiture - Planner/.test(SET.odFolder||''))SET.odFolder=DEF.odFolder;
 const saveSet=()=>{try{localStorage.setItem('ext-svy-set',JSON.stringify(SET))}catch(e){}};
 const UI={fp:'',view:'home',sid:null,step:'stop',q:'',fs:'',target:null,ptag:'flag'};
@@ -2958,7 +2960,7 @@ function installHelp(){const ua=navigator.userAgent,ios=/iPad|iPhone|iPod/.test(
    <li>Or <b>Apps › Android › Add › Web link</b> with the same URL (opens in the managed browser).</li>
    <li>Allow these sites in the browser policy: jakubext.github.io, cdnjs.cloudflare.com, fonts.googleapis.com, fonts.gstatic.com, tile.openstreetmap.org, www.google.com; and allow Location and Bluetooth for jakubext.github.io.</li></ol></details>
   <div class="posrow" style="margin:0"><button class="btn ghost sm" type="button" id="copyUrl">Copy the address</button></div>`,async e=>{if(e.target.id==='copyUrl'){try{await navigator.clipboard.writeText(url);toast('Address copied')}catch(err){toast(url,8000)}}})}
-const APP_VER='2026-12-30.50';let SWREG=null,UPD=false;
+const APP_VER='2026-12-30.51';let SWREG=null,UPD=false;
 if(!inArtifact&&'serviceWorker'in navigator&&(location.protocol==='https:'||location.hostname==='localhost')){const had=!!navigator.serviceWorker.controller;
   navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>{SWREG=r}).catch(()=>{});
   navigator.serviceWorker.addEventListener('controllerchange',()=>{if(had&&!UPD){UPD=true;location.reload()}})}
