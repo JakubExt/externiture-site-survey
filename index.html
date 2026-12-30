@@ -116,7 +116,7 @@ svg[data-gpplan] g[data-gpk]{touch-action:none}
 .ph.rev{outline:3px solid #d0021b;outline-offset:-3px}
 .iphead{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;align-items:flex-start;background:#313a3f;color:#fff;padding:14px 16px;border-radius:10px;margin-bottom:12px}.iphead .nm{color:#caff01}
 .iptbl{width:100%;border-collapse:collapse;margin:4px 0 8px}.iptbl th{text-align:left;width:38%;font-weight:600;color:#555;padding:4px 8px 4px 0;vertical-align:top}.iptbl td{padding:4px 0;font-weight:600}.iptbl tr{border-bottom:1px solid #e6e6e6}
-.loccard{border:2px solid #d0021b;border-radius:10px;background:#fff;padding:10px 12px;margin-bottom:8px}.lchd{display:flex;flex-wrap:wrap;justify-content:space-between;gap:6px;align-items:baseline}.lchd small{color:#666}.lcsay{font:600 16px/1.4 var(--hf);background:#fff1f1;border-radius:8px;padding:8px 10px;margin:8px 0}.lcgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,220px),1fr));gap:6px 12px;margin-bottom:8px}.lcgrid small{display:block;color:#666;font-size:12px}.lcgrid b{font:800 16px var(--hf);word-break:break-word}.lcgrid i{display:block;font-style:normal;color:#666;font-size:12px;font-weight:400}.lcgrid b i{display:inline}.ipcon{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,380px),1fr));gap:6px}.ipcon>div{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;border:1px solid #e2e2e2;border-radius:8px;padding:8px 10px;background:#fff}.ipcon span{font-weight:600;flex:1 1 180px;min-width:0}.ipcon small{display:block;font-weight:400;color:#666;font-size:12px}.ipcon a,.ipcon b{font:800 17px var(--hf);white-space:nowrap;color:#a00016;text-decoration:none}.ipcon>div:first-child{background:#fff1f1;border-color:#d0021b}
+.hiab{display:grid;gap:6px}.hiab>div{border:1px solid #e2e2e2;border-left:6px solid;border-radius:8px;padding:7px 10px;background:#fff}.hiab b{display:block}.hiab span{display:block;color:#444;font-size:14px}.loccard{border:2px solid #d0021b;border-radius:10px;background:#fff;padding:10px 12px;margin-bottom:8px}.lchd{display:flex;flex-wrap:wrap;justify-content:space-between;gap:6px;align-items:baseline}.lchd small{color:#666}.lcsay{font:600 16px/1.4 var(--hf);background:#fff1f1;border-radius:8px;padding:8px 10px;margin:8px 0}.lcgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,220px),1fr));gap:6px 12px;margin-bottom:8px}.lcgrid small{display:block;color:#666;font-size:12px}.lcgrid b{font:800 16px var(--hf);word-break:break-word}.lcgrid i{display:block;font-style:normal;color:#666;font-size:12px;font-weight:400}.lcgrid b i{display:inline}.ipcon{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,380px),1fr));gap:6px}.ipcon>div{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;border:1px solid #e2e2e2;border-radius:8px;padding:8px 10px;background:#fff}.ipcon span{font-weight:600;flex:1 1 180px;min-width:0}.ipcon small{display:block;font-weight:400;color:#666;font-size:12px}.ipcon a,.ipcon b{font:800 17px var(--hf);white-space:nowrap;color:#a00016;text-decoration:none}.ipcon>div:first-child{background:#fff1f1;border-color:#d0021b}
 .iphosp{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;align-items:center}.iptime{display:flex;gap:18px;margin:6px 0;font-size:18px}
 .ipperm{display:grid;grid-template-columns:1fr minmax(160px,220px);gap:2px 10px;padding:8px 0;border-bottom:1px solid #eee}.ipperm small{grid-column:1}.ipperm input.ctl{grid-column:2;grid-row:1/3;align-self:center}
 .ipchk{display:flex;gap:8px;align-items:flex-start;font-weight:600}.ipchk input{width:20px;height:20px;flex:none;margin-top:1px}.ipkit{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:8px 16px}
@@ -1099,6 +1099,72 @@ document.addEventListener('click',async e=>{const t=e.target;if(!t.closest)retur
   if(t.closest('#locNow')){const s=cur();if(!s)return;if(!navigator.geolocation)return toast('This device has no GPS');toast('Finding your position…');
     navigator.geolocation.getCurrentPosition(p=>{UI.here={sid:s.id,lat:p.coords.latitude,lon:p.coords.longitude,acc:p.coords.accuracy,at:Date.now()};const el=$('#locCard');if(el)el.outerHTML=locHTML(s);locPc(s)},err=>toast('No GPS fix: '+esc(err.message)),{enableHighAccuracy:true,timeout:20000,maximumAge:10000})}
   if(t.closest('#locCopy')){const s=cur();if(!s)return;try{await navigator.clipboard.writeText(locText(s));toast('Copied')}catch(err){toast('Could not copy')}}});
+/* ---- HIAB / crane lift: obstructions and hazards ---- */
+function segD(lat,lon,a,b){const k=111320,c=Math.cos(lat*Math.PI/180),ax=(a.lon-lon)*k*c,ay=(a.lat-lat)*k,bx=(b.lon-lon)*k*c,by=(b.lat-lat)*k,dx=bx-ax,dy=by-ay,L=dx*dx+dy*dy;let t=L?-(ax*dx+ay*dy)/L:0;t=Math.max(0,Math.min(1,t));return Math.hypot(ax+t*dx,ay+t*dy)}
+function elD(lat,lon,e){if(e.geometry&&e.geometry.length>1){let m=1e9;for(let i=1;i<e.geometry.length;i++)m=Math.min(m,segD(lat,lon,e.geometry[i-1],e.geometry[i]));return m}const p=e.lat!=null?e:(e.center||{});return p.lat!=null?dist2(lat,lon,p.lat,p.lon):1e9}
+async function hiabFetch(s,force){const g=ipG(s);if(!g)return;s.ip=s.ip||{};if(s.ip.hiab&&!force)return;if(!navigator.onLine){if(force)toast('No connection – the map check needs the internet');return}
+  const b=$('#hiabGo');if(b){b.disabled=true;b.textContent='Checking…'}const la=+g.lat,lo=+g.lon;
+  const q=`[out:json][timeout:25];(way(around:80,${la},${lo})[power~"^(line|minor_line)$"];node(around:50,${la},${lo})[power~"^(pole|tower)$"];node(around:40,${la},${lo})[man_made=utility_pole];node(around:25,${la},${lo})[natural=tree];way(around:40,${la},${lo})[natural~"^(tree_row|wood)$"];way(around:40,${la},${lo})[landuse=forest];node(around:25,${la},${lo})[highway=street_lamp];way(around:120,${la},${lo})[bridge][highway];way(around:120,${la},${lo})[railway][bridge];node(around:300,${la},${lo})[amenity~"^(school|kindergarten)$"];way(around:300,${la},${lo})[amenity~"^(school|kindergarten)$"];way(around:60,${la},${lo})[railway~"^(rail|light_rail|tram)$"];way(around:3000,${la},${lo})[natural=coastline];);out geom tags;`;
+  const R={at:Date.now(),items:[]};
+  try{const j=await fetchJSON('https://overpass-api.de/api/interpreter',{method:'POST',body:'data='+encodeURIComponent(q),headers:{'Content-Type':'application/x-www-form-urlencoded'}});
+    const near=(f)=>{let m=null;(j.elements||[]).filter(f).forEach(e=>{const d=elD(la,lo,e);if(!m||d<m.d)m={d:Math.round(d),e}});return m};
+    const T=e=>e.tags||{};
+    const pl=near(e=>T(e).power==='line'),ml=near(e=>T(e).power==='minor_line'),pp=near(e=>/pole|tower/.test(T(e).power||'')||T(e).man_made==='utility_pole');
+    const tr=near(e=>T(e).natural==='tree'),tw=near(e=>/tree_row|wood/.test(T(e).natural||'')||T(e).landuse==='forest'),lp=near(e=>T(e).highway==='street_lamp');
+    const br=near(e=>T(e).bridge&&(T(e).highway||T(e).railway)),sc=near(e=>/school|kindergarten/.test(T(e).amenity||'')),rw=near(e=>/rail|tram/.test(T(e).railway||'')&&!T(e).bridge),co=near(e=>T(e).natural==='coastline');
+    R.pl=pl;R.ml=ml;R.pp=pp;R.tr=tr;R.tw=tw;R.lp=lp;R.br=br&&{d:br.d,max:T(br.e).maxheight||''};R.sc=sc&&{d:sc.d,n:T(sc.e).name||'School'};R.rw=rw;R.co=co&&{d:co.d};
+    ['pl','ml','pp','tr','tw','lp','rw'].forEach(k=>{if(R[k])R[k]={d:R[k].d,v:T(R[k].e).voltage||'',op:T(R[k].e).operator||''}});R.ok=1}catch(e){R.err=1}
+  try{const j=await fetchJSON(`https://api.open-meteo.com/v1/elevation?latitude=${la}&longitude=${lo}`);R.elev=Math.round(j.elevation[0])}catch(e){}
+  s.ip.hiab=R;saveSurvey(s);const y=scrollY;render();scrollTo(0,y)}
+function hiabList(s){const f=s.f||{},R=(s.ip&&s.ip.hiab)||{},L=[],add=(lv,h,ctl)=>L.push({lv,h,ctl}),has=(k,re)=>re.test(ipV(f[k]));
+  // overhead lines
+  const ohSurvey=has('obs',/Overhead cables/i),tp=has('obs',/Telegraph pole/i);
+  if(R.pl&&R.pl.d<=60)add('r',`Overhead power line about ${R.pl.d} m away${R.pl.v?' ('+(+R.pl.v>=1000?(+R.pl.v/1000)+' kV':R.pl.v+' V')+')':''}`,'Treat as live. Keep the boom and load outside the HSE GS6 safety distance – contact the network operator (105 / SSEN) before the lift for clearance or shrouding. Plan the slew away from the line.');
+  else if(R.ml&&R.ml.d<=40)add('r',`Low-voltage overhead line about ${R.ml.d} m away`,'Treat as live. Agree a safe working distance with the network operator; use a goal post / height barrier and a banksman; no slewing over the line.');
+  if(ohSurvey)add('r','Overhead cables seen at the survey','Check the height and type on site before raising the boom. Telecom cables can hang low across the footway – Openreach 0800 023 2023 if one is touched.');
+  if(R.pp&&R.pp.d<=30||tp)add('a',`Pole${R.pp?' about '+R.pp.d+' m away':' at the stop'} – cables may run from it`,'Look up before setting up; keep the jib clear of the pole and any stays or drop wires.');
+  // trees
+  if(has('obs',/Trees/i)||(R.tr&&R.tr.d<=15)||(R.tw&&R.tw.d<=25))add('a',`Trees close to the stop${R.tr?' (nearest about '+R.tr.d+' m)':R.tw?' (tree line about '+R.tw.d+' m)':''}`,'Check branches over the lift area and the shelter roof; plan the boom path; protect roots at the outriggers. Leaves and branches move the load in wind – use tag lines.');
+  if(has('obs',/Lamp column/i)||(R.lp&&R.lp.d<=10))add('a',`Lamp column${R.lp?' about '+R.lp.d+' m away':' at the stop'}`,'Keep the load and jib clear of the lantern; a lamp column may carry a live supply.');
+  if(has('obs',/Traffic signal|Signs/i))add('a','Signals, signs or bollards at the stop','Plan the slew and load path around them.');
+  // ground for outriggers
+  if(has('obs',/Utility covers|chamber|cabinet|hydrant/i))add('a','Utility covers, chambers or cabinets at the stop','Do not set outriggers on covers, chambers or kerb edges – use spreader mats on firm ground; check for cellars and voids under the footway.');
+  if(has('boundary',/verge|grass/i))add('a','Grass verge behind the footway','Soft ground – no outriggers on the verge without large mats; check after rain.');
+  // vehicle stand
+  const lay=ipV(f.layout),sp=+String(f.speed||'').replace(/\D/g,'')||0;
+  if(/lay-by/i.test(lay))add('g','Bus lay-by at the stop','The HIAB can usually stand in the lay-by – suspend the stop and tell the bus operator.');
+  else add(sp>=40?'r':'a',`HIAB stands on the carriageway (${lay||'kerbside stop'}${sp?', '+sp+' mph':''})`,`Lane closure or traffic lights to Chapter 8${sp>=40?' – 40 mph or more needs a full traffic management plan':''}; keep the vehicle and outriggers inside the coned area.`);
+  if(has('parking',/Parking|Parked/i))add('a','Parked cars at the stop','Book a parking suspension so the HIAB can get close to the kerb.');
+  if(has('lanes',/2\+|Dual/i))add('r','Two or more lanes each way','Lane closure needed; more traffic passes close to the lift.');
+  const pin=+String((s.m&&s.m.pinch)||f.pinch||'').replace(/[^\d.]/g,'')||0;if(pin&&pin<2)add('a',`Narrow footway (about ${pin} m at the narrowest)`,'Little room for outriggers and a pedestrian route – divert pedestrians and plan where the loads are set down.');
+  if(R.br&&R.br.d<=120)add('a',`Bridge about ${R.br.d} m away${R.br.max?' (max height '+R.br.max+')':''}`,'Check the HIAB travel height on the approach.');
+  if(R.rw&&R.rw.d<=60)add('r',`Railway or tramway about ${R.rw.d} m away`,'Agree the lift with the railway operator before the work; no part of the crane or load may reach the railway.');
+  if(R.sc&&R.sc.d<=300)add('a',`${R.sc.n} about ${R.sc.d} m away`,'Avoid lifting at school start and finish times; more children on the footway.');
+  // removal
+  if(has('shelter',/Remove|Damaged/i))add('a','Old shelter to dismantle and lift out','Glass and roof panels may be cracked or loose – check before slinging; unknown weights and corroded fixings; isolate any supply first.');
+  // wind
+  const w=s.inst&&s.inst.wx,st=instStart(s);let gust=null;if(w&&w.rows&&st){const day=w.rows.filter(r=>{const t=new Date(r.t).getTime();return t>=st.getTime()&&t<st.getTime()+10*36e5});if(day.length)gust=Math.max(...day.map(r=>r.gust||0))}
+  if(gust!=null)add(gust>=38?'r':gust>=25?'a':'g',`Forecast gusts up to ${Math.round(gust)} mph during the working day`,gust>=38?'Above the usual crane limit – do not lift; move the date unless the crane’s own wind limit and the lift plan allow it.':gust>=25?'Too windy for lifting glass and roof panels by hand or crane without care – tag lines, suction lifters, stop if gusts rise. Check the crane’s own wind limit.':'Within normal limits – check the wind again on the morning of the lift.');
+  else add('a','No wind forecast for the installation date yet','Set the date in Dates and weather; check the wind on the morning of the lift.');
+  const exp=[];if(R.co&&R.co.d<=1500)exp.push(`${R.co.d<1000?R.co.d+' m':(R.co.d/1000).toFixed(1)+' km'} from the coast`);if(R.elev!=null&&R.elev>=150)exp.push(`${R.elev} m above sea level`);if(/Open|verge/i.test(ipV(f.boundary)))exp.push('open ground behind');
+  if(exp.length)add('a','Exposed site: '+exp.join(', '),'Gusts here are often stronger than the forecast – measure the wind on site with an anemometer before each lift.');
+  return L}
+function hiabHTML(s,RO){const R=s.ip&&s.ip.hiab,L=hiabList(s),c={r:'#d0021b',a:'#f5a623',g:'#2e8b3e'},o={r:0,a:1,g:2};L.sort((a,b)=>o[a.lv]-o[b.lv]);
+  const n=L.filter(x=>x.lv==='r').length;
+  return`<p class="nm" style="margin-top:0">For the HIAB / crane operator and the appointed person. Built from the survey, the installation-day forecast${R&&R.ok?' and the map around the stop (OpenStreetMap)':''}. ${n?`<b style="color:#d0021b">${n} high risk</b> – deal with these in the lift plan.`:''}</p>
+  ${R?'':`<p class="nm">${navigator.onLine?'Checking the map around the stop…':'Map check needs the internet.'} <button type="button" class="btn ghost sm noprint" id="hiabGo">🗺 Check now</button></p>`}
+  <div class="hiab">${L.map(x=>`<div style="border-left-color:${c[x.lv]}"><b>${esc(x.h)}</b><span>${esc(x.ctl)}</span></div>`).join('')}</div>
+  ${RO?(s.ip.hiabNote?`<p style="margin:8px 0 0"><b>Office notes:</b> ${esc(s.ip.hiabNote)}</p>`:''):`<label class="fl" style="margin-top:10px">Other notes for the operator (access route, height limits, set-down area, weights)<textarea class="ctl" id="hiabNote" rows="2">${esc(s.ip.hiabNote||'')}</textarea></label>`}
+  <details style="margin-top:8px"><summary><b>Before every lift</b></summary><ul class="iphz">
+  <li>Lift plan by the appointed person (LOLER, BS 7121); weights of the heaviest parts from the delivery note.</li>
+  <li>Look up: overhead lines, trees, lamp columns and signs along the whole slew; keep the GS6 distances from power lines.</li>
+  <li>Outriggers fully out on spreader mats on firm ground – never on covers, chambers, kerb edges or verges.</li>
+  <li>Measure the wind on site; stop when the crane’s limit or the glass-handling limit is reached.</li>
+  <li>Exclusion zone and banksman; no load over pedestrians, traffic or the bus stop in use; tag lines on panels and roof.</li>
+  <li>Glass with suction lifters; old glass checked for cracks before it is lifted.</li></ul></details>
+  ${R&&R.ok?`<p class="nm noprint" style="margin:6px 0 0">Map data checked ${new Date(R.at).toLocaleDateString('en-GB')}. OpenStreetMap may miss lines and trees – always check on site. <button type="button" class="btn ghost sm" id="hiabGo">Check again</button></p>`:''}`}
+document.addEventListener('click',e=>{if(e.target.closest&&e.target.closest('#hiabGo')){const s=cur();if(s)hiabFetch(s,true)}});
+document.addEventListener('change',e=>{if(e.target.id==='hiabNote'){const s=cur();if(s){s.ip.hiabNote=e.target.value;saveSurvey(s)}}});
 function ipPermits(s){const A=ipArea(s),c=A.c,f=s.f,P=[],has=(k,re)=>re.test(ipV(f[k])),ex=ipV(s.prop&&s.prop.extras);const sp=+String(f.speed||'').replace(/\D/g,'')||0;
   const auth=c?c.n:'the local roads authority';
   if(ipTrunk(s))P.push(['trunk','Trunk road permission',`The stop looks to be on a trunk road – permission comes from Transport Scotland’s operating company${c&&c.trunk?' ('+c.trunk.replace(/ \d.*$/,'')+')':''}, not the council.`]);
@@ -1176,6 +1242,7 @@ function instPackHTML(s){setTimeout(()=>locPc(s),50);try{ramsEnsure(s)}catch(e){
   ${sec('📅 Dates and weather',RO?ipWxRO(s):instHTML(s))}
   ${sec('📝 Permits and permissions',`<p class="nm" style="margin-top:0">Tick when obtained and add the reference – no excavation until the permits and utility plans are on site.</p>${ipPermits(s).map(x=>`<div class="ipperm">${RO?`<span class="ipchk">${ip.perm[x[0]]?'✅':'⬜'} <span>${esc(x[1])}</span></span>`:chk('perm',x[0],x[1])}<small class="nm">${esc(x[2])}</small>${RO?`<b>${esc(ip.ref[x[0]]||'')}</b>`:`<input class="ctl" data-ipref="${x[0]}" placeholder="Reference / date" value="${esc(ip.ref[x[0]]||'')}">`}</div>`).join('')}`)}
   ${sec('🛠 Works to do',`<ol class="ipworks">${ipWorks(s).map(w=>`<li>${esc(w)}</li>`).join('')}</ol><div class="sk3 ipsk">${sk}</div>${s.rams&&s.rams.method?`<details><summary><b>Method statement</b></summary><pre class="ippre">${esc(s.rams.method)}</pre></details>`:''}${s.rams&&s.rams.ppe?`<p><b>PPE:</b> ${esc(s.rams.ppe)}</p>`:''}`)}
+  ${sec('🏗 HIAB / crane lift – obstructions and hazards',hiabHTML(s,RO))}
   ${hz.length?sec('⚠ Main hazards and controls',`<ul class="iphz">${hz.slice(0,8).map(x=>`<li><b>${esc(x.h)}</b> – ${esc(x.ctl)}</li>`).join('')}</ul>${hz.length>8?`<p class="nm">${hz.length-8} more in the RAMS.</p>`:''}`):''}
   ${sec('🧰 Tools and equipment',`<div class="ipkit">${K.T.map(t=>chk('kit','t:'+t,t)).join('')}</div>`)}
   ${sec('📦 Installation materials',`${RO?'':`<label class="ipchk" style="margin:0 0 8px"><input type="checkbox" id="ipMat" ${ip.matReady?'checked':''}> <span>Materials ordered and ready for the installation</span></label>`}<div class="ipkit">${K.M.map(t=>chk('kit','m:'+t,t)).join('')}</div>${RO?(ip.xtra?`<p class="ipnote"><b>Also:</b> ${esc(ip.xtra)}</p>`:''):`<label class="fl" style="margin-top:8px">Other items for this site<textarea class="ctl" id="ipXtra" rows="2">${esc(ip.xtra||'')}</textarea></label>`}`)}
@@ -2532,7 +2599,7 @@ let SMAP=null;
 function afterStep(s){if(UI.step==='stop'&&SET.gKey&&!GM&&!GMtry)loadGoogle().then(g=>{if(g&&UI.view==='survey'&&UI.step==='stop'){const y=scrollY;render();scrollTo(0,y)}});SMAP&&SMAP.kill();SMAP=null;if(UI.step==='stop'&&$('#smap')){const g=s.gps||s.nap||s.plan;SMAP=createMap($('#smap'),{lat:g.lat,lon:g.lon,z:18,mini:true,survey:s.id,onTap:(lat,lon)=>setPosByMap(s,lat,lon)})}
 clearInterval(tcInt);if(UI.step==='traffic'&&s.tc.run){tcInt=setInterval(()=>tcTick(s),500);tcTick(s)}
   if(UI.step==='photos')(PH[s.id]||[]).forEach(p=>thumbURL(p).then(u=>{const i=$(`img[data-annp="${p.id}"]`);if(i)i.src=u}));
-  if(UI.step==='inst'){wjSigSetup();(PH[s.id]||[]).forEach(p=>thumbURL(p).then(u=>{const i=$(`img[data-ipimg="${p.id}"]`);if(i)i.src=u}));if(!(s.ip&&s.ip.hosp)&&navigator.onLine&&UI.ipTry!==s.id){UI.ipTry=s.id;ipHosp(s)}}
+  if(UI.step==='inst'){wjSigSetup();(PH[s.id]||[]).forEach(p=>thumbURL(p).then(u=>{const i=$(`img[data-ipimg="${p.id}"]`);if(i)i.src=u}));if(navigator.onLine&&UI.ipTry!==s.id){UI.ipTry=s.id;(async()=>{if(!(s.ip&&s.ip.hosp))await ipHosp(s);if(!(s.ip&&s.ip.hiab))await hiabFetch(s)})()}}
   if(UI.step==='meas')(PH[s.id]||[]).forEach(p=>thumbURL(p).then(u=>{const i=$(`img[data-annimg="${p.id}"]`);if(i)i.src=u}));
   if(UI.step==='rams')(PH[s.id]||[]).filter(p=>p.tag==='viz').forEach(p=>thumbURL(p).then(u=>{const i=$(`img[data-vizimg="${p.id}"]`);if(i)i.src=u}));
   if(UI.step==='sign')sigSetup(s);updDerived()}
@@ -3409,7 +3476,7 @@ function installHelp(){const ua=navigator.userAgent,ios=/iPad|iPhone|iPod/.test(
    <li>Or <b>Apps › Android › Add › Web link</b> with the same URL (opens in the managed browser).</li>
    <li>Allow these sites in the browser policy: jakubext.github.io, cdnjs.cloudflare.com, fonts.googleapis.com, fonts.gstatic.com, tile.openstreetmap.org, www.google.com; and allow Location and Bluetooth for jakubext.github.io.</li></ol></details>
   <div class="posrow" style="margin:0"><button class="btn ghost sm" type="button" id="copyUrl">Copy the address</button></div>`,async e=>{if(e.target.id==='copyUrl'){try{await navigator.clipboard.writeText(url);toast('Address copied')}catch(err){toast(url,8000)}}})}
-const APP_VER='2026-12-30.61';let SWREG=null,UPD=false;
+const APP_VER='2026-12-30.62';let SWREG=null,UPD=false;
 if(!inArtifact&&'serviceWorker'in navigator&&(location.protocol==='https:'||location.hostname==='localhost')){const had=!!navigator.serviceWorker.controller;
   navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>{SWREG=r}).catch(()=>{});
   navigator.serviceWorker.addEventListener('controllerchange',()=>{if(had&&!UPD){UPD=true;location.reload()}})}
