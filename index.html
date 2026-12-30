@@ -419,7 +419,7 @@ const M=[
   {k:'exL',l:'Existing shelter length',u:'m'},
   {k:'exD',l:'Existing shelter depth',u:'m'}]}];
 const MALL=M.flatMap(g=>g.items);
-const PT=[['flag','Flag / pole (start)',1],['up','Looking upstream',1],['down','Looking downstream',1],['road','From across the road',1],['back','View from back of the shelter',0],['footway','Footway & kerb',1],['pos','Shelter position',1],['obs','Obstructions & services',0],['power','Power source',0],['exist','Existing shelter',0],['layby','Lay-by',0],['issue','Issue',0],['map','Map view (to scale)',0],['viz','Visualisation – new shelter',0],['other','Other',0]];
+const PT=[['flag','Flag / pole (start)',1],['up','Looking upstream',1],['down','Looking downstream',1],['road','From across the road',1],['back','View from back of the shelter',1],['footway','Footway & kerb',1],['pos','Shelter position',1],['obs','Obstructions & services',0],['power','Power source',0],['exist','Existing shelter',0],['layby','Lay-by',0],['issue','Issue',0],['map','Map view (to scale)',0],['viz','Visualisation – new shelter',0],['other','Other',0]];
 const DEF={by:'',kerbOff:0.5,clear:1.5,endGap:0.3,maxX:2.5,maxL:5,moveWarn:15,keepOrig:true,photoFolder:'Shared libraries › Externiture › Documents › Planner – Site surveys › Moray survay',thr:[300,800,1500],pthr:[60,300],odFolder:'Shared libraries › Externiture › Documents › Planner – Site surveys › Moray survay',
  models:'Standard 2-bay; 2.7; 1.4\nStandard 3-bay; 4.0; 1.4\nStandard 4-bay; 5.3; 1.4\nNarrow 2-bay (cantilever); 2.7; 1.0\nNarrow 3-bay (cantilever); 4.0; 1.0'};
 
@@ -566,7 +566,7 @@ async function gcShoot(){const v=$('#gcV');if(!v||!v.videoWidth)return;const til
   try{if(window.ImageCapture){const ic=new ImageCapture(GC.st.getVideoTracks()[0]);blob=await ic.takePhoto()}}catch(e){blob=null}
   if(!blob){const c=document.createElement('canvas');c.width=v.videoWidth;c.height=v.videoHeight;c.getContext('2d').drawImage(v,0,0);blob=await new Promise(r=>c.toBlob(r,'image/jpeg',.92))}
   try{navigator.vibrate&&navigator.vibrate(40)}catch(e){}const f=new File([blob],`photo_${Date.now()}.jpg`,{type:'image/jpeg'});f._tilt=tilt;
-  const tag=GC.tag;await addPhotos([f],tag,{tilt,keepUI:true});const s=cur();const nx=s&&gcNext(s,tag);if(nx){GC.tag=nx;gcLabel()}else{toast('All required photos taken ✓');gcClose()}}
+  const tag=GC.tag;await addPhotos([f],tag,{tilt,keepUI:true});const s=cur();const nx=s&&gcNext(s,tag);if(nx){GC.tag=nx;gcLabel()}else{toast('All suggested photos taken ✓');gcClose()}}
 function gcClose(){GC.on=false;clearInterval(GC.raf);removeEventListener('deviceorientation',gcOrient);try{GC.st&&GC.st.getTracks().forEach(t=>t.stop())}catch(e){}GC.st=null;const el=$('#gcam');if(el){el.hidden=true;el.innerHTML=''}wlUpdate();render()}
 /* photo quality: sharpness, light, level */
 async function photoQC(blob,tilt){try{const bm=await createImageBitmap(blob);const W=256,H=Math.max(8,Math.round(256*bm.height/bm.width));const c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d');x.drawImage(bm,0,0,W,H);const d=x.getImageData(0,0,W,H).data;
@@ -584,7 +584,7 @@ function lzSeriesStart(){const s=cur();if(!s)return;const keys=MALL.filter(m=>m.
 const WL={l:null};async function wlUpdate(){const want=SET.wake!==false&&document.visibilityState==='visible'&&(GC.on||(UI.view==='survey'&&cur()));try{if(want&&!WL.l&&navigator.wakeLock){WL.l=await navigator.wakeLock.request('screen');WL.l.addEventListener('release',()=>{WL.l=null})}else if(!want&&WL.l){await WL.l.release();WL.l=null}}catch(e){}}
 document.addEventListener('visibilitychange',()=>{WL.l=null;wlUpdate()});
 /* completion check */
-function missingList(s){const ph=PH[s.id]||[],out=[];PT.filter(t=>t[2]).forEach(t=>{if(!ph.some(p=>p.tag===t[0]))out.push({step:'photos',k:'ph:'+t[0],l:'Photo: '+t[1]})});
+function missingList(s){const ph=PH[s.id]||[],out=[];PT.filter(t=>t[2]).forEach(t=>{if(!ph.some(p=>p.tag===t[0]))out.push({step:'photos',k:'ph:'+t[0],l:'Reminder – photo: '+t[1],soft:true})});
   const need=['fw','len','cw','dPole'];need.forEach(k=>{const m=MALL.find(x=>x.k===k);if(m&&(!m.show||m.show(s))&&s.m[k]==null)out.push({step:'meas',k,l:m.l})});
   if(!s.gps&&!(s.nap&&s.nap.lat))out.push({step:'stop',k:'gps',l:'Position on site (GPS)'});if(!tcElapsed(s))out.push({step:'traffic',k:'tc',l:'3-minute traffic count'});
   for(const k of (s.aiq||[])){const st=aiStep(s,k);if(st)out.push({step:st,k:'f:'+k,l:'Not sure from the photos – check: '+aiLbl(k)})}{const tq=ph.filter(p=>p.tagQ).length;if(tq)out.push({step:'photos',k:'tq',l:`Photo tags not sure – check ${tq} photo${tq>1?'s':''}`})}
@@ -1849,7 +1849,7 @@ function missing(s){const out=[],ph=PH[s.id]||[];
   for(const st of ['stop','site','traffic','fit'])for(const f of F[st])if(f.req&&(!f.show||f.show(s))){const v=s.f[f.k];if(v==null||v===''||(Array.isArray(v)&&!v.length))out.push([st,f.l])}
   for(const g of M)if(!g.show||g.show(s))for(const m of g.items)if(m.req&&s.m[m.k]==null)out.push(['meas',m.l]);
   if(!s.model)out.push(['fit','Shelter model']);
-  for(const t of PT)if(t[2]&&!ph.some(p=>p.tag===t[0]))out.push(['photos','Photo: '+t[1]]);
+  /* photos are never required – suggested shots are only reminders (missingList, photo checklist) */
   for(const k of (s.aiq||[])){const st=aiStep(s,k);if(st)out.push([st,'Check: '+aiLbl(k)])}{const tq=ph.filter(p=>p.tagQ).length;if(tq)out.push(['photos',`Check the tag of ${tq} photo${tq>1?'s':''}`])}
   if(!s.by)out.push(['sign','Survey completed by']);if(!s.sig)out.push(['sign','Signature']);return out}
 const pct=s=>Math.max(0,Math.min(100,pct0(s)));
@@ -1901,7 +1901,7 @@ dno:{d:'The electricity network operator who would connect the shelter supply: S
 x_gpMove:{d:'Drag a point on the plan to correct it by hand (e.g. a reading taken beside the real spot). The app asks first, and the point is then marked “moved by hand”.'},
 x_crewAuto:{d:'With Microsoft 365 sync working, each tablet sends its status every 3 minutes and this panel refreshes by itself. Without it, crews appear when their Sync ZIP is received.'},
 x_lzSer:{d:'Guided laser run: the app shows which measurement to take next. Shoot the laser – each reading fills the highlighted field, the tablet vibrates and beeps, and the next field is selected automatically. Tap Stop series to end.'},
-x_gc:{d:'Guided camera: full-screen camera with a framing guide (grid, kerb line, frame box) and a level. The hint at the top says what to photograph. After each photo it moves to the next required photo on the checklist. Skip goes to the next one; Done closes the camera.'},
+x_gc:{d:'Guided camera: full-screen camera with a framing guide (grid, kerb line, frame box) and a level. The hint at the top says what to photograph. After each photo it moves to the next suggested photo on the checklist. Skip goes to the next one; Done closes the camera.'},
 x_qc:{d:'Photo check: every photo is checked as soon as it is taken – blurry, too dark, too bright, or tilted (with the guided camera). Flagged photos get a red ⚠ badge – retake them before leaving the site.'},
 x_sl:{d:'Works out the slope (fall) between two points from a height difference and the horizontal distance between them. The result is shown in %, degrees, 1:n and mm per metre, and checked against the cross-fall and long-fall limits in Settings.'},
 x_slR:{d:'Difference in height between the two points – positive if the end is higher, negative if it falls. Pick mm, cm or m.'},
@@ -2047,7 +2047,7 @@ meas:s=>{const ph=phSorted(s);return`<div class="lzbar"><button type="button" cl
   <details class="sec" ${s.mc.length?'open':''}><summary style="font:700 19px var(--hf);cursor:pointer;min-height:40px">3 · All measurements (table) and other measurements</summary>
    ${M.filter(g=>!g.show||g.show(s)).map(g=>`<h4 style="margin:14px 0 4px">${g.g}</h4>`+g.items.map(m=>mRow(s,m)).join('')).join('')}
    <h4 style="margin:14px 0 4px">Other measurements</h4><div id="mcList">${s.mc.map(c=>`<div class="mrow" data-c="${c.id}"><input class="ctl" data-cl="${c.id}" value="${esc(c.l)}" placeholder="What was measured"><div class="mval"><input data-cv="${c.id}" inputmode="decimal" value="${cvD(c.v)}"><span>${cvU()}</span></div><button class="src" data-cdel="${c.id}" type="button" aria-label="Delete">✕</button></div>`).join('')}</div><button class="btn ghost sm" id="mcAdd" type="button" style="margin-top:8px">+ Add measurement</button></details>`},
-photos:s=>{const ph=PH[s.id]||[];const RQ=PT.filter(t=>t[2]),got=RQ.filter(t=>ph.some(p=>p.tag===t[0])).length;return sec('Photos',`<div class="chkh"><b>Required photos ${got} / ${RQ.length}</b><span class="nm">tap a tile to take that photo</span></div>
+photos:s=>{const ph=PH[s.id]||[];const RQ=PT.filter(t=>t[2]),got=RQ.filter(t=>ph.some(p=>p.tag===t[0])).length;return sec('Photos',`<div class="chkh"><b>Suggested photos ${got} / ${RQ.length}</b><span class="nm">reminders only – none are required · tap a tile to take that photo</span></div>
   <div class="chk">${RQ.map(t=>{const n=ph.filter(p=>p.tag===t[0]).length;return`<label class="${n?'ok':''}">${n?'✓ ':'📷 '}${esc(t[1])}<small>${n?n+' photo'+(n>1?'s':'')+' · tap for another':'not taken yet'}</small><input type="file" accept="image/*" capture="environment" data-camtag="${t[0]}"></label>`}).join('')}</div>
   <div class="chkh"><b>Other photos ${iBtn('x_gc')} ${iBtn('x_qc')}</b><span class="nm">pick a label, then take or add photos</span></div><div class="ptags">${PT.map(t=>{const has=ph.some(p=>p.tag===t[0]);return`<button type="button" class="ptag ${has?'has':t[2]?'need':''}" data-ptag="${t[0]}" aria-pressed="${UI.ptag===t[0]}">${esc(t[1])}</button>`}).join('')}</div>
   <div class="shoot"><label class="shootb">📷 Take photo<small>${esc((PT.find(t=>t[0]===UI.ptag)||[,''])[1])}</small><input type="file" accept="image/*" capture="environment" id="cam"></label><label class="shootb alt">🖼 From gallery<small>several at once</small><input type="file" accept="image/*" multiple id="gal"></label><button type="button" class="shootb alt" id="mapView">🗺 Map view to scale<small>measure on the map</small></button><button type="button" class="shootb" id="gcGo">📸 Guided camera<small>framing guide, level, next photo</small></button></div>
@@ -2960,7 +2960,7 @@ function installHelp(){const ua=navigator.userAgent,ios=/iPad|iPhone|iPod/.test(
    <li>Or <b>Apps › Android › Add › Web link</b> with the same URL (opens in the managed browser).</li>
    <li>Allow these sites in the browser policy: jakubext.github.io, cdnjs.cloudflare.com, fonts.googleapis.com, fonts.gstatic.com, tile.openstreetmap.org, www.google.com; and allow Location and Bluetooth for jakubext.github.io.</li></ol></details>
   <div class="posrow" style="margin:0"><button class="btn ghost sm" type="button" id="copyUrl">Copy the address</button></div>`,async e=>{if(e.target.id==='copyUrl'){try{await navigator.clipboard.writeText(url);toast('Address copied')}catch(err){toast(url,8000)}}})}
-const APP_VER='2026-12-30.52';let SWREG=null,UPD=false;
+const APP_VER='2026-12-30.53';let SWREG=null,UPD=false;
 if(!inArtifact&&'serviceWorker'in navigator&&(location.protocol==='https:'||location.hostname==='localhost')){const had=!!navigator.serviceWorker.controller;
   navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>{SWREG=r}).catch(()=>{});
   navigator.serviceWorker.addEventListener('controllerchange',()=>{if(had&&!UPD){UPD=true;location.reload()}})}
