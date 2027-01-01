@@ -137,6 +137,8 @@ svg[data-gpplan] g[data-gpk]{touch-action:none}
 .cliGrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:8px 12px}.cliStats{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:8px}.cliStats>div{border:1px solid #e3e3e3;border-radius:8px;padding:8px;text-align:center}.cliStats b{display:block;font:800 24px var(--hf)}.cliStats span{font-size:12px;color:#555}
 .cmts{display:flex;flex-direction:column;gap:6px}.cmt{background:#f4f8ff;border-left:4px solid #2a6fdb;border-radius:6px;padding:6px 10px}.cmt p{margin:4px 0 0;white-space:pre-wrap}
 .vars{display:flex;flex-direction:column;gap:6px}.var{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;border:1.5px solid #d0021b;border-radius:8px;padding:8px 10px;background:#fff6f6}.var>div:first-child{flex:1 1 300px}.var.acc{border-color:#1e9e4a;background:#f0fbf3}.var.dec,.var.inc{border-color:#999;background:#f6f6f6}
+/* tick boxes: same comfortable size everywhere, never squeezed by a long label */
+input[type=checkbox],input[type=radio]{width:22px;height:22px;min-width:22px;min-height:22px;flex:0 0 22px;margin:0;accent-color:#1a73e8}
 </style>
 </head>
 <body>
@@ -3571,7 +3573,7 @@ function installHelp(){const ua=navigator.userAgent,ios=/iPad|iPhone|iPod/.test(
    <li>Or <b>Apps › Android › Add › Web link</b> with the same URL (opens in the managed browser).</li>
    <li>Allow these sites in the browser policy: jakubext.github.io, cdnjs.cloudflare.com, fonts.googleapis.com, fonts.gstatic.com, tile.openstreetmap.org, www.google.com; and allow Location and Bluetooth for jakubext.github.io.</li></ol></details>
   <div class="posrow" style="margin:0"><button class="btn ghost sm" type="button" id="copyUrl">Copy the address</button></div>`,async e=>{if(e.target.id==='copyUrl'){try{await navigator.clipboard.writeText(url);toast('Address copied')}catch(err){toast(url,8000)}}})}
-const APP_VER='2027-01-01.69';let SWREG=null,UPD=false;
+const APP_VER='2027-01-01.70';let SWREG=null,UPD=false;
 if(!inArtifact&&'serviceWorker'in navigator&&(location.protocol==='https:'||location.hostname==='localhost')){const had=!!navigator.serviceWorker.controller;
   navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>{SWREG=r}).catch(()=>{});
   navigator.serviceWorker.addEventListener('controllerchange',()=>{if(had&&!UPD){UPD=true;location.reload()}})}
