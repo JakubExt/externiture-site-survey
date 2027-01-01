@@ -255,7 +255,7 @@ main{max-width:1240px;margin:0 auto;padding:16px max(3vw,14px) 120px}
 .tcb{min-height:96px;border-radius:12px;border:2px solid var(--grey);background:#fff;font:700 15px Montserrat,sans-serif;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;touch-action:manipulation;user-select:none}
 .tcb b{font:700 30px var(--hf)}.tcb small{font-weight:500;color:var(--mute)}
 .tcb:active{background:var(--lime)}
-.tcwrap{background:var(--bg2);border:2px solid var(--grey);border-radius:12px;padding:12px;margin-top:4px}.tctop{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:10px}.tctime{font:700 26px var(--hf);min-width:90px}
+.tclen{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:10px;font-weight:600}.tcwrap{background:var(--bg2);border:2px solid var(--grey);border-radius:12px;padding:12px;margin-top:4px}.tctop{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:10px}.tctime{font:700 26px var(--hf);min-width:90px}
 </style>
 
 <style>
@@ -397,8 +397,8 @@ site:[
  {k:'land',l:'Land',t:'one',o:['Adopted highway','Private land','Unknown']},
  {k:'siteNote',l:'Site notes',t:'area',wide:1}],
 traffic:[
- {k:'volume',l:'Traffic & pedestrians – 3-minute count',t:'one',o:['Low','Medium','High','Very high'],req:1,c:['g','a','r','r'],wide:1,hint:'tap a button for every vehicle, cyclist and pedestrian passing the stop, both directions'},
- {k:'foot',l:'Pedestrian footfall',t:'one',o:['Low','Medium','High'],req:1,c:['g','a','r'],hint:'from the 3-minute count'},
+ {k:'volume',l:'Traffic & pedestrians – 1 or 3-minute count',t:'one',o:['Low','Medium','High','Very high'],req:1,c:['g','a','r','r'],wide:1,hint:'tap a button for every vehicle, cyclist and pedestrian passing the stop, both directions'},
+ {k:'foot',l:'Pedestrian footfall',t:'one',o:['Low','Medium','High'],req:1,c:['g','a','r'],hint:'from the traffic count'},
  {k:'road',l:'Road type',t:'one',o:['A road','B road','C / unclassified','Residential street','Bus station / private'],req:1},
  {k:'speed',l:'Speed limit (mph)',t:'one',o:['20','30','40','50','60','70'],req:1},
  {k:'lanes',l:'Carriageway',t:'one',o:['Single lane each way','2+ lanes each way','One-way','Dual carriageway']},
@@ -614,7 +614,7 @@ document.addEventListener('visibilitychange',()=>{WL.l=null;wlUpdate()});
 /* completion check */
 function missingList(s){const ph=PH[s.id]||[],out=[];PT.filter(t=>t[2]).forEach(t=>{if(!ph.some(p=>p.tag===t[0]))out.push({step:'photos',k:'ph:'+t[0],l:'Reminder – photo: '+t[1],soft:true})});
   const need=['fw','len','cw','dPole'];need.forEach(k=>{const m=MALL.find(x=>x.k===k);if(m&&(!m.show||m.show(s))&&s.m[k]==null)out.push({step:'meas',k,l:m.l})});
-  if(!s.gps&&!(s.nap&&s.nap.lat))out.push({step:'stop',k:'gps',l:'Position on site (GPS)'});if(!tcElapsed(s))out.push({step:'traffic',k:'tc',l:'3-minute traffic count'});
+  if(!s.gps&&!(s.nap&&s.nap.lat))out.push({step:'stop',k:'gps',l:'Position on site (GPS)'});if(!tcElapsed(s))out.push({step:'traffic',k:'tc',l:'Traffic count (1 or 3 minutes)'});
   for(const k of (s.aiq||[])){const st=aiStep(s,k);if(st)out.push({step:st,k:'f:'+k,l:'Not sure from the photos – check: '+aiLbl(k)})}{const tq=ph.filter(p=>p.tagQ).length;if(tq)out.push({step:'photos',k:'tq',l:`Photo tags not sure – check ${tq} photo${tq>1?'s':''}`})}
   const rv=ph.filter(p=>p.rev&&!p.revOk);if(rv.length)out.push({step:'photos',k:'rev',l:`${rv.length} photo${rv.length>1?'s':''} marked to fix or delete – edit, delete or approve`,soft:true});
   const bad=ph.filter(p=>p.qc&&p.qc.length&&!p.qcOk&&!p.revOk);if(bad.length)out.push({step:'photos',k:'qc',l:`${bad.length} photo${bad.length>1?'s':''} flagged (blurry / dark / tilted) – check or retake`,soft:true});return out}
@@ -2547,7 +2547,7 @@ obs:{d:'Anything in the way of the shelter or its foundations. Choose all that a
 access:{d:'Features that affect access for wheelchairs, prams and people with poor sight.',o:{'Dropped kerb within 10 m':'Dropped crossing point close to the stop.','Driveway at the stop':'Vehicle access crossing the stop area.','Tactile paving':'Blister or corduroy paving present.','Steps / ramp':'Steps or a ramp on the route to the stop.'}},
 land:{d:'Who the ground belongs to. Shelters normally go on adopted highway; private land needs the owner’s consent.',o:{'Adopted highway':'Public road/footway maintained by the council.','Private land':'Belongs to someone else – consent needed.','Unknown':'Not clear on site.'}},
 siteNote:{d:'Anything else about the site that matters for design or installation.'},
-volume:{d:'Traffic level from the 3-minute count. Start the timer and tap a button for every car, van, lorry, bus, cyclist and pedestrian passing, in both directions. The level is set automatically when the count ends.',o:{'Low':'Light traffic.','Medium':'Steady traffic.','High':'Busy road.','Very high':'Very busy – gaps in traffic are rare.'}},
+volume:{d:'Traffic level from the 1 or 3-minute count. Start the timer and tap a button for every car, van, lorry, bus, cyclist and pedestrian passing, in both directions. The level is set automatically when the count ends.',o:{'Low':'Light traffic.','Medium':'Steady traffic.','High':'Busy road.','Very high':'Very busy – gaps in traffic are rare.'}},
 foot:{d:'How many people walk past – set from the pedestrian count.',o:{'Low':'Few pedestrians.','Medium':'Regular pedestrians.','High':'Busy footway.'}},
 road:{d:'Classification of the road at the stop.',o:{'A road':'Main road (A-class).','B road':'B-class road.','C / unclassified':'Minor road.','Residential street':'Street in a housing area.','Bus station / private':'Inside a bus station or on private land.'}},
 speed:{d:'Posted speed limit at the stop, in mph. Affects traffic management needed for the install.'},
@@ -2671,19 +2671,20 @@ function posTxt(s){if(!s.gps)return s.plan?`Planned position ${s.plan.lat.toFixe
 function mRow(s,m){const v=s.m[m.k],src=(s.msrc||{})[m.k];return`<div class="mrow ${UI.target===m.k?'tgt':''}" data-k="${m.k}"><label for="m_${m.k}">${esc(m.l)}${iBtn(m.k)}${m.h?`<small>${esc(m.h)}</small>`:''}</label>
   <div class="mval"><input id="m_${m.k}" data-m="${m.k}" inputmode="decimal" autocomplete="off" value="${dv(m,v)}" placeholder="${fu(m)==='mm'?'0':'0.00'}"><span>${fu(m)}</span></div>
   <button class="src ${src==='laser'?'lz':''}" type="button" data-tg="${m.k}" title="${src==='laser'?'From laser':src==='photo'?'From photo':'Use laser for this box'}">${src==='laser'?'LZ':src==='photo'?'📷':'◎'}</button></div>`}
-function tcHTML(s){const c=s.tc.c,el=tcElapsed(s),veh=c.car+c.lgv+c.hgv+c.bus,fin=el>=TC_MS,rate=el>20000?Math.round(veh/(el/3.6e6)):null;
-  return`<div class="tctop"><span class="tctime" id="tcTime">${tcClock(Math.max(0,TC_MS-el))}</span><span class="nm">${fin?'count finished':s.tc.run?'left of 3 min':'3-minute count'}</span>
-   ${fin?'':`<button class="btn ${s.tc.run?'warn':''}" id="tcRun" type="button">${s.tc.run?'❚❚ Pause':el?'▶ Continue':'▶ Start 3-min count'}</button>`}<button class="btn ghost sm" id="tcReset" type="button">Reset</button>
+function tcHTML(s){const c=s.tc.c,el=tcElapsed(s),veh=c.car+c.lgv+c.hgv+c.bus,fin=el>=tcMs(s),rate=el>20000?Math.round(veh/(el/3.6e6)):null;
+  return`<div class="tclen">Count length: ${[1,3].map(m=>`<button type="button" class="btn sm ${tcMin(s)===m?'':'ghost'}" data-tclen="${m}" aria-pressed="${tcMin(s)===m}">${m} min</button>`).join('')}</div><div class="tctop"><span class="tctime" id="tcTime">${tcClock(Math.max(0,tcMs(s)-el))}</span><span class="nm">${fin?'count finished':s.tc.run?`left of ${tcMin(s)} min`:`${tcMin(s)}-minute count`}</span>
+   ${fin?'':`<button class="btn ${s.tc.run?'warn':''}" id="tcRun" type="button">${s.tc.run?'❚❚ Pause':el?'▶ Continue':`▶ Start ${tcMin(s)}-min count`}</button>`}<button class="btn ghost sm" id="tcReset" type="button">Reset</button>
    <span id="tcRate" class="posval">${rate!=null?`${veh} vehicles = ${rate}/h · ${tcLevel(rate)}  |  ${c.ped} pedestrians = ${Math.round(c.ped/(el/3.6e6))}/h · ${pLevel(Math.round(c.ped/(el/3.6e6)))}`:''}</span></div>
-   ${fin?`<p class="flag ${{Low:'ok','Medium':'warn',High:'bad','Very high':'bad'}[tcLevel(rate)]}" style="font-size:16px">Traffic: <b>${tcLevel(rate)}</b> – ${veh} vehicles in 3 min (${rate}/h), ${c.hgv+c.bus} buses/HGVs, ${c.cyc} cycles.<br>Pedestrians: <b>${pLevel(c.ped*20)}</b> – ${c.ped} in 3 min (${c.ped*20}/h).<br><small>Traffic volume, Buses & HGVs and Pedestrian footfall are filled in.</small></p>`:''}
+   ${fin?`<p class="flag ${{Low:'ok','Medium':'warn',High:'bad','Very high':'bad'}[tcLevel(rate)]}" style="font-size:16px">Traffic: <b>${tcLevel(rate)}</b> – ${veh} vehicles in ${tcMin(s)} min (${rate}/h), ${c.hgv+c.bus} buses/HGVs, ${c.cyc} cycles.<br>Pedestrians: <b>${pLevel(Math.round(c.ped*60/tcMin(s)))}</b> – ${c.ped} in ${tcMin(s)} min (${Math.round(c.ped*60/tcMin(s))}/h).<br><small>Traffic volume, Buses & HGVs and Pedestrian footfall are filled in.</small></p>`:''}
    <div class="tc">${[['car','Car'],['lgv','Van'],['hgv','HGV'],['bus','Bus / coach'],['cyc','Cycle'],['ped','Pedestrian']].map(([k,l])=>`<button type="button" class="tcb" data-tc="${k}" ${fin?'disabled':''}><b>${c[k]}</b>${l}<small>${rate!=null?Math.round(c[k]/(el/3.6e6))+'/h':''}</small></button>`).join('')}</div>
-   <p class="nm">The count starts with the first tap or ▶ and stops by itself after 3 minutes. Vehicles per hour = count × 20. Levels: under ${SET.thr[0]}/h low (fewer than ${Math.round(SET.thr[0]/20)} in 3 min), under ${SET.thr[1]}/h medium (${Math.round(SET.thr[1]/20)}), under ${SET.thr[2]}/h high (${Math.round(SET.thr[2]/20)}), above that very high. Pedestrians: under ${SET.pthr[0]}/h low (${Math.round(SET.pthr[0]/20)} in 3 min), under ${SET.pthr[1]}/h medium (${Math.round(SET.pthr[1]/20)}), above that high. Change in Settings.</p>`}
-const TC_MS=180000;
-function tcTick(s){const e=$('#tcTime'),el=tcElapsed(s);if(e)e.textContent=tcClock(Math.max(0,TC_MS-el));const rt=$('#tcRate'),c=s.tc.c,veh=c.car+c.lgv+c.hgv+c.bus;if(rt&&el>20000&&el<TC_MS){const r=Math.round(veh/(el/3.6e6));const pr=Math.round(c.ped/(el/3.6e6));rt.textContent=`${veh} vehicles = ${r}/h · ${tcLevel(r)}  |  ${c.ped} pedestrians = ${pr}/h · ${pLevel(pr)}`}
-  if(s.tc.run&&el>=TC_MS){s.tc.ms=TC_MS;s.tc.run=0;clearInterval(tcInt);const c=s.tc.c,veh=c.car+c.lgv+c.hgv+c.bus,rate=veh*20;s.f.volume=tcLevel(rate);const hv=(c.hgv+c.bus)/Math.max(1,veh);s.f.hgv=hv<0.05?'Few':hv<0.15?'Some':'Many';s.f.foot=pLevel(c.ped*20);
+   <p class="nm">The count starts with the first tap or ▶ and stops by itself after ${tcMin(s)} minute${tcMin(s)>1?'s':''}. Vehicles per hour = count × ${60/tcMin(s)}. Levels: under ${SET.thr[0]}/h low (fewer than ${Math.round(SET.thr[0]*tcMin(s)/60)} in ${tcMin(s)} min), under ${SET.thr[1]}/h medium (${Math.round(SET.thr[1]*tcMin(s)/60)}), under ${SET.thr[2]}/h high (${Math.round(SET.thr[2]*tcMin(s)/60)}), above that very high. Pedestrians: under ${SET.pthr[0]}/h low (${Math.round(SET.pthr[0]*tcMin(s)/60)} in ${tcMin(s)} min), under ${SET.pthr[1]}/h medium (${Math.round(SET.pthr[1]*tcMin(s)/60)}), above that high. Change in Settings.</p>`}
+/* the count runs 1 or 3 minutes, chosen before starting (per stop) */
+const tcMs=s=>(s&&s.tc&&s.tc.len)||180000,tcMin=s=>tcMs(s)/60000;
+function tcTick(s){const e=$('#tcTime'),el=tcElapsed(s);if(e)e.textContent=tcClock(Math.max(0,tcMs(s)-el));const rt=$('#tcRate'),c=s.tc.c,veh=c.car+c.lgv+c.hgv+c.bus;if(rt&&el>20000&&el<tcMs(s)){const r=Math.round(veh/(el/3.6e6));const pr=Math.round(c.ped/(el/3.6e6));rt.textContent=`${veh} vehicles = ${r}/h · ${tcLevel(r)}  |  ${c.ped} pedestrians = ${pr}/h · ${pLevel(pr)}`}
+  if(s.tc.run&&el>=tcMs(s)){s.tc.ms=tcMs(s);s.tc.run=0;clearInterval(tcInt);const c=s.tc.c,veh=c.car+c.lgv+c.hgv+c.bus,rate=Math.round(veh*60/tcMin(s));s.f.volume=tcLevel(rate);const hv=(c.hgv+c.bus)/Math.max(1,veh);s.f.hgv=hv<0.05?'Few':hv<0.15?'Some':'Many';s.f.foot=pLevel(Math.round(c.ped*60/tcMin(s)));
     saveSurvey(s,true);navigator.vibrate&&navigator.vibrate([200,100,200]);try{const a=new AudioContext(),o=a.createOscillator();o.frequency.value=880;o.connect(a.destination);o.start();o.stop(a.currentTime+0.35)}catch(err){}
-    toast(`3 minutes done – traffic <b>${tcLevel(rate)}</b> (${rate} vehicles/h) · pedestrians <b>${pLevel(c.ped*20)}</b> (${c.ped*20}/h)`,6000);if(UI.view==='survey'&&UI.step==='traffic'){const y=scrollY;render();scrollTo(0,y)}}}
-const tcElapsed=s=>Math.min(TC_MS,s.tc.ms+(s.tc.run?Date.now()-s.tc.run:0));
+    toast(`${tcMin(s)} minute${tcMin(s)>1?'s':''} done – traffic <b>${tcLevel(rate)}</b> (${rate} vehicles/h) · pedestrians <b>${pLevel(Math.round(c.ped*60/tcMin(s)))}</b> (${Math.round(c.ped*60/tcMin(s))}/h)`,6000);if(UI.view==='survey'&&UI.step==='traffic'){const y=scrollY;render();scrollTo(0,y)}}}
+const tcElapsed=s=>Math.min(tcMs(s),s.tc.ms+(s.tc.run?Date.now()-s.tc.run:0));
 const tcClock=ms=>{const t=Math.floor(ms/1000);return pad(Math.floor(t/60))+':'+pad(t%60)};
 const pLevel=r=>r<SET.pthr[0]?'Low':r<SET.pthr[1]?'Medium':'High';
 const tcLevel=r=>r<SET.thr[0]?'Low':r<SET.thr[1]?'Medium':r<SET.thr[2]?'High':'Very high';
@@ -2833,9 +2834,10 @@ $('#main').addEventListener('click',async e=>{const t=e.target,s=cur();
   if(t.id==='napPos'){s.gps={lat:s.nap.lat,lon:s.nap.lon,acc:null,src:'NaPTAN position (not checked on site)',t:Date.now()};saveSurvey(s);render();return}
   if(t.id==='photoPos'){const p=(PH[s.id]||[]).filter(p=>p.lat!=null).sort((a,b)=>b.exif-a.exif||b.t-a.t)[0];if(!p)return toast('No photo with a location yet – the tablet camera must have “Save location” switched on');s.gps={lat:p.lat,lon:p.lon,acc:null,src:p.exif?'Photo location':'GPS at photo time',t:p.t};saveSurvey(s);render();return}
   if(t.id==='manPos'){modal(`<h3>Position</h3><p class="nm">Paste “55.86123, -4.25123”, a Google Maps link, or type the two numbers. You can also tap the map on this page.</p><input class="ctl" id="manIn" placeholder="55.86123, -4.25123"><div class="navrow"><button class="btn ghost" data-close>Cancel</button><button class="btn" id="manOk">Save</button></div>`,ev=>{if(ev.target.id!=='manOk')return;const v=$('#manIn').value,mm=v.match(/(-?\d{1,2}\.\d+)[,\s/]+(-?\d{1,3}\.\d+)/);if(!mm)return toast('Couldn’t read two numbers');s.gps={lat:+mm[1],lon:+mm[2],acc:null,src:'Typed in',t:Date.now()};saveSurvey(s);closeModal();render()});setTimeout(()=>$('#manIn').focus(),30);return}
-  const tc=t.closest('[data-tc]');if(tc){if(tcElapsed(s)>=TC_MS)return toast('Count finished – Reset to count again');if(!s.tc.run){s.tc.run=Date.now();clearInterval(tcInt);tcInt=setInterval(()=>tcTick(s),500);const b=$('#tcRun');if(b){b.textContent='❚❚ Pause';b.classList.add('warn')}}s.tc.c[tc.dataset.tc]++;tc.querySelector('b').textContent=s.tc.c[tc.dataset.tc];navigator.vibrate&&navigator.vibrate(15);saveSurvey(s);return}
-  if(t.id==='tcRun'){if(s.tc.run){s.tc.ms=Math.min(TC_MS,s.tc.ms+Date.now()-s.tc.run);s.tc.run=0}else s.tc.run=Date.now();saveSurvey(s);const y=scrollY;render();scrollTo(0,y);return}
-  if(t.id==='tcReset'){if(!await confirmBox('Reset the count?','All counts and the timer go back to zero.','Reset'))return;s.tc={c:{car:0,lgv:0,hgv:0,bus:0,cyc:0,ped:0},ms:0,run:0};saveSurvey(s);render();return}
+  const tc=t.closest('[data-tc]');if(tc){if(tcElapsed(s)>=tcMs(s))return toast('Count finished – Reset to count again');if(!s.tc.run){s.tc.run=Date.now();clearInterval(tcInt);tcInt=setInterval(()=>tcTick(s),500);const b=$('#tcRun');if(b){b.textContent='❚❚ Pause';b.classList.add('warn')}}s.tc.c[tc.dataset.tc]++;tc.querySelector('b').textContent=s.tc.c[tc.dataset.tc];navigator.vibrate&&navigator.vibrate(15);saveSurvey(s);return}
+  if(t.id==='tcRun'){if(s.tc.run){s.tc.ms=Math.min(tcMs(s),s.tc.ms+Date.now()-s.tc.run);s.tc.run=0}else s.tc.run=Date.now();saveSurvey(s);const y=scrollY;render();scrollTo(0,y);return}
+  if(t.id==='tcReset'){if(!await confirmBox('Reset the count?','All counts and the timer go back to zero.','Reset'))return;s.tc={c:{car:0,lgv:0,hgv:0,bus:0,cyc:0,ped:0},ms:0,run:0,len:s.tc.len};saveSurvey(s);render();return}
+  const tl=t.closest('[data-tclen]');if(tl){if(tcElapsed(s)||s.tc.run)return toast('Reset the count to change the length');s.tc.len=+tl.dataset.tclen*60000;saveSurvey(s);const y=scrollY;render();scrollTo(0,y);return}
   if(t.id==='tcUse'){const el=tcElapsed(s),c=s.tc.c;s.f.volume=tcLevel(Math.round((c.car+c.lgv+c.hgv+c.bus)/(el/3.6e6)));const hv=(c.hgv+c.bus)/Math.max(1,c.car+c.lgv+c.hgv+c.bus);s.f.hgv=hv<0.05?'Few':hv<0.15?'Some':'Many';saveSurvey(s);const y=scrollY;render();scrollTo(0,y);return}
   const pt=t.closest('[data-ptag]');if(pt){UI.ptag=pt.dataset.ptag;$$('[data-ptag]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.ptag===UI.ptag));const sm=$('.shootb small');if(sm)sm.textContent=(PT.find(x=>x[0]===UI.ptag)||[,''])[1];return}
   const ap=t.closest('[data-annp]');if(ap)return openAnn(ap.dataset.annp);
@@ -3265,7 +3267,7 @@ function vph(s){const c=s.tc.c,el=tcElapsed(s);return el?{veh:Math.round((c.car+
 function sections(s){const mv=moveInfo(s),c=s.tc.c,el=tcElapsed(s),r=vph(s);return[
  ['Location',[['Site position',s.gps?`${s.gps.lat.toFixed(6)}, ${s.gps.lon.toFixed(6)} (${s.gps.src}${s.gps.acc?' ±'+Math.round(s.gps.acc)+' m':''})`:''],['NaPTAN position',s.nap?`${s.nap.lat.toFixed(6)}, ${s.nap.lon.toFixed(6)}`:''],['Moved from NaPTAN',mv?`${mv.d.toFixed(1)} m ${mv.b}`:''],['NaPTAN bearing',s.nap?s.nap.bearing:''],...F.stop.filter(f=>!f.show||f.show(s)).map(f=>[f.l,s.f[f.k]])]],
  ['Site description',F.site.map(f=>[f.l,s.f[f.k]])],
- ['Traffic & safety',[...(el?[['3-minute count',`${c.car} cars, ${c.lgv} vans, ${c.hgv} HGV, ${c.bus} buses, ${c.cyc} cycles, ${c.ped} pedestrians`],['Per hour',`${r.veh} vehicles/h (${tcLevel(r.veh)}) · ${r.ped} pedestrians/h (${pLevel(r.ped)})`]]:[]),...F.traffic.map(f=>[f.l,s.f[f.k]])]],
+ ['Traffic & safety',[...(el?[[`${tcMin(s)}-minute count`,`${c.car} cars, ${c.lgv} vans, ${c.hgv} HGV, ${c.bus} buses, ${c.cyc} cycles, ${c.ped} pedestrians`],['Per hour',`${r.veh} vehicles/h (${tcLevel(r.veh)}) · ${r.ped} pedestrians/h (${pLevel(r.ped)})`]]:[]),...F.traffic.map(f=>[f.l,s.f[f.k]])]],
  ['Measurements',[...visibleM(s).map(m=>[m.l,s.m[m.k]!=null?fmtM(m,s.m[m.k])+({laser:' (laser)',photo:' (photo)'}[(s.msrc||{})[m.k]]||''):'']),...s.mc.filter(x=>x.l).map(x=>[x.l,x.v!=null?x.v.toFixed(2)+' m':''])]],
  ['Proposed installation',instRows(s)],
  ['Shelter fit',[['Shelter model',s.model],...F.fit.map(f=>[f.l,s.f[f.k]]),...hsRows(s),...akRows(s)]]]}
@@ -3573,7 +3575,7 @@ function installHelp(){const ua=navigator.userAgent,ios=/iPad|iPhone|iPod/.test(
    <li>Or <b>Apps › Android › Add › Web link</b> with the same URL (opens in the managed browser).</li>
    <li>Allow these sites in the browser policy: jakubext.github.io, cdnjs.cloudflare.com, fonts.googleapis.com, fonts.gstatic.com, tile.openstreetmap.org, www.google.com; and allow Location and Bluetooth for jakubext.github.io.</li></ol></details>
   <div class="posrow" style="margin:0"><button class="btn ghost sm" type="button" id="copyUrl">Copy the address</button></div>`,async e=>{if(e.target.id==='copyUrl'){try{await navigator.clipboard.writeText(url);toast('Address copied')}catch(err){toast(url,8000)}}})}
-const APP_VER='2027-01-01.70';let SWREG=null,UPD=false;
+const APP_VER='2027-01-01.71';let SWREG=null,UPD=false;
 if(!inArtifact&&'serviceWorker'in navigator&&(location.protocol==='https:'||location.hostname==='localhost')){const had=!!navigator.serviceWorker.controller;
   navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>{SWREG=r}).catch(()=>{});
   navigator.serviceWorker.addEventListener('controllerchange',()=>{if(had&&!UPD){UPD=true;location.reload()}})}
