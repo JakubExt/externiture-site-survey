@@ -2988,7 +2988,7 @@ function flat(s){const r={'Survey no':noOf(s),'Survey ID':s.id,Project:s.project
 async function exportZip(list){if(!list.length)return toast('No surveys to export');toast('Preparing the ZIP…',20000);let Z;try{Z=await loadLib('https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js','JSZip')}catch(e){return toast(esc(e.message))}
   const z=new Z();for(const s of list)await loadPhotos(s.id);const rows=list.map(flat),H=[...new Set(rows.flatMap(r=>Object.keys(r)))];
   z.file('surveys.csv','\uFEFF'+[H.map(csvCell).join(','),...rows.map(r=>H.map(h=>csvCell(r[h])).join(','))].join('\r\n'));
-  z.file('surveys.geojson',JSON.stringify({type:'FeatureCollection',features:list.filter(s=>s.gps||s.nap||s.plan).map(s=>({type:'Feature',geometry:{type:'Point',coordinates:s.gps?[+s.gps.lon.toFixed(7),+s.gps.lat.toFixed(7)]:[s.nap.lon,s.nap.lat]},properties:flat(s)}))},null,1));
+  z.file('surveys.geojson',JSON.stringify({type:'FeatureCollection',features:list.filter(s=>s.gps||s.nap||s.plan).map(s=>({type:'Feature',geometry:{type:'Point',coordinates:(g=>[+(+g.lon).toFixed(7),+(+g.lat).toFixed(7)])(s.gps||s.nap||s.plan)},properties:flat(s)}))},null,1));
   const meta=[];for(const s of list){const dir=fileSafe(noOf(s)+' '+(s.nap?s.nap.atco+' ':'')+stopTitle(s));const ph=(PH[s.id]||[]).sort((a,b)=>a.t-b.t);const pm=[];
     for(let i=0;i<ph.length;i++){const p=ph[i],base=`${dir}/${photoBase(s)}_${pad(i+1)}_${tagShort(p.tag)}`;z.file(base+'.jpg',p.blob);if(p.orig&&!ZIP_NO_ORIG)z.file(`${dir}/originals/${photoBase(s)}_${pad(i+1)}_${tagShort(p.tag)}.${extOf(p.origType)}`,p.orig);const c=await renderPhoto(p,null,true);z.file(base+'_measured.jpg',await new Promise(r=>c.toBlob(r,'image/jpeg',PH_Q)));pm.push({file:base+'.jpg',id:p.id,tag:p.tag,note:p.note,t:p.t,lat:p.lat,lon:p.lon,exif:p.exif,w:p.w,h:p.h,ann:p.ann})}
     meta.push({...s,photos:pm})}
@@ -3571,7 +3571,7 @@ function installHelp(){const ua=navigator.userAgent,ios=/iPad|iPhone|iPod/.test(
    <li>Or <b>Apps › Android › Add › Web link</b> with the same URL (opens in the managed browser).</li>
    <li>Allow these sites in the browser policy: jakubext.github.io, cdnjs.cloudflare.com, fonts.googleapis.com, fonts.gstatic.com, tile.openstreetmap.org, www.google.com; and allow Location and Bluetooth for jakubext.github.io.</li></ol></details>
   <div class="posrow" style="margin:0"><button class="btn ghost sm" type="button" id="copyUrl">Copy the address</button></div>`,async e=>{if(e.target.id==='copyUrl'){try{await navigator.clipboard.writeText(url);toast('Address copied')}catch(err){toast(url,8000)}}})}
-const APP_VER='2027-01-01.68';let SWREG=null,UPD=false;
+const APP_VER='2027-01-01.69';let SWREG=null,UPD=false;
 if(!inArtifact&&'serviceWorker'in navigator&&(location.protocol==='https:'||location.hostname==='localhost')){const had=!!navigator.serviceWorker.controller;
   navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>{SWREG=r}).catch(()=>{});
   navigator.serviceWorker.addEventListener('controllerchange',()=>{if(had&&!UPD){UPD=true;location.reload()}})}
