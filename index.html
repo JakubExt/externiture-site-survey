@@ -1423,7 +1423,7 @@ function drawAnn(x,list,W,H,sel,fk){fk=fk||1;const lw=Math.max(2,W/360*fk),fs=Ma
     if(a.type==='text'){lbl(x,x1,y1,a.l||'Label','',fs,on);continue}
     if(a.type==='obj'){const L=Math.min(x1,x2),T=Math.min(y1,y2),bw=Math.abs(x2-x1),bh=Math.abs(y2-y1),no=list.filter(o=>o.type==='obj').indexOf(a)+1;rr(x,L,T,bw,bh,fs*0.25);x.strokeStyle='#000';x.lineWidth=lw*2.6;x.stroke();x.strokeStyle='#caff01';x.lineWidth=lw*(on?2:1.2);x.stroke();
       const f=fs*0.8,main=no+'. '+(a.l||'Object'),sub=a.note||'';x.font=`700 ${f}px Ubuntu,Arial,sans-serif`;let tw=x.measureText(main).width;x.font=`600 ${f*0.62}px Montserrat,Arial,sans-serif`;if(sub)tw=Math.max(tw,x.measureText(sub).width);
-      const hw=(tw+f*0.8)/2,hh=(f*1.35+(sub?f*0.75:0))/2;lbl(x,Math.max(hw,Math.min(W-hw,L+bw/2)),T-hh-lw*2>hh?T-hh-lw*2:Math.min(H-hh,T+bh+hh+lw*2),main,sub,f,on&&'lime');
+      const hw=(tw+f*0.8)/2,hh=(f*1.35+(sub?f*0.75:0))/2;lbl(x,Math.max(hw,Math.min(W-hw,L+bw/2)),T-hh-lw*2>hh?T-hh-lw*2:Math.min(H-hh,T+bh+hh+lw*2),main,sub,f,false);
       if(on){[[x1,y1],[x2,y2]].forEach(([px,py])=>{x.beginPath();x.arc(px,py,fs*0.55,0,7);x.fillStyle='rgba(202,255,1,.75)';x.fill();x.lineWidth=2;x.strokeStyle='#000';x.stroke()})}continue}
     if(a.type==='box'){const P=a.pts.map(q=>[q[0]*W,q[1]*H]);x.beginPath();P.forEach((q,i)=>i?x.lineTo(...q):x.moveTo(...q));x.closePath();x.fillStyle=a.prev?'rgba(33,145,255,.25)':'rgba(33,145,255,.45)';x.fill();x.lineWidth=lw*1.4;x.strokeStyle=on?'#2191ff':'#000';if(a.prev)x.setLineDash([lw*4,lw*3]);x.stroke();x.setLineDash([]);
       const cx=P.reduce((t,q)=>t+q[0],0)/P.length,cy=P.reduce((t,q)=>t+q[1],0)/P.length;lbl(x,cx,cy,a.l||'Shelter',a.sub||'',fs*0.8,on);continue}
@@ -1436,8 +1436,8 @@ function drawAnn(x,list,W,H,sel,fk){fk=fk||1;const lw=Math.max(2,W/360*fk),fs=Ma
     if(on){[[x1,y1],[x2,y2]].forEach(([px,py])=>{x.beginPath();x.arc(px,py,fs*0.55,0,7);x.fillStyle='rgba(33,145,255,.35)';x.fill();x.lineWidth=2;x.strokeStyle='#fff';x.stroke()})}x.globalAlpha=1}
   x.restore()}
 function lbl(x,cx,cy,main,sub,fs,on){x.font=`700 ${fs}px Ubuntu,Arial,sans-serif`;const w1=x.measureText(main).width;x.font=`600 ${fs*0.62}px Montserrat,Arial,sans-serif`;const w2=sub?x.measureText(sub).width:0;
-  const w=Math.max(w1,w2)+fs*0.8,h=fs*1.35+(sub?fs*0.75:0),bx=cx-w/2,by=cy-h/2;x.fillStyle=on==='lime'?'#caff01':on?'#0a5fb4':'rgba(0,0,0,.82)';rr(x,bx,by,w,h,fs*0.3);x.fill();x.strokeStyle='#caff01';x.lineWidth=Math.max(1.5,fs/12);x.stroke();
-  x.textAlign='center';x.textBaseline='middle';if(sub){x.fillStyle=on==='lime'?'#151b1e':'#e8eaeb';x.fillText(sub,cx,by+fs*0.55)}x.font=`700 ${fs}px Ubuntu,Arial,sans-serif`;x.fillStyle=on==='lime'?'#151b1e':'#caff01';x.fillText(main,cx,by+h-fs*0.68);x.textAlign='start'}
+  const w=Math.max(w1,w2)+fs*0.8,h=fs*1.35+(sub?fs*0.75:0),bx=cx-w/2,by=cy-h/2;x.fillStyle=on?'#0a5fb4':'rgba(0,0,0,.82)';rr(x,bx,by,w,h,fs*0.3);x.fill();x.strokeStyle='#caff01';x.lineWidth=Math.max(1.5,fs/12);x.stroke();
+  x.textAlign='center';x.textBaseline='middle';if(sub){x.fillStyle='#e8eaeb';x.fillText(sub,cx,by+fs*0.55)}x.font=`700 ${fs}px Ubuntu,Arial,sans-serif`;x.fillStyle='#caff01';x.fillText(main,cx,by+h-fs*0.68);x.textAlign='start'}
 function rr(x,a,b,w,h,r){x.beginPath();x.moveTo(a+r,b);x.arcTo(a+w,b,a+w,b+h,r);x.arcTo(a+w,b+h,a,b+h,r);x.arcTo(a,b+h,a,b,r);x.arcTo(a,b,a+w,b,r);x.closePath()}
 
 /* ================= RAMS & proposal ================= */
@@ -3627,7 +3627,7 @@ function installHelp(){const ua=navigator.userAgent,ios=/iPad|iPhone|iPod/.test(
    <li>Or <b>Apps › Android › Add › Web link</b> with the same URL (opens in the managed browser).</li>
    <li>Allow these sites in the browser policy: jakubext.github.io, cdnjs.cloudflare.com, fonts.googleapis.com, fonts.gstatic.com, tile.openstreetmap.org, www.google.com; and allow Location and Bluetooth for jakubext.github.io.</li></ol></details>
   <div class="posrow" style="margin:0"><button class="btn ghost sm" type="button" id="copyUrl">Copy the address</button></div>`,async e=>{if(e.target.id==='copyUrl'){try{await navigator.clipboard.writeText(url);toast('Address copied')}catch(err){toast(url,8000)}}})}
-const APP_VER='2027-01-01.74';let SWREG=null,UPD=false;
+const APP_VER='2027-01-01.75';let SWREG=null,UPD=false;
 if(!inArtifact&&'serviceWorker'in navigator&&(location.protocol==='https:'||location.hostname==='localhost')){const had=!!navigator.serviceWorker.controller;
   navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>{SWREG=r}).catch(()=>{});
   navigator.serviceWorker.addEventListener('controllerchange',()=>{if(had&&!UPD){UPD=true;location.reload()}})}
