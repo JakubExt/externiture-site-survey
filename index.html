@@ -140,6 +140,7 @@ svg[data-gpplan] g[data-gpk]{touch-action:none}
 /* tick boxes: same comfortable size everywhere, never squeezed by a long label */
 input[type=checkbox],input[type=radio]{width:22px;height:22px;min-width:22px;min-height:22px;flex:0 0 22px;margin:0;accent-color:#1a73e8}
 #devLock{position:fixed;inset:0;z-index:10000;background:#151b1e;display:flex;align-items:center;justify-content:center;padding:20px}.drow{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;border:1.5px solid var(--line);border-radius:10px;padding:8px 12px;margin-bottom:6px}.drow em{font-style:normal;font-size:12px;background:#eaffc4;border-radius:6px;padding:1px 6px;margin-left:4px}.drow em.bl{background:#ffd9d6}.dbtn{display:flex;gap:6px}
+#ann .ap .olist{grid-column:1/-1;display:grid;gap:5px;max-height:26vh;overflow:auto;border-top:1px solid #ddd;padding-top:6px}.orow{display:grid;grid-template-columns:38px minmax(0,1fr) minmax(0,2fr) 38px;gap:6px;align-items:center;border-radius:8px}.orow.on{background:#eef5ff}.orow .ctl{min-height:38px}.ono,.odel{height:38px;border-radius:8px;border:1.5px solid #313a3f;background:#fff;font-weight:700;cursor:pointer}.orow.on .ono{background:#0a5fb4;color:#caff01;border-color:#0a5fb4}.odel{color:#c62b32;border-color:#c62b32}
 </style>
 </head>
 <body>
@@ -1402,7 +1403,11 @@ async function addPhotos(files,tag,opt){const s=cur();if(!s)return;let n=0,geo=n
     await put('photos',p);if(qc.length)setTimeout(()=>toast(`⚠ Check this photo: <b>${qc.join(', ')}</b> – retake it if needed`,5000),900);(PH[s.id]||(PH[s.id]=[])).push(p);n++;if(g)geo=g}catch(e){toast('Could not read one photo: '+esc(e.message))}}
   if(geo&&!s.gps){s.gps={lat:geo.lat,lon:geo.lon,acc:null,src:'Photo location',t:Date.now()};saveSurvey(s);toast('Position taken from the photo’s location')}
   if(n){if(opt&&opt.extra){toast('Stage photo saved');return}setTimeout(stCheck,1500);if(tag==='flag'&&!s.started){s.started=Date.now();saveSurvey(s)}const i=PT.findIndex(x=>x[0]===tag);const nx=opt&&opt.extra?null:PT.find((x,j)=>j>i&&x[2]&&!(PH[s.id]||[]).some(p=>p.tag===x[0]));if(nx)UI.ptag=nx[0];render();toast(n===1?'Photo saved':`${n} photos saved`)}}
-const objText=p=>(p.ann||[]).filter(a=>a.type==='obj').map((a,i)=>(i+1)+'. '+(a.l||'Object')+(a.note?' – '+a.note:'')).join('; ');
+/* object numbers are given automatically and never repeat within one stop */
+const objMax=sid=>Math.max(0,...(PH[sid]||[]).flatMap(p=>(p.ann||[]).filter(a=>a.type==='obj').map(a=>a.no||0)));
+function objNos(sid){const seen=new Set(),todo=[];(PH[sid]||[]).slice().sort((a,b)=>a.t-b.t).forEach(p=>(p.ann||[]).forEach(a=>{if(a.type!=='obj')return;if(a.no&&!seen.has(a.no))seen.add(a.no);else todo.push([p,a])}));
+  if(!todo.length)return;let n=Math.max(0,...seen);const ch=new Set();for(const[p,a]of todo){a.no=++n;ch.add(p)}ch.forEach(p=>put('photos',p).catch(()=>{}))}
+const objText=p=>(p.ann||[]).filter(a=>a.type==='obj').sort((a,b)=>(a.no||0)-(b.no||0)).map((a,i)=>(a.no||i+1)+'. '+(a.l||'Object')+(a.note?' – '+a.note:'')).join('; ');
 function thumbURL(p){const k=p.id+':'+(p.blob&&p.blob.size)+':'+JSON.stringify(p.ann||[])+':'+p.north;if(URLS.has(p.id)&&URLS.get(p.id).k===k)return Promise.resolve(URLS.get(p.id).u);
   return renderPhoto(p,520,false).then(c=>new Promise(r=>c.toBlob(b=>{const o=URLS.get(p.id);if(o)URL.revokeObjectURL(o.u);const u=URL.createObjectURL(b);URLS.set(p.id,{k,u});r(u)},'image/jpeg',0.8)))}
 async function renderPhoto(p,maxW,stamp){const bmp=await createImageBitmap(p.blob);const k=Math.min(1,(maxW||p.w)/bmp.width);const w=Math.round(bmp.width*k),h=Math.round(bmp.height*k);
@@ -1421,9 +1426,9 @@ function drawNorth(x,W,H,deg){const r=Math.max(22,W/34),cx=W-r*1.6,cy=r*1.6,th=(
 function drawAnn(x,list,W,H,sel,fk){fk=fk||1;const lw=Math.max(2,W/360*fk),fs=Math.max(12,W/38*fk);x.save();x.lineCap='round';x.lineJoin='round';
   for(const a of list){const x1=a.x1*W,y1=a.y1*H,x2=a.x2*W,y2=a.y2*H,on=sel===a.id;
     if(a.type==='text'){lbl(x,x1,y1,a.l||'Label','',fs,on);continue}
-    if(a.type==='obj'){const L=Math.min(x1,x2),T=Math.min(y1,y2),bw=Math.abs(x2-x1),bh=Math.abs(y2-y1),no=list.filter(o=>o.type==='obj').indexOf(a)+1;rr(x,L,T,bw,bh,fs*0.25);x.strokeStyle='#000';x.lineWidth=lw*2.6;x.stroke();x.strokeStyle='#caff01';x.lineWidth=lw*(on?2:1.2);x.stroke();
-      const f=fs*0.8,main=no+'. '+(a.l||'Object'),sub=a.note||'';x.font=`700 ${f}px Ubuntu,Arial,sans-serif`;let tw=x.measureText(main).width;x.font=`600 ${f*0.62}px Montserrat,Arial,sans-serif`;if(sub)tw=Math.max(tw,x.measureText(sub).width);
-      const hw=(tw+f*0.8)/2,hh=(f*1.35+(sub?f*0.75:0))/2;lbl(x,Math.max(hw,Math.min(W-hw,L+bw/2)),T-hh-lw*2>hh?T-hh-lw*2:Math.min(H-hh,T+bh+hh+lw*2),main,sub,f,false);
+    if(a.type==='obj'){const L=Math.min(x1,x2),T=Math.min(y1,y2),bw=Math.abs(x2-x1),bh=Math.abs(y2-y1),no=a.no||list.filter(o=>o.type==='obj').indexOf(a)+1;rr(x,L,T,bw,bh,fs*0.25);x.strokeStyle='#000';x.lineWidth=lw*2.6;x.stroke();x.strokeStyle='#caff01';x.lineWidth=lw*(on?2:1.2);x.stroke();
+      const f=fs*0.6,main=no+'. '+(a.l||'Object'),sub=a.note||'';x.font=`700 ${f}px Ubuntu,Arial,sans-serif`;let tw=x.measureText(main).width;x.font=`600 ${f*0.8}px Montserrat,Arial,sans-serif`;if(sub)tw=Math.max(tw,x.measureText(sub).width);
+      const hw=(tw+f*0.8)/2,hh=(f*1.35+(sub?f*0.93:0))/2;lbl(x,Math.max(hw,Math.min(W-hw,L+bw/2)),T-hh-lw*2>hh?T-hh-lw*2:Math.min(H-hh,T+bh+hh+lw*2),main,sub,f,on,0.8);
       if(on){[[x1,y1],[x2,y2]].forEach(([px,py])=>{x.beginPath();x.arc(px,py,fs*0.55,0,7);x.fillStyle='rgba(202,255,1,.75)';x.fill();x.lineWidth=2;x.strokeStyle='#000';x.stroke()})}continue}
     if(a.type==='box'){const P=a.pts.map(q=>[q[0]*W,q[1]*H]);x.beginPath();P.forEach((q,i)=>i?x.lineTo(...q):x.moveTo(...q));x.closePath();x.fillStyle=a.prev?'rgba(33,145,255,.25)':'rgba(33,145,255,.45)';x.fill();x.lineWidth=lw*1.4;x.strokeStyle=on?'#2191ff':'#000';if(a.prev)x.setLineDash([lw*4,lw*3]);x.stroke();x.setLineDash([]);
       const cx=P.reduce((t,q)=>t+q[0],0)/P.length,cy=P.reduce((t,q)=>t+q[1],0)/P.length;lbl(x,cx,cy,a.l||'Shelter',a.sub||'',fs*0.8,on);continue}
@@ -1435,9 +1440,9 @@ function drawAnn(x,list,W,H,sel,fk){fk=fk||1;const lw=Math.max(2,W/360*fk),fs=Ma
     lbl(x,(x1+x2)/2,(y1+y2)/2,annText(a)||(a.arrow?'bus →':'?'),a.l||'',fs,on);
     if(on){[[x1,y1],[x2,y2]].forEach(([px,py])=>{x.beginPath();x.arc(px,py,fs*0.55,0,7);x.fillStyle='rgba(33,145,255,.35)';x.fill();x.lineWidth=2;x.strokeStyle='#fff';x.stroke()})}x.globalAlpha=1}
   x.restore()}
-function lbl(x,cx,cy,main,sub,fs,on){x.font=`700 ${fs}px Ubuntu,Arial,sans-serif`;const w1=x.measureText(main).width;x.font=`600 ${fs*0.62}px Montserrat,Arial,sans-serif`;const w2=sub?x.measureText(sub).width:0;
-  const w=Math.max(w1,w2)+fs*0.8,h=fs*1.35+(sub?fs*0.75:0),bx=cx-w/2,by=cy-h/2;x.fillStyle=on?'#0a5fb4':'rgba(0,0,0,.82)';rr(x,bx,by,w,h,fs*0.3);x.fill();x.strokeStyle='#caff01';x.lineWidth=Math.max(1.5,fs/12);x.stroke();
-  x.textAlign='center';x.textBaseline='middle';if(sub){x.fillStyle='#e8eaeb';x.fillText(sub,cx,by+fs*0.55)}x.font=`700 ${fs}px Ubuntu,Arial,sans-serif`;x.fillStyle='#caff01';x.fillText(main,cx,by+h-fs*0.68);x.textAlign='start'}
+function lbl(x,cx,cy,main,sub,fs,on,sr=0.62){x.font=`700 ${fs}px Ubuntu,Arial,sans-serif`;const w1=x.measureText(main).width;x.font=`600 ${fs*sr}px Montserrat,Arial,sans-serif`;const w2=sub?x.measureText(sub).width:0;
+  const w=Math.max(w1,w2)+fs*0.8,h=fs*1.35+(sub?fs*(sr+0.13):0),bx=cx-w/2,by=cy-h/2;x.fillStyle=on?'#0a5fb4':'rgba(0,0,0,.82)';rr(x,bx,by,w,h,fs*0.3);x.fill();x.strokeStyle='#caff01';x.lineWidth=Math.max(1.5,fs/12);x.stroke();
+  x.textAlign='center';x.textBaseline='middle';if(sub){x.fillStyle='#e8eaeb';x.fillText(sub,cx,by+fs*(sr/2+0.24))}x.font=`700 ${fs}px Ubuntu,Arial,sans-serif`;x.fillStyle='#caff01';x.fillText(main,cx,by+h-fs*0.68);x.textAlign='start'}
 function rr(x,a,b,w,h,r){x.beginPath();x.moveTo(a+r,b);x.arcTo(a+w,b,a+w,b+h,r);x.arcTo(a+w,b+h,a,b+h,r);x.arcTo(a,b+h,a,b,r);x.arcTo(a,b,a+w,b,r);x.closePath()}
 
 /* ================= RAMS & proposal ================= */
@@ -2224,7 +2229,7 @@ function mapViewDlg(s){const g=s.gps||s.nap||s.plan;if(!g)return toast('No posit
      catch(err){b.disabled=false;b.textContent='Try again';toast(esc(err.message),7000)}})}
 /* ---------- annotation editor ---------- */
 const AE={p:null,img:null,sel:null,tool:'dim',drag:null,hist:[],k:1,ox:0,oy:0};
-async function openAnn(pid){const s=cur();const p=(PH[s.id]||[]).find(x=>x.id===pid);if(!p)return;AE.p=p;AE.sel=null;AE.hist=[];AE.prop=null;AE.refMode=false;AE.refLine=null;AE.img=await createImageBitmap(p.blob);
+async function openAnn(pid){const s=cur();const p=(PH[s.id]||[]).find(x=>x.id===pid);if(!p)return;objNos(s.id);AE.p=p;AE.sel=null;AE.hist=[];AE.prop=null;AE.refMode=false;AE.refLine=null;AE.img=await createImageBitmap(p.blob);
   $('#annRef').setAttribute('aria-pressed','false');$('#annT').textContent=(p.mpp?'Measurements to scale – ':'Measurements on photo – ')+((PT.find(t=>t[0]===p.tag)||[,'Photo'])[1]);$('#ann').hidden=false;annTool('dim');annLayout();annPanel()}
 function annLayout(){const c=$('#acv'),r=c.getBoundingClientRect(),d=devicePixelRatio||1;c.width=r.width*d;c.height=r.height*d;const i=AE.img;AE.k=Math.min(c.width/i.width,c.height/i.height);AE.ox=(c.width-i.width*AE.k)/2;AE.oy=(c.height-i.height*AE.k)/2;annDraw()}
 function annDraw(){const c=$('#acv'),x=c.getContext('2d'),i=AE.img;x.fillStyle='#111';x.fillRect(0,0,c.width,c.height);const w=i.width*AE.k,h=i.height*AE.k;x.drawImage(i,AE.ox,AE.oy,w,h);x.save();x.translate(AE.ox,AE.oy);
@@ -2242,7 +2247,7 @@ $('#acv').addEventListener('pointerdown',e=>{e.preventDefault();$('#acv').setPoi
   if(hit&&(AE.tool==='move'||hit.end!=='m'||AE.sel===hit.a.id)){annSnap();AE.sel=hit.a.id;AE.drag={a:hit.a,end:hit.end,pt,o:{...hit.a,pts:hit.a.pts&&hit.a.pts.map(q=>[...q])}};annDraw();annPanel();return}
   if(hit&&AE.tool!=='move'){AE.sel=hit.a.id;annDraw();annPanel();return}
   if(AE.tool==='text'){annSnap();const a={id:uid(),type:'text',x1:pt.x,y1:pt.y,x2:pt.x,y2:pt.y,l:'',v:'',u:LU()};AE.p.ann.push(a);AE.sel=a.id;annDraw();annPanel(true);return}
-  if(AE.tool==='obj'){annSnap();const a={id:uid(),type:'obj',x1:pt.x,y1:pt.y,x2:pt.x,y2:pt.y,l:'',note:''};AE.p.ann.push(a);AE.sel=a.id;AE.drag={a,end:'2',pt,o:{...a},fresh:true};annDraw();return}
+  if(AE.tool==='obj'){annSnap();objNos(AE.p.sid);const a={id:uid(),type:'obj',no:objMax(AE.p.sid)+1,x1:pt.x,y1:pt.y,x2:pt.x,y2:pt.y,l:'',note:''};AE.p.ann.push(a);AE.sel=a.id;AE.drag={a,end:'2',pt,o:{...a},fresh:true};annDraw();return}
   if(AE.tool==='dim'){annSnap();const a={id:uid(),type:'dim',x1:pt.x,y1:pt.y,x2:pt.x,y2:pt.y,l:'',v:'',u:LU(),mk:''};AE.p.ann.push(a);AE.sel=a.id;AE.drag={a,end:'2',pt,o:{...a},fresh:true};annDraw()}
   else{AE.sel=null;annDraw();annPanel()}});
 $('#acv').addEventListener('pointermove',e=>{const D=AE.drag;if(!D)return;const pt=annPt(e);
@@ -2286,7 +2291,10 @@ function placeProposals(){const s=cur(),p=AE.p,iw=AE.img.width,ih=AE.img.height,
 function placeStart(){const r=placeProposals();if(r.err)return toast(r.err,6000);AE.prop=r.list;AE.p.ann.push(...r.list);AE.sel=null;annDraw();
   $('#annP').innerHTML=`<div class="asug" style="grid-column:1/-1"><span><b>Insert ${r.list.filter(a=>a.type!=='text'&&a.type!=='obj'&&!a.arrow).length} measurement${r.list.length>1?'s':''} shown dashed?</b><br><small>${r.how}</small></span><button type="button" class="btn sm" id="plYes">Insert</button><button type="button" class="btn ghost sm" id="plNo">Cancel</button></div>`}
 function placeEnd(ok){const L=AE.prop||[];AE.prop=null;if(ok){annSnap();L.forEach(a=>delete a.prev)}else AE.p.ann=AE.p.ann.filter(a=>!L.includes(a));annDraw();annPanel();if(ok){savePhoto(AE.p);toast('Inserted – drag them into place if needed')}}
-function annPanel(focus){if(AE.prop)return;const a=AE.p.ann.find(x=>x.id===AE.sel),P=$('#annP');
+function objList(){const L=AE.p.ann.filter(a=>a.type==='obj').sort((a,b)=>a.no-b.no);if(!L.length)return'';
+  return`<div class="olist"><b>Marked objects on this photo (${L.length})</b>${L.map(a=>`<div class="orow ${a.id===AE.sel?'on':''}"><button type="button" class="ono" data-osel="${a.id}" title="Show on photo">${a.no}</button><input class="ctl" data-ol="${a.id}" value="${esc(a.l)}" placeholder="Object" aria-label="Object ${a.no} name"><input class="ctl" data-on="${a.id}" value="${esc(a.note||'')}" placeholder="Description" aria-label="Object ${a.no} description"><button type="button" class="odel" data-od="${a.id}" aria-label="Delete object ${a.no}">✕</button></div>`).join('')}</div>`}
+function annPanel(focus){if(AE.prop)return;annPanel0(focus);if(!AE.refMode){const h=objList();if(h)$('#annP').insertAdjacentHTML('beforeend',h)}}
+function annPanel0(focus){const a=AE.p.ann.find(x=>x.id===AE.sel),P=$('#annP');
   if(!a){const sc=annScale();P.innerHTML=`<div class="nm" style="grid-column:1/-1">${sc?`<b>Scale: ${sc.src==='map'?(AE.p.scaleRef?'from your reference line ('+(+AE.p.scaleRef.m.toFixed(2))+' m)':'from the map')+' – new lines get their length automatically (you confirm each one)':'from '+sc.n+' measured line'+(sc.n>1?'s':'')+' – new lines get an estimate'}.</b> `:'Google Maps screenshot or a top view? Tap <b>📏 Scale</b> and draw over a known length – the app then measures every line. On a normal photo, one measured line gives estimates for the others. '}${AE.p.ann.length?'Tap a line or label to change it. ':''}<b>▢ Object:</b> drag a box round something (or tap it) and describe it. <b>↔ Dimension:</b> drag from one end of the thing you measured to the other, then type the value or shoot it with the laser. <b>T Label:</b> tap to place a note.</div>`;return}
   const s=cur(),mk=a.mk||'';
   if(a.type==='box'){P.innerHTML=`<div class="nm" style="grid-column:1/-1"><b>${esc(a.l)}</b> ${esc(a.sub||'')} – drag it to move. </div><button class="btn warn sm" id="aDel" type="button">Delete</button>`;return}
@@ -2297,14 +2305,16 @@ function annPanel(focus){if(AE.prop)return;const a=AE.p.ann.find(x=>x.id===AE.se
    <button class="btn warn sm" id="aDel" type="button">Delete</button>
    <div class="qk">${(a.type==='text'?['Kerb','Back of footway','Tree','Lamp column','Cabinet','Chamber','Driveway','Proposed shelter','Gully','Bus stop pole']:['Footway width','Usable length','Kerb height','To obstruction','To driveway','Lay-by depth','Lay-by length','Shelter position','Clear width']).map(t=>`<button type="button" data-q="${esc(t)}">${esc(t)}</button>`).join('')}</div>`;
   if(focus){const f=a.type==='text'?$('#aL'):$('#aV');setTimeout(()=>f&&f.focus(),30)}}
-$('#annP').addEventListener('input',e=>{const a=AE.p.ann.find(x=>x.id===AE.sel);if(!a)return;const t=e.target;
-  if(t.id==='aL')a.l=t.value;if(t.id==='aNo')a.note=t.value;if(t.id==='aV'){const v=parseLen(t.value,a.u);a.v=v==null?'':v.val;if(v&&v.u)a.u=v.u;a.est=false;a.auto=null}annDraw();savePhoto(AE.p)});
+$('#annP').addEventListener('input',e=>{const t=e.target,oid=t.dataset.ol||t.dataset.on;if(oid){const o=AE.p.ann.find(x=>x.id===oid);if(!o)return;if(t.dataset.ol)o.l=t.value;else o.note=t.value;if(oid===AE.sel){const f=$(t.dataset.ol?'#aL':'#aNo');if(f)f.value=t.value}annDraw();savePhoto(AE.p);return}
+  const a=AE.p.ann.find(x=>x.id===AE.sel);if(!a)return;
+  if(t.id==='aL'||t.id==='aNo'){if(t.id==='aL')a.l=t.value;else a.note=t.value;const r=$(`[data-${t.id==='aL'?'ol':'on'}="${a.id}"]`);if(r)r.value=t.value}if(t.id==='aV'){const v=parseLen(t.value,a.u);a.v=v==null?'':v.val;if(v&&v.u)a.u=v.u;a.est=false;a.auto=null}annDraw();savePhoto(AE.p)});
 $('#annP').addEventListener('keydown',e=>{if(e.target.id==='refV'&&e.key==='Enter')refSet()});
-$('#annP').addEventListener('change',e=>{const a=AE.p.ann.find(x=>x.id===AE.sel);if(!a)return;const t=e.target;
+$('#annP').addEventListener('change',e=>{const a=AE.p.ann.find(x=>x.id===AE.sel);if(!a)return;const t=e.target;if(t.dataset.ol||t.dataset.on)return;
   if(t.id==='aU'){a.u=t.value;annDraw()}if(t.id==='aM'){a.mk=t.value;const m=MALL.find(x=>x.k===a.mk);if(m&&!a.l)a.l=m.l;annPanel()}
   if(t.id==='aV'){const v=parseLen(t.value,a.u);if(v){a.v=v.val;a.u=v.u||a.u;t.value=a.v}}
   syncAnnMeas(a);annDraw();savePhoto(AE.p)});
-$('#annP').addEventListener('click',e=>{if(e.target.id==='nZero'){AE.p.north=0;$('#nRot').value=0;$('#nVal').textContent='0°';annDraw();return}if(e.target.id==='nOk'){savePhoto(AE.p);return annPanel()}if(e.target.id==='refOk')return refSet();if(e.target.id==='refX'){if(AE.refLine){AE.p.ann=AE.p.ann.filter(x=>x!==AE.refLine);AE.refLine=null}AE.refMode=false;$('#annRef').setAttribute('aria-pressed','false');annDraw();return annPanel()}
+$('#annP').addEventListener('click',e=>{const od=e.target.closest('[data-od]'),os=e.target.closest('[data-osel]');if(od){annSnap();AE.p.ann=AE.p.ann.filter(x=>x.id!==od.dataset.od);if(AE.sel===od.dataset.od)AE.sel=null;annDraw();annPanel();savePhoto(AE.p);return}if(os){AE.sel=os.dataset.osel;annDraw();annPanel();return}
+  if(e.target.id==='nZero'){AE.p.north=0;$('#nRot').value=0;$('#nVal').textContent='0°';annDraw();return}if(e.target.id==='nOk'){savePhoto(AE.p);return annPanel()}if(e.target.id==='refOk')return refSet();if(e.target.id==='refX'){if(AE.refLine){AE.p.ann=AE.p.ann.filter(x=>x!==AE.refLine);AE.refLine=null}AE.refMode=false;$('#annRef').setAttribute('aria-pressed','false');annDraw();return annPanel()}
   if(e.target.id==='refAll'){const sc=annScale();annSnap();AE.p.ann.filter(a=>a.type==='dim'&&!a.ref&&!a.arrow&&(a.v===''||a.v==null||a.est)).forEach(a=>{a.u=a.u||LU();a.v=toU(annLenM(a,sc),a.u);a.est=false;a.auto='map';syncAnnMeas(a)});savePhoto(AE.p);annDraw();annPanel();return toast('Lengths inserted from the scale')}
   if(e.target.id==='refNo')return annPanel();
   if(e.target.id==='plYes')return placeEnd(true);if(e.target.id==='plNo')return placeEnd(false);const a=AE.p.ann.find(x=>x.id===AE.sel);if(!a)return;
@@ -2324,6 +2334,8 @@ $('#annRef').addEventListener('click',()=>{if(AE.prop)return;AE.refMode=true;ann
 $('#annUndo').addEventListener('click',()=>{if(AE.prop)placeEnd(false);if(!AE.hist.length)return;AE.p.ann=JSON.parse(AE.hist.pop());AE.sel=null;annDraw();annPanel();savePhoto(AE.p)});
 $('#annDone').addEventListener('click',()=>{if(AE.prop)placeEnd(false);$('#ann').hidden=true;AE.img&&AE.img.close&&AE.img.close();savePhoto(AE.p,true);render()});
 addEventListener('resize',()=>{if(!$('#ann').hidden)annLayout()});
+/* the panel under the photo changes height with the object list */
+if(window.ResizeObserver){let sz='';new ResizeObserver(()=>{const c=$('#acv'),r=c.getBoundingClientRect(),k=Math.round(r.width)+'x'+Math.round(r.height);if(!$('#ann').hidden&&AE.img&&r.width&&k!==sz){sz=k;annLayout()}}).observe($('#acv'))}
 const phT={};function savePhoto(p,now){clearTimeout(phT[p.id]);const sv=SV.find(x=>x.id===p.sid);if(sv){sv.upd=Date.now();put('surveys',sv)}msSoon();const go=()=>put('photos',p);if(now)return go();phT[p.id]=setTimeout(go,300)}
 
 /* ---------- measurement parsing ---------- */
@@ -2902,7 +2914,7 @@ function openDim(k){const s=cur(),m=MALL.find(x=>x.k===k),ed=$('#dimEd');if(!m||
   ed.hidden=false;updDerived();const i=$('#dimIn');if(!LZ.dev&&i)i.focus()}
 $('#main').addEventListener('keydown',e=>{const d=e.target.closest&&e.target.closest('[data-dim]');if(d&&(e.key==='Enter'||e.key===' ')){e.preventDefault();openDim(d.dataset.dim)}});
 async function setPosByMap(s,lat,lon){if(!await confirmBox('Set the position here?',`${lat.toFixed(6)}, ${lon.toFixed(6)} – use this when GPS is not available. You can move it again.`,'Set position'))return;s.gps={lat,lon,acc:null,src:'Set on the map',t:Date.now()};saveSurvey(s);const y=scrollY;render();scrollTo(0,y)}
-async function loadPhotos(sid){if(PH[sid])return;try{PH[sid]=await photosOf(sid)}catch(e){PH[sid]=[]}}
+async function loadPhotos(sid){if(PH[sid])return;try{PH[sid]=await photosOf(sid);objNos(sid)}catch(e){PH[sid]=[]}}
 
 /* ---------- NaPTAN finder ---------- */
 function openFinder(){modal(`<div class="boxh"><h3>New survey – find the stop</h3><button class="btn ghost sm" data-close>Close</button></div>
@@ -3627,7 +3639,7 @@ function installHelp(){const ua=navigator.userAgent,ios=/iPad|iPhone|iPod/.test(
    <li>Or <b>Apps › Android › Add › Web link</b> with the same URL (opens in the managed browser).</li>
    <li>Allow these sites in the browser policy: jakubext.github.io, cdnjs.cloudflare.com, fonts.googleapis.com, fonts.gstatic.com, tile.openstreetmap.org, www.google.com; and allow Location and Bluetooth for jakubext.github.io.</li></ol></details>
   <div class="posrow" style="margin:0"><button class="btn ghost sm" type="button" id="copyUrl">Copy the address</button></div>`,async e=>{if(e.target.id==='copyUrl'){try{await navigator.clipboard.writeText(url);toast('Address copied')}catch(err){toast(url,8000)}}})}
-const APP_VER='2027-01-01.75';let SWREG=null,UPD=false;
+const APP_VER='2027-01-01.76';let SWREG=null,UPD=false;
 if(!inArtifact&&'serviceWorker'in navigator&&(location.protocol==='https:'||location.hostname==='localhost')){const had=!!navigator.serviceWorker.controller;
   navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>{SWREG=r}).catch(()=>{});
   navigator.serviceWorker.addEventListener('controllerchange',()=>{if(had&&!UPD){UPD=true;location.reload()}})}
