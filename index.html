@@ -322,7 +322,7 @@ pre.log{background:#111;color:#caff01;border-radius:8px;padding:8px;font-size:12
     <button class="tool" data-tool="dim" aria-pressed="true" type="button">↔ Dimension</button>
     <button class="tool" data-tool="text" aria-pressed="false" type="button">T Label</button>
     <button class="tool" data-tool="move" aria-pressed="false" type="button">✋ Select</button>
-    <button class="tool" id="annN" type="button" title="Where is north on this map or screenshot?">🧭 North</button>
+    <button class="tool" id="annN" type="button" title="Show north on this picture">🧭 North</button>
     <button class="tool" id="annRef" type="button" title="Draw a line over something of known length (e.g. the scale bar on a Google Maps screenshot) and enter its length">📏 Scale</button>
     <button class="tool" id="annPlace" type="button" title="Put the survey measurements on this photo or map – you confirm first">✨ Place measurements</button>
     <button class="btn ghost sm" id="annUndo" type="button">Undo</button>
@@ -561,7 +561,9 @@ function exifGPS(buf){try{const v=new DataView(buf);if(v.getUint16(0)!==0xFFD8)r
 function tiffGPS(v,t){const le=v.getUint16(t)===0x4949,u16=p=>v.getUint16(p,le),u32=p=>v.getUint32(p,le);const i0=t+u32(t+4);let g=0;
   for(let i=0,n=u16(i0);i<n;i++){const e=i0+2+i*12;if(u16(e)===0x8825)g=t+u32(e+8)}if(!g)return null;const T={};
   for(let i=0,n=u16(g);i<n;i++){const e=g+2+i*12,tag=u16(e),typ=u16(e+2);if(tag===1||tag===3)T[tag]=String.fromCharCode(v.getUint8(e+8));else if((tag===2||tag===4)&&typ===5){const p=t+u32(e+8),r=k=>u32(p+k*8)/(u32(p+k*8+4)||1);T[tag]=r(0)+r(1)/60+r(2)/3600}}
-  if(T[2]==null||T[4]==null||(!T[2]&&!T[4]))return null;return{lat:T[2]*(T[1]==='S'?-1:1),lon:T[4]*(T[3]==='W'?-1:1)}}
+  if(T[2]==null||T[4]==null||(!T[2]&&!T[4]))return null;let dir=null;for(let i=0,n=u16(g);i<n;i++){const e=g+2+i*12;if(u16(e)===17&&u16(e+2)===5){const p=t+u32(e+8),d=u32(p+4);if(d)dir=u32(p)/d}}return{lat:T[2]*(T[1]==='S'?-1:1),lon:T[4]*(T[3]==='W'?-1:1),dir}}
+/* p.north = where north points on the picture (clockwise from up); a camera facing heading h shows it at 360-h */
+const northOf=h=>(360-Math.round(h))%360;
 async function compress(file,max=PH_MAX){const bmp=await createImageBitmap(file);const k=Math.min(1,max/Math.max(bmp.width,bmp.height));const w=Math.round(bmp.width*k),h=Math.round(bmp.height*k);
   const c=document.createElement('canvas');c.width=w;c.height=h;c.getContext('2d').drawImage(bmp,0,0,w,h);bmp.close&&bmp.close();
   const blob=await new Promise(r=>c.toBlob(r,'image/jpeg',PH_Q));return{blob,w,h}}
@@ -765,7 +767,7 @@ async function phImpRun(){const P=PIMP,jobs=[];P.rows.forEach(r=>{if(!r.sid)retu
   const keysBy={};for(const r of P.rows){if(!r.sid||!r.skipDup&&r.skipDup!==undefined)continue;if(r.dupN&&r.skipDup!==false){const have=await photosOf(r.sid).catch(()=>[]);keysBy[r.sid]=new Set(have.map(p=>p.srcName+'|'+p.srcSize))}}
   for(const {r,f} of jobs){if(stop)break;done++;try{const fl=await f.file();if(keysBy[r.sid]&&keysBy[r.sid].has(f.name+'|'+fl.size)){skipped++;continue}
       const buf=await fl.arrayBuffer(),g=exifGPS(buf),{blob,w,h}=await compress(fl),qc=await photoQC(blob,null);const m=f.name.match(/(\d{4})-(\d\d)-(\d\d)[ _T](\d\d)[.:](\d\d)[.:](\d\d)/),t=m?new Date(+m[1],m[2]-1,+m[3],+m[4],+m[5],+m[6]).getTime():fl.lastModified||Date.now();
-      const p={id:uid(),sid:r.sid,blob,orig:null,origType:fl.type||'image/jpeg',w,h,tag:(()=>{const a=aiPhOf(r.sid,f.name);return a?a.tag:P.tag||'other'})(),tagQ:!!((aiPhOf(r.sid,f.name)||{}).q),rev:(aiPhOf(r.sid,f.name)||{}).rev||null,note:'',t,lat:g?g.lat:null,lon:g?g.lon:null,exif:!!g,ann:[],qc,src:f.path,srcName:f.name,srcSize:fl.size};
+      const p={id:uid(),sid:r.sid,blob,orig:null,origType:fl.type||'image/jpeg',w,h,tag:(()=>{const a=aiPhOf(r.sid,f.name);return a?a.tag:P.tag||'other'})(),tagQ:!!((aiPhOf(r.sid,f.name)||{}).q),rev:(aiPhOf(r.sid,f.name)||{}).rev||null,note:'',t,lat:g?g.lat:null,lon:g?g.lon:null,exif:!!g,ann:[],qc,...(g&&g.dir!=null?{north:northOf(g.dir)}:{}),src:f.path,srcName:f.name,srcSize:fl.size};
       await put('photos',p);if(PH[r.sid])PH[r.sid].push(p);saved++;const sv=SV.find(x=>x.id===r.sid);if(g&&sv&&!sv.gps){sv.gps={lat:g.lat,lon:g.lon,acc:null,src:'Photo location',t:Date.now()};saveSurvey(sv)}}
     catch(e){failed++}
     if(done%3===0||done===jobs.length){const tx=$('#piTxt'),b=$('#piBar');if(tx)tx.textContent=`${done} / ${jobs.length} · ${noOf(SV.find(x=>x.id===r.sid)||{})} · ${f.name}`;if(b)b.style.width=(100*done/jobs.length).toFixed(1)+'%'}}
@@ -1392,15 +1394,15 @@ document.addEventListener('click',e=>{const m=e.target.closest('[data-slm]');if(
 
 async function addPhotos(files,tag,opt){const s=cur();if(!s)return;let n=0,geo=null;
   for(const f of files){try{const buf=await f.arrayBuffer();const g=exifGPS(buf);const {blob,w,h}=await compress(f);const qc=await photoQC(blob,opt&&opt.tilt!=null?opt.tilt:null);
-    const p={id:uid(),sid:s.id,blob,orig:SET.keepOrig===false?null:f,origType:f.type||'image/jpeg',w,h,tag,note:'',t:Date.now(),lat:g?g.lat:POS&&Date.now()-POS.t<6e5?POS.lat:null,lon:g?g.lon:POS&&Date.now()-POS.t<6e5?POS.lon:null,exif:!!g,ann:[],qc,...(opt&&opt.extra||{})};
+    const p={id:uid(),sid:s.id,blob,orig:SET.keepOrig===false?null:f,origType:f.type||'image/jpeg',w,h,tag,note:'',t:Date.now(),lat:g?g.lat:POS&&Date.now()-POS.t<6e5?POS.lat:null,lon:g?g.lon:POS&&Date.now()-POS.t<6e5?POS.lon:null,exif:!!g,ann:[],qc,...(g&&g.dir!=null?{north:northOf(g.dir)}:{}),...(opt&&opt.extra||{})};
     await put('photos',p);if(qc.length)setTimeout(()=>toast(`⚠ Check this photo: <b>${qc.join(', ')}</b> – retake it if needed`,5000),900);(PH[s.id]||(PH[s.id]=[])).push(p);n++;if(g)geo=g}catch(e){toast('Could not read one photo: '+esc(e.message))}}
   if(geo&&!s.gps){s.gps={lat:geo.lat,lon:geo.lon,acc:null,src:'Photo location',t:Date.now()};saveSurvey(s);toast('Position taken from the photo’s location')}
   if(n){if(opt&&opt.extra){toast('Stage photo saved');return}setTimeout(stCheck,1500);if(tag==='flag'&&!s.started){s.started=Date.now();saveSurvey(s)}const i=PT.findIndex(x=>x[0]===tag);const nx=opt&&opt.extra?null:PT.find((x,j)=>j>i&&x[2]&&!(PH[s.id]||[]).some(p=>p.tag===x[0]));if(nx)UI.ptag=nx[0];render();toast(n===1?'Photo saved':`${n} photos saved`)}}
-function thumbURL(p){const k=p.id+':'+(p.blob&&p.blob.size)+':'+JSON.stringify(p.ann||[]);if(URLS.has(p.id)&&URLS.get(p.id).k===k)return Promise.resolve(URLS.get(p.id).u);
+function thumbURL(p){const k=p.id+':'+(p.blob&&p.blob.size)+':'+JSON.stringify(p.ann||[])+':'+p.north;if(URLS.has(p.id)&&URLS.get(p.id).k===k)return Promise.resolve(URLS.get(p.id).u);
   return renderPhoto(p,520,false).then(c=>new Promise(r=>c.toBlob(b=>{const o=URLS.get(p.id);if(o)URL.revokeObjectURL(o.u);const u=URL.createObjectURL(b);URLS.set(p.id,{k,u});r(u)},'image/jpeg',0.8)))}
 async function renderPhoto(p,maxW,stamp){const bmp=await createImageBitmap(p.blob);const k=Math.min(1,(maxW||p.w)/bmp.width);const w=Math.round(bmp.width*k),h=Math.round(bmp.height*k);
   const c=document.createElement('canvas');c.width=w;c.height=h+(stamp?Math.round(w*0.045):0);const x=c.getContext('2d');x.drawImage(bmp,0,0,w,h);bmp.close&&bmp.close();
-  drawAnn(x,p.ann||[],w,h,null,p.mpp?0.62:1);if(p.mpp||p.tag==='map')drawNorth(x,w,h,p.north);if(stamp){const s=SV.find(v=>v.id===p.sid);const sh=c.height-h;x.fillStyle='#313a3f';x.fillRect(0,h,w,sh);x.fillStyle='#caff01';x.fillRect(0,h,w,Math.max(2,sh*0.08));
+  drawAnn(x,p.ann||[],w,h,null,p.mpp?0.62:1);if(p.mpp||p.tag==='map'||p.north!=null)drawNorth(x,w,h,p.north);if(stamp){const s=SV.find(v=>v.id===p.sid);const sh=c.height-h;x.fillStyle='#313a3f';x.fillRect(0,h,w,sh);x.fillStyle='#caff01';x.fillRect(0,h,w,Math.max(2,sh*0.08));
     x.fillStyle='#fff';x.font=`600 ${Math.round(sh*0.42)}px Montserrat,Arial,sans-serif`;x.textBaseline='middle';
     const tg=(PT.find(t=>t[0]===p.tag)||[,''])[1]+(p.wtask&&p.note?' – '+p.note:'');x.fillText([s?noOf(s):'',s&&s.f.jobNo?'Job '+s.f.jobNo:'',s?stopTitle(s):'',s&&s.nap?s.nap.atco:'',fmtDT(p.t),p.lat!=null?p.lat.toFixed(5)+', '+p.lon.toFixed(5):'',tg].filter(Boolean).join('  ·  '),sh*0.4,h+sh*0.56,w-sh*0.8)}
   return c}
@@ -2217,7 +2219,7 @@ async function openAnn(pid){const s=cur();const p=(PH[s.id]||[]).find(x=>x.id===
   $('#annRef').setAttribute('aria-pressed','false');$('#annT').textContent=(p.mpp?'Measurements to scale – ':'Measurements on photo – ')+((PT.find(t=>t[0]===p.tag)||[,'Photo'])[1]);$('#ann').hidden=false;annTool('dim');annLayout();annPanel()}
 function annLayout(){const c=$('#acv'),r=c.getBoundingClientRect(),d=devicePixelRatio||1;c.width=r.width*d;c.height=r.height*d;const i=AE.img;AE.k=Math.min(c.width/i.width,c.height/i.height);AE.ox=(c.width-i.width*AE.k)/2;AE.oy=(c.height-i.height*AE.k)/2;annDraw()}
 function annDraw(){const c=$('#acv'),x=c.getContext('2d'),i=AE.img;x.fillStyle='#111';x.fillRect(0,0,c.width,c.height);const w=i.width*AE.k,h=i.height*AE.k;x.drawImage(i,AE.ox,AE.oy,w,h);x.save();x.translate(AE.ox,AE.oy);
-  const fsW=Math.max(w,700);drawAnn(x,AE.p.ann,w,h,AE.sel,AE.p.mpp?0.62:1);if(AE.p.mpp||AE.p.tag==='map')drawNorth(x,w,h,AE.p.north);x.restore()}
+  const fsW=Math.max(w,700);drawAnn(x,AE.p.ann,w,h,AE.sel,AE.p.mpp?0.62:1);if(AE.p.mpp||AE.p.tag==='map'||AE.p.north!=null)drawNorth(x,w,h,AE.p.north);x.restore()}
 function annPt(e){const c=$('#acv'),r=c.getBoundingClientRect(),d=c.width/r.width;const w=AE.img.width*AE.k,h=AE.img.height*AE.k;return{x:Math.min(1,Math.max(0,((e.clientX-r.left)*d-AE.ox)/w)),y:Math.min(1,Math.max(0,((e.clientY-r.top)*d-AE.oy)/h))}}
 function annHit(pt){const w=AE.img.width*AE.k,h=AE.img.height*AE.k,tol=26*(devicePixelRatio||1);let best=null,bd=tol;
   for(const a of AE.p.ann){const P=[[a.x1,a.y1,'1'],[a.x2,a.y2,'2']];if(a.type!=='text')if(a.type!=='box')for(const[px,py,end]of P){const d=Math.hypot((px-pt.x)*w,(py-pt.y)*h);if(d<bd){bd=d;best={a,end}}}
@@ -2301,7 +2303,10 @@ $('#annP').addEventListener('click',e=>{if(e.target.id==='nZero'){AE.p.north=0;$
 function syncAnnMeas(a){if(!a.mk||a.v===''||a.v==null)return;const s=cur(),m=MALL.find(x=>x.k===a.mk);if(!m)return;const meters=a.v*AU[a.u];s.m[m.k]=m.u==='mm'?Math.round(meters*1000):+meters.toFixed(3);(s.msrc||(s.msrc={}))[m.k]='photo';saveSurvey(s)}
 $$('#ann .tool').forEach(b=>b.addEventListener('click',()=>annTool(b.dataset.tool)));
 $('#annPlace').addEventListener('click',()=>{if(AE.prop)return;placeStart()});
-$('#annN').addEventListener('click',()=>{if(AE.prop)return;const p=AE.p;$('#annP').innerHTML=`<div class="asug" style="grid-column:1/-1"><span><b>North on this image:</b> Google Maps and the map view have north up (0°). If you rotated the map before the screenshot, turn the arrow to match.</span><input type="range" id="nRot" min="0" max="359" value="${p.north||0}" style="flex:1 1 200px"><b id="nVal">${p.north||0}°</b><button type="button" class="btn ghost sm" id="nZero">North up</button><button type="button" class="btn sm" id="nOk">OK</button></div>`});
+const N8=['N','NE','E','SE','S','SW','W','NW'];
+function annFacing(){const p=AE.p,h=p.north==null?null:(360-p.north)%360;$('#annP').innerHTML=`<div class="asug" style="grid-column:1/-1"><span><b>Which way was the camera facing?</b> The north arrow is drawn in the top right corner.</span>${N8.map((n,i)=>`<button type="button" class="btn ${h===i*45?'':'ghost'} sm" data-face="${i*45}">${n}</button>`).join('')}<button type="button" class="btn ghost sm" data-face="x">No arrow</button><button type="button" class="btn sm" id="nOk">OK</button></div>`}
+$('#annP').addEventListener('click',e=>{const b=e.target.closest('[data-face]');if(!b)return;if(b.dataset.face==='x')delete AE.p.north;else AE.p.north=northOf(+b.dataset.face);annDraw();annFacing()});
+$('#annN').addEventListener('click',()=>{if(AE.prop)return;const p=AE.p;if(!p.mpp&&p.tag!=='map')return annFacing();$('#annP').innerHTML=`<div class="asug" style="grid-column:1/-1"><span><b>North on this image:</b> Google Maps and the map view have north up (0°). If you rotated the map before the screenshot, turn the arrow to match.</span><input type="range" id="nRot" min="0" max="359" value="${p.north||0}" style="flex:1 1 200px"><b id="nVal">${p.north||0}°</b><button type="button" class="btn ghost sm" id="nZero">North up</button><button type="button" class="btn sm" id="nOk">OK</button></div>`});
 $('#annP').addEventListener('input',e=>{if(e.target.id==='nRot'){AE.p.north=+e.target.value;$('#nVal').textContent=AE.p.north+'°';annDraw()}});
 $('#annRef').addEventListener('click',()=>{if(AE.prop)return;AE.refMode=true;annTool('dim');$('#annRef').setAttribute('aria-pressed','true');$('#annP').innerHTML=`<div class="asug" style="grid-column:1/-1"><span><b>Set the scale:</b> draw a line over something whose real length you know – the scale bar of a Google Maps screenshot, a measured kerb length, a parking bay (2.4 × 4.8 m), a bus stop cage (usually 25–37 m)… Then type its length.</span><button type="button" class="btn ghost sm" id="refX">Cancel</button></div>`});
 $('#annUndo').addEventListener('click',()=>{if(AE.prop)placeEnd(false);if(!AE.hist.length)return;AE.p.ann=JSON.parse(AE.hist.pop());AE.sel=null;annDraw();annPanel();savePhoto(AE.p)});
@@ -3557,7 +3562,7 @@ function installHelp(){const ua=navigator.userAgent,ios=/iPad|iPhone|iPod/.test(
    <li>Or <b>Apps › Android › Add › Web link</b> with the same URL (opens in the managed browser).</li>
    <li>Allow these sites in the browser policy: jakubext.github.io, cdnjs.cloudflare.com, fonts.googleapis.com, fonts.gstatic.com, tile.openstreetmap.org, www.google.com; and allow Location and Bluetooth for jakubext.github.io.</li></ol></details>
   <div class="posrow" style="margin:0"><button class="btn ghost sm" type="button" id="copyUrl">Copy the address</button></div>`,async e=>{if(e.target.id==='copyUrl'){try{await navigator.clipboard.writeText(url);toast('Address copied')}catch(err){toast(url,8000)}}})}
-const APP_VER='2026-12-30.66';let SWREG=null,UPD=false;
+const APP_VER='2026-12-30.67';let SWREG=null,UPD=false;
 if(!inArtifact&&'serviceWorker'in navigator&&(location.protocol==='https:'||location.hostname==='localhost')){const had=!!navigator.serviceWorker.controller;
   navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>{SWREG=r}).catch(()=>{});
   navigator.serviceWorker.addEventListener('controllerchange',()=>{if(had&&!UPD){UPD=true;location.reload()}})}
